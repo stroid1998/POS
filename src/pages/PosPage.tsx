@@ -1,105 +1,212 @@
-import React from 'react';
-import { useAuth } from '../context/AuthContext';
-import { ShoppingCart, Barcode, Search, CreditCard, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  Search,
+  Camera,
+  Keyboard,
+  Package,
+} from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { ProductCard } from '../components/pos/ProductCard';
+import { CartPanel } from '../components/pos/CartPanel';
+import { BarcodeScannerModal } from '../components/scanner/BarcodeScannerModal';
+import { SearchPaletteModal } from '../components/pos/SearchPaletteModal';
+import { Toast } from '../components/ui/Toast';
+import { searchLocalProducts } from '../lib/db';
+import { Product } from '../types/database';
+import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
+import { useSync } from '../hooks/useSync';
 
 export const PosPage: React.FC = () => {
-  const { profile } = useAuth();
+  const { isSyncing } = useSync();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [loading, setLoading] = useState<boolean>(true);
+
+  // Modals state
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState<boolean>(false);
+  const [isSearchPaletteOpen, setIsSearchPaletteOpen] = useState<boolean>(false);
+
+  // Toast state
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'warning' } | null>(null);
+
+  // Load products from local Dexie database
+  const loadCatalog = async () => {
+    try {
+      const results = await searchLocalProducts('');
+      if (selectedCategory === 'ALL') {
+        setProducts(results);
+      } else {
+        setProducts(results.filter((p) => p.category.toUpperCase() === selectedCategory.toUpperCase()));
+      }
+    } catch (err) {
+      console.error('Error loading POS catalog from Dexie:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadCatalog();
+  }, [selectedCategory, isSyncing]);
+
+  // Global keyboard shortcut for Ctrl + K or Cmd + K to open search palette
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Hardware USB/Bluetooth Barcode Scanner listener
+  useBarcodeScanner({
+    enabled: !isCameraModalOpen && !isSearchPaletteOpen,
+    onScanSuccess: (product) => {
+      setToast({
+        type: 'success',
+        message: `Scanned: ${product.name} (Batch ${product.batch_no})`,
+      });
+    },
+    onScanNotFound: (code) => {
+      setToast({
+        type: 'warning',
+        message: `Barcode "${code}" not found in local catalog`,
+      });
+    },
+  });
+
+  // Auto-hide toast after 3 seconds
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => setToast(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
+
+  const categories = ['ALL', 'Fungicide', 'Insecticide', 'Miticide', 'Fertilizer', 'Nutrient', 'Tools'];
+
+  const handleProceedToPayment = () => {
+    setToast({
+      type: 'success',
+      message: 'Cart ready! Multi-mode checkout (Cash, UPI QR, Khata) arrives in Phase 4.',
+    });
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-emerald-800 to-emerald-950 rounded-2xl p-6 text-white shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <ShoppingCart className="w-6 h-6 text-emerald-300" />
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight">Point of Sale Terminal</h1>
-          </div>
-          <p className="text-xs sm:text-sm text-emerald-200">
-            Welcome, <strong>{profile?.full_name}</strong>. Ready for rapid pesticide, fertilizer & tool billing.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Button
-            variant="secondary"
-            size="sm"
-            className="bg-emerald-700/80 hover:bg-emerald-600 text-white border-0 text-xs gap-1.5 flex-1 sm:flex-initial"
+    <div className="h-[calc(100vh-6rem)] flex flex-col lg:flex-row gap-5">
+      {/* Left Column: Product Catalog & Quick Search */}
+      <div className="flex-1 flex flex-col min-w-0 space-y-4">
+        {/* Controls Bar */}
+        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          {/* Quick Search Palette Trigger */}
+          <div
+            onClick={() => setIsSearchPaletteOpen(true)}
+            className="flex-1 min-w-[240px] bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-xl px-3.5 py-2 flex items-center justify-between cursor-pointer transition-colors"
           >
-            <Barcode className="w-4 h-4" />
-            <span>Scan Camera (Phase 3)</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* POS Placeholder / Status Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Cols: Search & Catalog Preview */}
-        <div className="lg:col-span-2 space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <Search className="w-4 h-4 text-emerald-600" />
-                Product Quick Search
-              </h2>
-              <span className="text-[11px] font-mono text-slate-400">Shortcut: Ctrl + K</span>
+            <div className="flex items-center gap-2.5 text-slate-400">
+              <Search className="w-4 h-4 text-emerald-600" />
+              <span className="text-xs font-medium text-slate-500">
+                Search brand or salt (e.g. Score, Difenoconazole, Urea)...
+              </span>
             </div>
-
-            <div className="relative">
-              <input
-                type="text"
-                disabled
-                placeholder="Type 3 chars: e.g. Score, Difenoconazole, Urea, 250 ML..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-500 cursor-not-allowed"
-              />
+            <div className="flex items-center gap-1">
+              <kbd className="hidden sm:inline-block font-mono text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shadow-xs">
+                Ctrl + K
+              </kbd>
             </div>
+          </div>
 
-            <div className="p-4 bg-emerald-50/50 border border-dashed border-emerald-300/80 rounded-lg text-center space-y-2">
-              <Sparkles className="w-6 h-6 text-emerald-600 mx-auto" />
-              <p className="text-xs font-semibold text-emerald-900">
-                Phase 1 App Shell & Authentication Active
-              </p>
-              <p className="text-xs text-emerald-700 max-w-md mx-auto">
-                In Phase 2 & 3, this area will instantly search through local Dexie IndexedDB cache with zero latency and support barcode scans.
-              </p>
+          {/* Hardware & Camera Scanner Triggers */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setIsCameraModalOpen(true)}
+              className="bg-emerald-600 hover:bg-emerald-500 text-xs font-bold gap-1.5 shadow-emerald-700/20"
+            >
+              <Camera className="w-4 h-4" />
+              <span>Camera Scan</span>
+            </Button>
+
+            <div
+              title="Hardware USB / Bluetooth Barcode Scanners are continuously listening in the background"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold select-none"
+            >
+              <Keyboard className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-[11px]">USB Scanner Ready</span>
             </div>
           </div>
         </div>
 
-        {/* Right Col: Active Cart Summary Preview */}
-        <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-slate-600" />
-                Current Cart
-              </h2>
-              <span className="text-xs font-semibold text-slate-400">0 Items</span>
-            </div>
+        {/* Category Pills Filter */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs select-none">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3.5 py-1.5 rounded-xl font-bold transition-all whitespace-nowrap ${
+                selectedCategory.toUpperCase() === cat.toUpperCase()
+                  ? 'bg-emerald-700 text-white shadow-sm shadow-emerald-800/30'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
 
-            <div className="py-8 text-center space-y-2">
-              <ShoppingCart className="w-10 h-10 text-slate-300 mx-auto stroke-1" />
-              <p className="text-xs text-slate-500 font-medium">Cart is currently empty</p>
-              <p className="text-[11px] text-slate-400">Scan or select items to start a bill</p>
+        {/* Product Cards Grid */}
+        <div className="flex-1 overflow-y-auto pr-1">
+          {loading ? (
+            <div className="py-20 text-center space-y-2">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent mx-auto" />
+              <p className="text-xs text-slate-400">Loading catalog from local IndexedDB...</p>
             </div>
-
-            <div className="pt-3 border-t border-slate-100 space-y-2">
-              <div className="flex justify-between text-xs text-slate-600">
-                <span>Subtotal</span>
-                <span className="font-mono">₹0.00</span>
-              </div>
-              <div className="flex justify-between text-xs text-slate-600">
-                <span>GST Tax</span>
-                <span className="font-mono">₹0.00</span>
-              </div>
-              <div className="flex justify-between text-sm font-bold text-slate-900 pt-2 border-t border-slate-100">
-                <span>Net Total</span>
-                <span className="font-mono text-emerald-600 text-base">₹0.00</span>
-              </div>
+          ) : products.length === 0 ? (
+            <div className="py-20 text-center space-y-2 bg-white rounded-2xl border border-slate-200">
+              <Package className="w-12 h-12 text-slate-300 mx-auto" />
+              <h3 className="text-sm font-bold text-slate-800">No products found</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                No items match category "{selectedCategory}". Synchronize or search via Ctrl+K.
+              </p>
             </div>
-          </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Right Column: Checkout Cart Panel */}
+      <div className="w-full lg:w-96 shrink-0 h-full">
+        <CartPanel onCheckout={handleProceedToPayment} />
+      </div>
+
+      {/* Modals */}
+      <BarcodeScannerModal
+        isOpen={isCameraModalOpen}
+        onClose={() => setIsCameraModalOpen(false)}
+      />
+
+      <SearchPaletteModal
+        isOpen={isSearchPaletteOpen}
+        onClose={() => setIsSearchPaletteOpen(false)}
+      />
+
+      {/* Toast Notification */}
+      {toast && (
+        <Toast
+          type={toast.type}
+          message={toast.message}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };
