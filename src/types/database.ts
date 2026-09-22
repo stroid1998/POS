@@ -25,6 +25,10 @@ export interface Product {
   unit_measure: UnitMeasure;
   pack_size: number;
   retail_price: number;
+  credit_price?: number;
+  min_selling_price?: number;
+  bulk_price?: number;
+  bulk_min_qty?: number;
   gst_rate: number;
   current_stock: number;
   batch_no: string;
@@ -53,6 +57,8 @@ export interface Customer {
   orchard_name?: string | null;
   credit_limit: number;
   current_balance: number;
+  mandi_name?: string | null;
+  arhtiya_name?: string | null;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;

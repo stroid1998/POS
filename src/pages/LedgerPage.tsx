@@ -11,6 +11,7 @@ import {
   Wallet,
   X,
   CheckCircle2,
+  Building2,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -21,6 +22,7 @@ import { Customer } from '../types/database';
 import { formatINR } from '../lib/utils';
 import { CustomerStatementModal } from '../components/ledger/CustomerStatementModal';
 import { SettlementModal } from '../components/ledger/SettlementModal';
+import { MandiArhtiyaReportModal } from '../components/ledger/MandiArhtiyaReportModal';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export const LedgerPage: React.FC = () => {
@@ -33,6 +35,7 @@ export const LedgerPage: React.FC = () => {
   const [selectedCustomerForStatement, setSelectedCustomerForStatement] = useState<Customer | null>(null);
   const [selectedCustomerForSettlement, setSelectedCustomerForSettlement] = useState<Customer | null>(null);
   const [isNewCustomerModalOpen, setIsNewCustomerModalOpen] = useState(false);
+  const [isMandiReportOpen, setIsMandiReportOpen] = useState(false);
 
   // New Customer Form State
   const [newName, setNewName] = useState('');
@@ -40,6 +43,8 @@ export const LedgerPage: React.FC = () => {
   const [newVillage, setNewVillage] = useState('Theog');
   const [newOrchardName, setNewOrchardName] = useState('');
   const [newCreditLimit, setNewCreditLimit] = useState('50000');
+  const [newMandiName, setNewMandiName] = useState('Parala Mandi');
+  const [newArhtiyaName, setNewArhtiyaName] = useState('');
   const [isSubmittingCustomer, setIsSubmittingCustomer] = useState(false);
 
   const loadCustomers = async () => {
@@ -71,6 +76,8 @@ export const LedgerPage: React.FC = () => {
         orchard_name: newOrchardName.trim() || null,
         credit_limit: parseFloat(newCreditLimit) || 50000,
         current_balance: 0,
+        mandi_name: newMandiName.trim() || null,
+        arhtiya_name: newArhtiyaName.trim() || null,
         is_active: true,
         created_at: new Date().toISOString(),
       };
@@ -89,6 +96,7 @@ export const LedgerPage: React.FC = () => {
       setNewPhone('');
       setNewOrchardName('');
       setNewCreditLimit('50000');
+      setNewArhtiyaName('');
     } catch (err) {
       console.error('Failed to create customer:', err);
       alert('Error creating customer');
@@ -121,15 +129,27 @@ export const LedgerPage: React.FC = () => {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => setIsNewCustomerModalOpen(true)}
-          className="gap-2 shadow-emerald-700/20"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>New Orchardist Account</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsMandiReportOpen(true)}
+            className="gap-2 border-slate-300 hover:bg-slate-100 text-slate-800"
+          >
+            <Building2 className="w-4 h-4 text-amber-600" />
+            <span>Mandi Arhtiya Report</span>
+          </Button>
+
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setIsNewCustomerModalOpen(true)}
+            className="gap-2 shadow-emerald-700/20"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>New Orchardist Account</span>
+          </Button>
+        </div>
       </div>
 
       {/* Summary KPI Cards */}
@@ -179,6 +199,7 @@ export const LedgerPage: React.FC = () => {
                 <th className="py-3 px-4">Orchardist Name</th>
                 <th className="py-3 px-4">Phone</th>
                 <th className="py-3 px-4">Village / Orchard</th>
+                <th className="py-3 px-4">Mandi & Arhtiya</th>
                 <th className="py-3 px-4 text-right">Credit Limit</th>
                 <th className="py-3 px-4 text-right">Current Udhar</th>
                 <th className="py-3 px-4 text-center">Status</th>
@@ -188,13 +209,13 @@ export const LedgerPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
+                  <td colSpan={8} className="py-8 text-center text-slate-400">
                     Loading local Khata ledger...
                   </td>
                 </tr>
               ) : customers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
+                  <td colSpan={8} className="py-8 text-center text-slate-400">
                     No matching orchardist accounts found.
                   </td>
                 </tr>
@@ -219,6 +240,12 @@ export const LedgerPage: React.FC = () => {
                         </div>
                         {c.orchard_name && (
                           <div className="text-[10px] text-slate-400">{c.orchard_name}</div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="text-slate-800 font-medium">{c.mandi_name || '—'}</div>
+                        {c.arhtiya_name && (
+                          <div className="text-[10px] text-slate-500">{c.arhtiya_name}</div>
                         )}
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-medium text-slate-600">
@@ -291,6 +318,13 @@ export const LedgerPage: React.FC = () => {
         onSettlementLogged={() => {
           loadCustomers();
         }}
+      />
+
+      {/* Mandi Arhtiya Harvest Report Modal */}
+      <MandiArhtiyaReportModal
+        isOpen={isMandiReportOpen}
+        onClose={() => setIsMandiReportOpen(false)}
+        customers={customers}
       />
 
       {/* New Customer Account Modal */}
@@ -369,6 +403,34 @@ export const LedgerPage: React.FC = () => {
                   onChange={(e) => setNewOrchardName(e.target.value)}
                   className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-600"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Terminal Mandi</label>
+                  <select
+                    value={newMandiName}
+                    onChange={(e) => setNewMandiName(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
+                  >
+                    <option value="Parala Mandi">Parala Mandi (Theog)</option>
+                    <option value="Dhalli Mandi">Dhalli Mandi (Shimla)</option>
+                    <option value="Solan Mandi">Solan Mandi</option>
+                    <option value="Kullu Mandi">Kullu Mandi</option>
+                    <option value="Azadpur Mandi">Azadpur Mandi (Delhi)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Arhtiya / Shop #</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Shop #14, Hatu Fruit"
+                    value={newArhtiyaName}
+                    onChange={(e) => setNewArhtiyaName(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
               </div>
 
               <div className="pt-2">

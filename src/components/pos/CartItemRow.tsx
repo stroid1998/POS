@@ -2,12 +2,14 @@ import React from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { CartItem, useCartStore } from '../../store/useCartStore';
 import { formatINR, formatQuantityWithUnit } from '../../lib/utils';
+import { PriceNegotiatorPill } from './PriceNegotiatorPill';
 
 interface CartItemRowProps {
   item: CartItem;
+  onRequestOwnerPin: (item: CartItem, intendedPrice: number) => void;
 }
 
-export const CartItemRow: React.FC<CartItemRowProps> = ({ item }) => {
+export const CartItemRow: React.FC<CartItemRowProps> = ({ item, onRequestOwnerPin }) => {
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
 
@@ -56,10 +58,16 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({ item }) => {
         </button>
       </div>
 
+      {/* Middle row: Price Negotiator Pill with Margin Traffic Light */}
+      <div className="flex items-center justify-between py-1 px-1.5 rounded-lg bg-white border border-slate-200/60 text-[11px]">
+        <span className="text-slate-500 font-medium">Rate:</span>
+        <PriceNegotiatorPill item={item} onRequestOwnerPin={onRequestOwnerPin} />
+      </div>
+
       {/* Bottom row: Stepper and Line Price */}
       <div className="flex items-center justify-between pt-1 border-t border-slate-200/50">
         {/* Quantity Stepper with fractional support */}
-        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5 shadow-sm">
+        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5 shadow-xs">
           <button
             type="button"
             onClick={handleDecrement}

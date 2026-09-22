@@ -7,9 +7,12 @@ import {
   ArrowRight,
   Search,
   X,
+  Banknote,
+  BookOpen,
 } from 'lucide-react';
-import { useCartStore } from '../../store/useCartStore';
+import { useCartStore, CartItem } from '../../store/useCartStore';
 import { CartItemRow } from './CartItemRow';
+import { OwnerPinModal } from '../checkout/OwnerPinModal';
 import { formatINR } from '../../lib/utils';
 import { searchLocalCustomers } from '../../lib/db';
 import { Customer } from '../../types/database';
@@ -22,6 +25,9 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
   const items = useCartStore((state) => state.items);
   const selectedCustomer = useCartStore((state) => state.selectedCustomer);
   const setSelectedCustomer = useCartStore((state) => state.setSelectedCustomer);
+  const pricingTier = useCartStore((state) => state.pricingTier);
+  const setPricingTier = useCartStore((state) => state.setPricingTier);
+  const setItemCustomPrice = useCartStore((state) => state.setItemCustomPrice);
   const discountType = useCartStore((state) => state.discountType);
   const discountValue = useCartStore((state) => state.discountValue);
   const setDiscount = useCartStore((state) => state.setDiscount);
@@ -40,6 +46,17 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
   const [customerSearch, setCustomerSearch] = useState('');
   const [customerResults, setCustomerResults] = useState<Customer[]>([]);
 
+  // Owner PIN Override state for Floor Price (MSP)
+  const [pinModalState, setPinModalState] = useState<{
+    isOpen: boolean;
+    item: CartItem | null;
+    intendedPrice: number;
+  }>({
+    isOpen: false,
+    item: null,
+    intendedPrice: 0,
+  });
+
   useEffect(() => {
     if (customerModalOpen) {
       searchLocalCustomers(customerSearch).then(setCustomerResults);
@@ -52,10 +69,25 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
   const netAmount = getNetAmount();
   const itemCount = getItemCount();
 
+  const handleRequestOwnerPin = (item: CartItem, intendedPrice: number) => {
+    setPinModalState({
+      isOpen: true,
+      item,
+      intendedPrice,
+    });
+  };
+
+  const handleAuthorizePriceOverride = () => {
+    if (pinModalState.item && pinModalState.intendedPrice > 0) {
+      setItemCustomPrice(pinModalState.item.product.id, pinModalState.intendedPrice);
+    }
+    setPinModalState({ isOpen: false, item: null, intendedPrice: 0 });
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+      <div className="p-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
         <div className="flex items-center gap-2">
           <ShoppingCart className="w-5 h-5 text-emerald-700" />
           <h2 className="font-extrabold text-sm text-slate-900">Current Sale</h2>
@@ -74,6 +106,39 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
             <span>Clear</span>
           </button>
         )}
+      </div>
+
+      {/* Pricing Tier Selector (Cash Rate vs Seasonal Khata Udhar Rate) */}
+      <div className="px-3 py-2 bg-slate-100/80 border-b border-slate-200 flex items-center justify-between text-xs">
+        <span className="text-slate-600 font-semibold text-[11px] uppercase tracking-wider">
+          Rate Mode:
+        </span>
+        <div className="flex bg-white rounded-xl border border-slate-300 p-0.5 shadow-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setPricingTier('CASH')}
+            className={`px-3 py-1 rounded-lg flex items-center gap-1 transition-all ${
+              pricingTier === 'CASH'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Banknote className="w-3 h-3" />
+            <span>Cash Rate</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPricingTier('CREDIT')}
+            className={`px-3 py-1 rounded-lg flex items-center gap-1 transition-all ${
+              pricingTier === 'CREDIT'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <BookOpen className="w-3 h-3" />
+            <span>Khata Rate (+15%)</span>
+          </button>
+        </div>
       </div>
 
       {/* Orchardist Customer Link Widget */}
@@ -130,11 +195,17 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
             <ShoppingCart className="w-10 h-10 text-slate-200 mx-auto stroke-1" />
             <p className="text-xs text-slate-400 font-medium">No products added yet</p>
             <p className="text-[11px] text-slate-400">
-              Scan barcode or click items to build a bill
+              Scan barcode, speak into mic, or click items to build a bill
             </p>
           </div>
         ) : (
-          items.map((item) => <CartItemRow key={item.product.id} item={item} />)
+          items.map((item) => (
+            <CartItemRow
+              key={item.product.id}
+              item={item}
+              onRequestOwnerPin={handleRequestOwnerPin}
+            />
+          ))
         )}
       </div>
 
@@ -145,7 +216,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
           <div className="flex items-center justify-between text-xs gap-2 pt-1">
             <span className="text-slate-600 font-medium">Bill Discount:</span>
             <div className="flex items-center gap-1">
-              <div className="flex bg-white rounded-lg border border-slate-200 p-0.5 shadow-sm text-xs">
+              <div className="flex bg-white rounded-lg border border-slate-200 p-0.5 shadow-xs text-xs">
                 <button
                   type="button"
                   onClick={() => setDiscount('flat', discountValue)}
@@ -179,7 +250,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
           {/* Subtotal, Discount & Tax breakdown */}
           <div className="space-y-1 pt-2 border-t border-slate-200 text-xs text-slate-600">
             <div className="flex justify-between">
-              <span>Items Subtotal</span>
+              <span>Items Subtotal ({pricingTier === 'CREDIT' ? 'Khata Rate' : 'Cash Rate'})</span>
               <span className="font-mono">{formatINR(subtotal)}</span>
             </div>
             {discountAmount > 0 && (
@@ -270,6 +341,19 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Owner PIN Modal for Floor Price (MSP) Override */}
+      {pinModalState.item && (
+        <OwnerPinModal
+          isOpen={pinModalState.isOpen}
+          onClose={() => setPinModalState({ isOpen: false, item: null, intendedPrice: 0 })}
+          onAuthorized={handleAuthorizePriceOverride}
+          title="Floor Price (MSP) Override"
+          productName={pinModalState.item.product.name}
+          minPrice={pinModalState.item.product.min_selling_price || pinModalState.item.product.retail_price * 0.9}
+          intendedPrice={pinModalState.intendedPrice}
+        />
       )}
     </div>
   );

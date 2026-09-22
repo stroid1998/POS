@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Search, X, Package, Calendar, AlertCircle, CornerDownLeft } from 'lucide-react';
 import { searchLocalProducts } from '../../lib/db';
-import { useCartStore } from '../../store/useCartStore';
+import { useCartStore, determineUnitPrice } from '../../store/useCartStore';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 import { Product } from '../../types/database';
 import { formatINR, formatQuantityWithUnit } from '../../lib/utils';
@@ -19,6 +19,7 @@ export const SearchPaletteModal: React.FC<SearchPaletteModalProps> = ({ isOpen, 
   const inputRef = useRef<HTMLInputElement>(null);
 
   const addItem = useCartStore((state) => state.addItem);
+  const pricingTier = useCartStore((state) => state.pricingTier);
 
   // Load products matching query
   useEffect(() => {
@@ -128,6 +129,7 @@ export const SearchPaletteModal: React.FC<SearchPaletteModalProps> = ({ isOpen, 
             results.map((product, idx) => {
               const isSelected = idx === selectedIndex;
               const expiring = isExpiringSoon(product.expiry_date);
+              const activeRate = determineUnitPrice(product, 1, pricingTier);
 
               return (
                 <div
@@ -169,8 +171,15 @@ export const SearchPaletteModal: React.FC<SearchPaletteModalProps> = ({ isOpen, 
                   </div>
 
                   <div className="text-right space-y-1">
-                    <div className="font-mono font-black text-slate-900 text-sm">
-                      {formatINR(product.retail_price)}
+                    <div className="flex items-baseline justify-end gap-1">
+                      <span className="font-mono font-black text-slate-900 text-sm">
+                        {formatINR(activeRate)}
+                      </span>
+                      {pricingTier === 'CREDIT' && (
+                        <span className="text-[9px] font-bold text-amber-700 font-mono bg-amber-50 px-1 rounded">
+                          Khata
+                        </span>
+                      )}
                     </div>
                     <div className="text-[11px] font-semibold text-slate-600">
                       Stock: {formatQuantityWithUnit(product.current_stock, product.unit_measure)}

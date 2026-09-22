@@ -1,10 +1,10 @@
 import React from 'react';
-import { Plus, AlertCircle, Calendar } from 'lucide-react';
+import { Plus, AlertCircle, Calendar, Truck } from 'lucide-react';
 import { Product } from '../../types/database';
 import { formatINR, formatQuantityWithUnit } from '../../lib/utils';
 import { Badge } from '../ui/Badge';
 import { playBeep, triggerHaptic } from '../../lib/sound';
-import { useCartStore } from '../../store/useCartStore';
+import { useCartStore, determineUnitPrice } from '../../store/useCartStore';
 
 interface ProductCardProps {
   product: Product;
@@ -13,6 +13,7 @@ interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const addItem = useCartStore((state) => state.addItem);
   const cartItems = useCartStore((state) => state.items);
+  const pricingTier = useCartStore((state) => state.pricingTier);
 
   const cartItem = cartItems.find((i) => i.product.id === product.id);
   const currentInCart = cartItem ? cartItem.quantity : 0;
@@ -36,21 +37,33 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   };
 
   const expiring = isExpiringSoon(product.expiry_date);
+  const activeRate = determineUnitPrice(product, 1, pricingTier);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between hover:border-emerald-500 hover:shadow-md transition-all group select-none">
+    <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col justify-between hover:border-emerald-500 hover:shadow-md transition-all group select-none">
       {/* Top Details */}
       <div className="space-y-1.5">
         <div className="flex items-start justify-between gap-1.5">
-          <Badge variant="outline" className="text-[10px] py-0 px-1.5">
+          <Badge variant="outline" className="text-[10px] py-0 px-1.5 font-bold uppercase">
             {product.category}
           </Badge>
-          {expiring && (
-            <Badge variant="warning" className="text-[10px] py-0 px-1.5 gap-1 font-mono">
-              <AlertCircle className="w-3 h-3" />
-              <span>FEFO</span>
-            </Badge>
-          )}
+          <div className="flex items-center gap-1">
+            {product.bulk_price && (
+              <span
+                title={`Truckload Bulk Rate: ${formatINR(product.bulk_price)} for ${product.bulk_min_qty}+ units`}
+                className="bg-purple-50 text-purple-700 border border-purple-200 text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 font-mono"
+              >
+                <Truck className="w-2.5 h-2.5" />
+                <span>Bulk</span>
+              </span>
+            )}
+            {expiring && (
+              <Badge variant="warning" className="text-[10px] py-0 px-1.5 gap-1 font-mono">
+                <AlertCircle className="w-3 h-3" />
+                <span>FEFO</span>
+              </Badge>
+            )}
+          </div>
         </div>
 
         <div>
@@ -63,7 +76,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         </div>
 
         {/* Agricultural Batch & Package Info */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-500 font-mono pt-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-500 font-mono pt-0.5">
           <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-semibold">
             {product.pack_size} {product.unit_measure}
           </span>
@@ -78,8 +91,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       {/* Bottom Price & Action */}
       <div className="pt-3 border-t border-slate-100 mt-2 flex items-center justify-between">
         <div>
-          <div className="font-black text-slate-900 font-mono text-sm">
-            {formatINR(product.retail_price)}
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-black text-slate-900 font-mono text-sm">
+              {formatINR(activeRate)}
+            </span>
+            {pricingTier === 'CREDIT' && (
+              <span className="text-[9px] font-bold text-amber-700 font-mono bg-amber-50 px-1 rounded">
+                Khata
+              </span>
+            )}
           </div>
           <div className="text-[10px] font-semibold text-slate-500">
             Stock: {formatQuantityWithUnit(product.current_stock, product.unit_measure)}
@@ -90,12 +110,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           type="button"
           onClick={handleAdd}
           disabled={isOutOfStock || isMaxInCart}
-          className={`h-8 px-3 rounded-lg flex items-center gap-1 text-xs font-bold transition-all active:scale-95 ${
+          className={`h-8 px-3 rounded-xl flex items-center gap-1 text-xs font-bold transition-all active:scale-95 ${
             isOutOfStock
               ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
               : isMaxInCart
               ? 'bg-amber-100 text-amber-800 cursor-not-allowed'
-              : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-700/20'
+              : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs shadow-emerald-700/20'
           }`}
         >
           <Plus className="w-3.5 h-3.5" />

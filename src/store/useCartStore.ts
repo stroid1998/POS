@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { Product, Customer, UnitMeasure } from '../types/database';
 
+export type PricingTier = 'CASH' | 'CREDIT';
+
 export interface CartItem {
   product: Product;
   quantity: number;
@@ -9,11 +11,13 @@ export interface CartItem {
   tax_rate: number;
   total_amount: number;
   tax_amount: number;
+  is_custom_price?: boolean;
 }
 
 export interface CartState {
   items: CartItem[];
   selectedCustomer: Customer | null;
+  pricingTier: PricingTier;
   discountType: 'percentage' | 'flat';
   discountValue: number;
   errorMessage: string | null;
@@ -23,6 +27,9 @@ export interface CartState {
   updateQuantity: (productId: string, quantity: number) => { success: boolean; message?: string };
   removeItem: (productId: string) => void;
   setSelectedCustomer: (customer: Customer | null) => void;
+  setPricingTier: (tier: PricingTier) => void;
+  setItemCustomPrice: (productId: string, customPrice: number) => void;
+  resetItemPrice: (productId: string) => void;
   setDiscount: (type: 'percentage' | 'flat', value: number) => void;
   clearCart: () => void;
   clearError: () => void;
@@ -33,6 +40,27 @@ export interface CartState {
   getTaxAmount: () => number;
   getNetAmount: () => number;
   getItemCount: () => number;
+}
+
+export function determineUnitPrice(
+  product: Product,
+  quantity: number,
+  tier: PricingTier,
+  customPrice?: number
+): number {
+  if (customPrice !== undefined) {
+    return customPrice;
+  }
+  // Bulk truckload tier check
+  if (product.bulk_price && product.bulk_min_qty && quantity >= product.bulk_min_qty) {
+    return product.bulk_price;
+  }
+  // Credit (Khata Udhar) tier check
+  if (tier === 'CREDIT') {
+    return product.credit_price ?? Math.round(product.retail_price * 1.15);
+  }
+  // Standard Cash/UPI rate
+  return product.retail_price;
 }
 
 function calculateItemAmounts(unitPrice: number, quantity: number, gstRate: number) {
@@ -48,6 +76,7 @@ function calculateItemAmounts(unitPrice: number, quantity: number, gstRate: numb
 export const useCartStore = create<CartState>((set, get) => ({
   items: [],
   selectedCustomer: null,
+  pricingTier: 'CASH',
   discountType: 'flat',
   discountValue: 0,
   errorMessage: null,
@@ -58,7 +87,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     const currentQtyInCart = existingIndex >= 0 ? state.items[existingIndex].quantity : 0;
     const newTotalQty = currentQtyInCart + quantityToAdd;
 
-    // Out-of-stock validation against Dexie local stock
+    // Out-of-stock validation against local stock
     if (newTotalQty > product.current_stock) {
       const msg = `Cannot add ${quantityToAdd} ${product.unit_measure}. Only ${product.current_stock} available in stock (Batch: ${product.batch_no}).`;
       set({ errorMessage: msg });
@@ -68,32 +97,43 @@ export const useCartStore = create<CartState>((set, get) => ({
     if (existingIndex >= 0) {
       const updatedItems = [...state.items];
       const existing = updatedItems[existingIndex];
+      const effectiveUnitPrice = existing.is_custom_price
+        ? existing.unit_price
+        : determineUnitPrice(existing.product, newTotalQty, state.pricingTier);
+
       const { tax_amount, total_amount } = calculateItemAmounts(
-        existing.unit_price,
+        effectiveUnitPrice,
         newTotalQty,
         existing.tax_rate
       );
       updatedItems[existingIndex] = {
         ...existing,
+        unit_price: effectiveUnitPrice,
         quantity: newTotalQty,
         tax_amount,
         total_amount,
       };
       set({ items: updatedItems, errorMessage: null });
     } else {
+      const effectiveUnitPrice = determineUnitPrice(
+        product,
+        quantityToAdd,
+        state.pricingTier
+      );
       const { tax_amount, total_amount } = calculateItemAmounts(
-        product.retail_price,
+        effectiveUnitPrice,
         quantityToAdd,
         product.gst_rate
       );
       const newItem: CartItem = {
         product,
         quantity: quantityToAdd,
-        unit_price: product.retail_price,
+        unit_price: effectiveUnitPrice,
         selected_unit: product.unit_measure,
         tax_rate: product.gst_rate,
         tax_amount,
         total_amount,
+        is_custom_price: false,
       };
       set({ items: [...state.items, newItem], errorMessage: null });
     }
@@ -120,9 +160,17 @@ export const useCartStore = create<CartState>((set, get) => ({
 
     const updatedItems = state.items.map((i) => {
       if (i.product.id === productId) {
-        const { tax_amount, total_amount } = calculateItemAmounts(i.unit_price, quantity, i.tax_rate);
+        const effectiveUnitPrice = i.is_custom_price
+          ? i.unit_price
+          : determineUnitPrice(i.product, quantity, state.pricingTier);
+        const { tax_amount, total_amount } = calculateItemAmounts(
+          effectiveUnitPrice,
+          quantity,
+          i.tax_rate
+        );
         return {
           ...i,
+          unit_price: effectiveUnitPrice,
           quantity,
           tax_amount,
           total_amount,
@@ -143,7 +191,108 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   setSelectedCustomer: (customer: Customer | null) => {
-    set({ selectedCustomer: customer });
+    // When an orchardist is selected, default to CREDIT tier
+    // When removed, revert to CASH tier
+    const newTier: PricingTier = customer ? 'CREDIT' : 'CASH';
+    const state = get();
+
+    // Re-price items that haven't been manually overridden
+    const updatedItems = state.items.map((item) => {
+      if (item.is_custom_price) return item;
+      const unit_price = determineUnitPrice(item.product, item.quantity, newTier);
+      const { tax_amount, total_amount } = calculateItemAmounts(
+        unit_price,
+        item.quantity,
+        item.tax_rate
+      );
+      return {
+        ...item,
+        unit_price,
+        tax_amount,
+        total_amount,
+      };
+    });
+
+    set({
+      selectedCustomer: customer,
+      pricingTier: newTier,
+      items: updatedItems,
+    });
+  },
+
+  setPricingTier: (tier: PricingTier) => {
+    const state = get();
+    const updatedItems = state.items.map((item) => {
+      if (item.is_custom_price) return item;
+      const unit_price = determineUnitPrice(item.product, item.quantity, tier);
+      const { tax_amount, total_amount } = calculateItemAmounts(
+        unit_price,
+        item.quantity,
+        item.tax_rate
+      );
+      return {
+        ...item,
+        unit_price,
+        tax_amount,
+        total_amount,
+      };
+    });
+
+    set({
+      pricingTier: tier,
+      items: updatedItems,
+    });
+  },
+
+  setItemCustomPrice: (productId: string, customPrice: number) => {
+    const state = get();
+    const updatedItems = state.items.map((item) => {
+      if (item.product.id === productId) {
+        const { tax_amount, total_amount } = calculateItemAmounts(
+          customPrice,
+          item.quantity,
+          item.tax_rate
+        );
+        return {
+          ...item,
+          unit_price: customPrice,
+          is_custom_price: true,
+          tax_amount,
+          total_amount,
+        };
+      }
+      return item;
+    });
+
+    set({ items: updatedItems });
+  },
+
+  resetItemPrice: (productId: string) => {
+    const state = get();
+    const updatedItems = state.items.map((item) => {
+      if (item.product.id === productId) {
+        const standardPrice = determineUnitPrice(
+          item.product,
+          item.quantity,
+          state.pricingTier
+        );
+        const { tax_amount, total_amount } = calculateItemAmounts(
+          standardPrice,
+          item.quantity,
+          item.tax_rate
+        );
+        return {
+          ...item,
+          unit_price: standardPrice,
+          is_custom_price: false,
+          tax_amount,
+          total_amount,
+        };
+      }
+      return item;
+    });
+
+    set({ items: updatedItems });
   },
 
   setDiscount: (type: 'percentage' | 'flat', value: number) => {
@@ -155,6 +304,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     set({
       items: [],
       selectedCustomer: null,
+      pricingTier: 'CASH',
       discountType: 'flat',
       discountValue: 0,
       errorMessage: null,
