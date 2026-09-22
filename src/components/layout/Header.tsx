@@ -1,18 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useSync } from '../../hooks/useSync';
 import { Badge } from '../ui/Badge';
-import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock } from 'lucide-react';
+import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw } from 'lucide-react';
 import { formatISTDate } from '../../lib/utils';
 
 export const Header: React.FC = () => {
   const { profile, role, isOnline, isDemoMode, signOut, switchDemoRole } = useAuth();
-  const [currentTime, setCurrentTime] = useState<string>(formatISTDate(new Date(), {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  }));
+  const { isSyncing, pendingCount, triggerSync } = useSync();
+
+  const [currentTime, setCurrentTime] = useState<string>(
+    formatISTDate(new Date(), {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    })
+  );
 
   // Update clock every second
   useEffect(() => {
@@ -53,6 +58,22 @@ export const Header: React.FC = () => {
           <span className="font-mono font-medium">{currentTime} (IST)</span>
         </div>
 
+        {/* Sync Trigger & Pending Counter */}
+        <button
+          onClick={triggerSync}
+          disabled={isSyncing}
+          title="Synchronize Catalog & Queued Bills"
+          className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isSyncing ? 'animate-spin text-emerald-500' : ''}`} />
+          <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync'}</span>
+          {pendingCount > 0 && (
+            <span className="bg-amber-500 text-white font-mono text-[10px] px-1.5 py-0.2 rounded-full font-bold">
+              {pendingCount}
+            </span>
+          )}
+        </button>
+
         {/* Network Status Badge */}
         {isOnline ? (
           <Badge variant="success" className="gap-1.5">
@@ -62,7 +83,7 @@ export const Header: React.FC = () => {
         ) : (
           <Badge variant="warning" className="gap-1.5 animate-pulse">
             <WifiOff className="w-3.5 h-3.5 text-amber-600" />
-            <span className="hidden xs:inline">Offline (Dexie Sync)</span>
+            <span className="hidden xs:inline">Offline (Dexie Mode)</span>
           </Badge>
         )}
 
