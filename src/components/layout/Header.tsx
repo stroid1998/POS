@@ -1,0 +1,126 @@
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { Badge } from '../ui/Badge';
+import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock } from 'lucide-react';
+import { formatISTDate } from '../../lib/utils';
+
+export const Header: React.FC = () => {
+  const { profile, role, isOnline, isDemoMode, signOut, switchDemoRole } = useAuth();
+  const [currentTime, setCurrentTime] = useState<string>(formatISTDate(new Date(), {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }));
+
+  // Update clock every second
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(
+        formatISTDate(new Date(), {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true,
+        })
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+      {/* Brand & Location */}
+      <div className="flex items-center gap-3">
+        <div className="flex flex-col">
+          <div className="flex items-center gap-2">
+            <span className="font-black text-base text-slate-900 tracking-tight">KANWAR ENTERPRISES</span>
+            <span className="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+              Shali Bazar, Theog
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 hidden sm:block">Agri-Retail POS & Mini-ERP</p>
+        </div>
+      </div>
+
+      {/* Center / Status info */}
+      <div className="flex items-center gap-2 sm:gap-4">
+        {/* IST Clock */}
+        <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200">
+          <Clock className="w-3.5 h-3.5 text-slate-400" />
+          <span className="font-mono font-medium">{currentTime} (IST)</span>
+        </div>
+
+        {/* Network Status Badge */}
+        {isOnline ? (
+          <Badge variant="success" className="gap-1.5">
+            <Wifi className="w-3.5 h-3.5" />
+            <span className="hidden xs:inline">Online</span>
+          </Badge>
+        ) : (
+          <Badge variant="warning" className="gap-1.5 animate-pulse">
+            <WifiOff className="w-3.5 h-3.5 text-amber-600" />
+            <span className="hidden xs:inline">Offline (Dexie Sync)</span>
+          </Badge>
+        )}
+
+        {/* User Role Badge */}
+        <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+          <div className="text-right hidden sm:block">
+            <p className="text-xs font-semibold text-slate-800">{profile?.full_name || 'Counter User'}</p>
+            <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
+              {role === 'owner' ? 'Store Owner' : 'Counter Cashier'}
+            </p>
+          </div>
+
+          {role === 'owner' ? (
+            <Badge variant="success" className="bg-emerald-600 text-white border-transparent gap-1">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span className="text-[11px]">Owner</span>
+            </Badge>
+          ) : (
+            <Badge variant="info" className="bg-sky-600 text-white border-transparent gap-1">
+              <UserCheck className="w-3.5 h-3.5" />
+              <span className="text-[11px]">Cashier</span>
+            </Badge>
+          )}
+
+          {/* Quick Demo Role Switcher for local development/testing */}
+          {isDemoMode && (
+            <div className="hidden lg:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+              <button
+                type="button"
+                onClick={() => switchDemoRole('owner')}
+                className={`px-2 py-0.5 rounded font-semibold transition-colors ${
+                  role === 'owner' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Owner
+              </button>
+              <button
+                type="button"
+                onClick={() => switchDemoRole('staff')}
+                className={`px-2 py-0.5 rounded font-semibold transition-colors ${
+                  role === 'staff' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Staff
+              </button>
+            </div>
+          )}
+
+          {/* Logout Action */}
+          <button
+            onClick={() => signOut()}
+            title="Sign Out"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-1"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+};

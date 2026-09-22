@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="6" fill="#15803d" />
+  <path d="M 16 7 C 17 4, 19 4, 20 5 C 20 7, 18 8, 16 8 Z" fill="#86efac" />
+  <text x="16" y="22" font-family="system-ui, sans-serif" font-size="14" font-weight="900" fill="#ffffff" text-anchor="middle">K</text>
+</svg>
