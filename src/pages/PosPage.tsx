@@ -10,9 +10,12 @@ import { ProductCard } from '../components/pos/ProductCard';
 import { CartPanel } from '../components/pos/CartPanel';
 import { BarcodeScannerModal } from '../components/scanner/BarcodeScannerModal';
 import { SearchPaletteModal } from '../components/pos/SearchPaletteModal';
+import { CheckoutModal } from '../components/checkout/CheckoutModal';
+import { ReceiptModal } from '../components/checkout/ReceiptModal';
 import { Toast } from '../components/ui/Toast';
 import { searchLocalProducts } from '../lib/db';
 import { Product } from '../types/database';
+import { CompletedSale } from '../lib/receipt';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { useSync } from '../hooks/useSync';
 
@@ -25,6 +28,9 @@ export const PosPage: React.FC = () => {
   // Modals state
   const [isCameraModalOpen, setIsCameraModalOpen] = useState<boolean>(false);
   const [isSearchPaletteOpen, setIsSearchPaletteOpen] = useState<boolean>(false);
+  const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState<boolean>(false);
+  const [isReceiptModalOpen, setIsReceiptModalOpen] = useState<boolean>(false);
+  const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
 
   // Toast state
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'warning' } | null>(null);
@@ -63,7 +69,7 @@ export const PosPage: React.FC = () => {
 
   // Hardware USB/Bluetooth Barcode Scanner listener
   useBarcodeScanner({
-    enabled: !isCameraModalOpen && !isSearchPaletteOpen,
+    enabled: !isCameraModalOpen && !isSearchPaletteOpen && !isCheckoutModalOpen,
     onScanSuccess: (product) => {
       setToast({
         type: 'success',
@@ -89,10 +95,17 @@ export const PosPage: React.FC = () => {
   const categories = ['ALL', 'Fungicide', 'Insecticide', 'Miticide', 'Fertilizer', 'Nutrient', 'Tools'];
 
   const handleProceedToPayment = () => {
-    setToast({
-      type: 'success',
-      message: 'Cart ready! Multi-mode checkout (Cash, UPI QR, Khata) arrives in Phase 4.',
-    });
+    setIsCheckoutModalOpen(true);
+  };
+
+  const handleSaleCompleted = (sale: CompletedSale) => {
+    setCompletedSale(sale);
+    setIsReceiptModalOpen(true);
+  };
+
+  const handleNewSale = () => {
+    setIsReceiptModalOpen(false);
+    setCompletedSale(null);
   };
 
   return (
@@ -197,6 +210,19 @@ export const PosPage: React.FC = () => {
       <SearchPaletteModal
         isOpen={isSearchPaletteOpen}
         onClose={() => setIsSearchPaletteOpen(false)}
+      />
+
+      <CheckoutModal
+        isOpen={isCheckoutModalOpen}
+        onClose={() => setIsCheckoutModalOpen(false)}
+        onSaleCompleted={handleSaleCompleted}
+      />
+
+      <ReceiptModal
+        isOpen={isReceiptModalOpen}
+        sale={completedSale}
+        onClose={() => setIsReceiptModalOpen(false)}
+        onNewSale={handleNewSale}
       />
 
       {/* Toast Notification */}

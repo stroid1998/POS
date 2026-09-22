@@ -1,18 +1,46 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, UserPlus, Phone, MapPin, Search, Database, AlertTriangle } from 'lucide-react';
+import {
+  BookOpen,
+  UserPlus,
+  Phone,
+  MapPin,
+  Search,
+  Database,
+  AlertTriangle,
+  Receipt,
+  Wallet,
+  X,
+  CheckCircle2,
+} from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
 import { useSync } from '../hooks/useSync';
-import { searchLocalCustomers } from '../lib/db';
+import { searchLocalCustomers, db } from '../lib/db';
 import { Customer } from '../types/database';
 import { formatINR } from '../lib/utils';
+import { CustomerStatementModal } from '../components/ledger/CustomerStatementModal';
+import { SettlementModal } from '../components/ledger/SettlementModal';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export const LedgerPage: React.FC = () => {
   const { isSyncing } = useSync();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Modals state
+  const [selectedCustomerForStatement, setSelectedCustomerForStatement] = useState<Customer | null>(null);
+  const [selectedCustomerForSettlement, setSelectedCustomerForSettlement] = useState<Customer | null>(null);
+  const [isNewCustomerModalOpen, setIsNewCustomerModalOpen] = useState(false);
+
+  // New Customer Form State
+  const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [newVillage, setNewVillage] = useState('Theog');
+  const [newOrchardName, setNewOrchardName] = useState('');
+  const [newCreditLimit, setNewCreditLimit] = useState('50000');
+  const [isSubmittingCustomer, setIsSubmittingCustomer] = useState(false);
 
   const loadCustomers = async () => {
     try {
@@ -28,6 +56,46 @@ export const LedgerPage: React.FC = () => {
   useEffect(() => {
     loadCustomers();
   }, [searchQuery, isSyncing]);
+
+  const handleCreateCustomer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim() || !newPhone.trim()) return;
+
+    setIsSubmittingCustomer(true);
+    try {
+      const newCustomer: Customer = {
+        id: crypto.randomUUID ? crypto.randomUUID() : 'c-' + Date.now(),
+        name: newName.trim(),
+        phone: newPhone.trim(),
+        village: newVillage.trim(),
+        orchard_name: newOrchardName.trim() || null,
+        credit_limit: parseFloat(newCreditLimit) || 50000,
+        current_balance: 0,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      };
+
+      // 1. Add to Dexie
+      await db.customers.put(newCustomer);
+
+      // 2. Add to Supabase if online
+      if (isSupabaseConfigured && navigator.onLine) {
+        await supabase.from('customers').insert([newCustomer]);
+      }
+
+      await loadCustomers();
+      setIsNewCustomerModalOpen(false);
+      setNewName('');
+      setNewPhone('');
+      setNewOrchardName('');
+      setNewCreditLimit('50000');
+    } catch (err) {
+      console.error('Failed to create customer:', err);
+      alert('Error creating customer');
+    } finally {
+      setIsSubmittingCustomer(false);
+    }
+  };
 
   // Compute aggregate numbers
   const totalOutstandingCredit = customers.reduce((sum, c) => sum + (c.current_balance || 0), 0);
@@ -53,9 +121,14 @@ export const LedgerPage: React.FC = () => {
           </p>
         </div>
 
-        <Button variant="primary" size="sm" className="gap-2">
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => setIsNewCustomerModalOpen(true)}
+          className="gap-2 shadow-emerald-700/20"
+        >
           <UserPlus className="w-4 h-4" />
-          <span>New Customer Account</span>
+          <span>New Orchardist Account</span>
         </Button>
       </div>
 
@@ -107,20 +180,21 @@ export const LedgerPage: React.FC = () => {
                 <th className="py-3 px-4">Phone</th>
                 <th className="py-3 px-4">Village / Orchard</th>
                 <th className="py-3 px-4 text-right">Credit Limit</th>
-                <th className="py-3 px-4 text-right">Current Balance (Udhar)</th>
+                <th className="py-3 px-4 text-right">Current Udhar</th>
                 <th className="py-3 px-4 text-center">Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={7} className="py-8 text-center text-slate-400">
                     Loading local Khata ledger...
                   </td>
                 </tr>
               ) : customers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={7} className="py-8 text-center text-slate-400">
                     No matching orchardist accounts found.
                   </td>
                 </tr>
@@ -151,7 +225,7 @@ export const LedgerPage: React.FC = () => {
                         {formatINR(c.credit_limit)}
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-bold text-sm">
-                        <span className={c.current_balance > 0 ? 'text-amber-600' : 'text-slate-900'}>
+                        <span className={c.current_balance > 0 ? 'text-amber-700 font-black' : 'text-slate-900'}>
                           {formatINR(c.current_balance)}
                         </span>
                       </td>
@@ -162,8 +236,27 @@ export const LedgerPage: React.FC = () => {
                             <span>Near Limit</span>
                           </Badge>
                         ) : (
-                          <Badge variant="success">Normal</Badge>
+                          <Badge variant="success">Active</Badge>
                         )}
+                      </td>
+                      <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCustomerForStatement(c)}
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold text-[11px] inline-flex items-center gap-1 transition-colors"
+                        >
+                          <Receipt className="w-3 h-3 text-slate-500" />
+                          <span>Statement</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCustomerForSettlement(c)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition-colors shadow-xs"
+                        >
+                          <Wallet className="w-3 h-3 text-emerald-200" />
+                          <span>Settle</span>
+                        </button>
                       </td>
                     </tr>
                   );
@@ -175,9 +268,123 @@ export const LedgerPage: React.FC = () => {
 
         <div className="py-2.5 px-4 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex justify-between items-center">
           <span>Showing {customers.length} orchardist accounts in IndexedDB</span>
-          <span className="font-mono text-emerald-700 font-semibold">Zero Latency Search</span>
+          <span className="font-mono text-emerald-700 font-semibold">Zero Latency Khata Search</span>
         </div>
       </div>
+
+      {/* Statement Modal */}
+      <CustomerStatementModal
+        customer={selectedCustomerForStatement}
+        isOpen={Boolean(selectedCustomerForStatement)}
+        onClose={() => setSelectedCustomerForStatement(null)}
+        onLogPayment={() => {
+          setSelectedCustomerForSettlement(selectedCustomerForStatement);
+          setSelectedCustomerForStatement(null);
+        }}
+      />
+
+      {/* Settlement Modal */}
+      <SettlementModal
+        customer={selectedCustomerForSettlement}
+        isOpen={Boolean(selectedCustomerForSettlement)}
+        onClose={() => setSelectedCustomerForSettlement(null)}
+        onSettlementLogged={() => {
+          loadCustomers();
+        }}
+      />
+
+      {/* New Customer Account Modal */}
+      {isNewCustomerModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="font-bold text-sm text-slate-900">Add New Orchardist Account</h3>
+              <button
+                onClick={() => setIsNewCustomerModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateCustomer} className="p-5 space-y-3 text-xs">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700 uppercase">Orchardist Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Ramesh Verma"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700 uppercase">Mobile Phone Number *</label>
+                <input
+                  type="tel"
+                  required
+                  maxLength={10}
+                  placeholder="e.g. 9816012345"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Village *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Sandhu, Fagu, Theog"
+                    value={newVillage}
+                    onChange={(e) => setNewVillage(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Credit Cap (₹) *</label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    step="5000"
+                    value={newCreditLimit}
+                    onChange={(e) => setNewCreditLimit(e.target.value)}
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700 uppercase">Orchard Name (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Verma Royal Apple Estate"
+                  value={newOrchardName}
+                  onChange={(e) => setNewOrchardName(e.target.value)}
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={isSubmittingCustomer}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center justify-center gap-2 transition-all"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Create Account & Enable Khata</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

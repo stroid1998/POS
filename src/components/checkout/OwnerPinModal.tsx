@@ -1,0 +1,113 @@
+import React, { useState } from 'react';
+import { ShieldAlert, KeyRound, X, CheckCircle2 } from 'lucide-react';
+import { Customer } from '../../types/database';
+import { formatINR } from '../../lib/utils';
+import { useAuth } from '../../context/AuthContext';
+
+interface OwnerPinModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onAuthorized: () => void;
+  customer: Customer;
+  billAmount: number;
+}
+
+export const OwnerPinModal: React.FC<OwnerPinModalProps> = ({
+  isOpen,
+  onClose,
+  onAuthorized,
+  customer,
+  billAmount,
+}) => {
+  const { role } = useAuth();
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const newBalance = customer.current_balance + billAmount;
+  const excessAmount = newBalance - customer.credit_limit;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    // Default Owner PIN is 1968 (commemorating the Insecticides Act) or if current user is logged in as Owner
+    if (role === 'owner' || pin === '1968') {
+      onAuthorized();
+      onClose();
+    } else {
+      setError('Incorrect Owner PIN. Authorization rejected.');
+      setPin('');
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
+      <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+        {/* Header */}
+        <div className="p-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
+            <ShieldAlert className="w-5 h-5 text-amber-600" />
+            <span>Credit Limit Exceeded</span>
+          </div>
+          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body Details */}
+        <div className="p-5 space-y-4">
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 text-xs">
+            <div className="flex justify-between font-bold text-slate-800">
+              <span>Customer:</span>
+              <span>{customer.name} ({customer.village})</span>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <span>Current Udhar:</span>
+              <span className="font-mono">{formatINR(customer.current_balance)}</span>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <span>Credit Limit:</span>
+              <span className="font-mono">{formatINR(customer.credit_limit)}</span>
+            </div>
+            <div className="flex justify-between font-bold text-rose-600 pt-1 border-t border-slate-200">
+              <span>Excess Requested:</span>
+              <span className="font-mono">{formatINR(excessAmount)}</span>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-600">
+            This bill exceeds the customer's sanctioned seasonal limit. Please enter the{' '}
+            <strong>Owner Override PIN</strong> to authorize this transaction.
+          </p>
+
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div className="relative">
+              <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <input
+                type="password"
+                maxLength={6}
+                autoFocus
+                placeholder="Enter Owner PIN (1968)"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-sm font-mono tracking-widest text-center font-bold focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+              />
+            </div>
+
+            {error && <p className="text-xs text-rose-600 font-semibold text-center">{error}</p>}
+
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-md shadow-amber-700/20 flex items-center justify-center gap-1.5 transition-all"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Authorize & Override Limit</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
