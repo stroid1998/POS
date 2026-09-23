@@ -15,6 +15,7 @@ import {
 import { StoreSettings, Product, Customer } from '../types/database';
 import { db } from '../lib/db';
 import { playBeep, triggerHaptic } from '../lib/sound';
+import { syncEngine } from '../services/syncEngine';
 
 const DEFAULT_SETTINGS: StoreSettings = {
   store_name: 'Kanwar Enterprises',
@@ -41,6 +42,8 @@ export const SettingsPage: React.FC = () => {
   const [importFileName, setImportFileName] = useState<string>('');
   const [isImporting, setIsImporting] = useState<boolean>(false);
   const [importSuccessCount, setImportSuccessCount] = useState<number | null>(null);
+  const [isHydratingMaster, setIsHydratingMaster] = useState<boolean>(false);
+  const [masterHydrateSuccess, setMasterHydrateSuccess] = useState<string | null>(null);
 
   // Load settings from localStorage
   useEffect(() => {
@@ -163,6 +166,23 @@ export const SettingsPage: React.FC = () => {
       alert('Error during bulk import. Check CSV formatting.');
     } finally {
       setIsImporting(false);
+    }
+  };
+
+  const handleForceHydrateMasterCatalog = async () => {
+    setIsHydratingMaster(true);
+    setMasterHydrateSuccess(null);
+    try {
+      await syncEngine.hydrateCatalog(true);
+      const prodCount = await db.products.count();
+      const suppCount = await db.suppliers.count();
+      setMasterHydrateSuccess(`Successfully loaded ${prodCount} products & ${suppCount} distributors into local database!`);
+      playBeep(2400, 150);
+      triggerHaptic(50);
+    } catch (err: any) {
+      alert(`Failed to reload catalog: ${err.message}`);
+    } finally {
+      setIsHydratingMaster(false);
     }
   };
 
@@ -445,11 +465,39 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
       {/* TAB 3: BULK CSV IMPORTER */}
       {activeTab === 'IMPORT' && (
         <div className="bg-white rounded-b-2xl p-6 border border-slate-200 shadow-sm space-y-5 text-xs">
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          {/* Real Master Agrochemical Catalog (473 Products & 18 Suppliers) Reload */}
+          <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h4 className="font-bold text-emerald-950 text-sm">Bulk Excel / CSV Data Ingestion</h4>
+              <h4 className="font-bold text-emerald-950 text-sm flex items-center gap-1.5">
+                <Database className="w-4 h-4 text-emerald-700" />
+                <span>Shop Master Agrochemical Catalog (473 Products & 18 Distributors)</span>
+              </h4>
               <p className="text-xs text-emerald-800">
-                Upload your shop's existing product inventory or orchardist khata accounts in 1-click.
+                Extracted from shop billing records with CIBRC active salts, Indian GST HSN codes, and Theog orchard spray dosages.
+              </p>
+              {masterHydrateSuccess && (
+                <p className="text-xs text-emerald-700 font-bold mt-1 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{masterHydrateSuccess}</span>
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleForceHydrateMasterCatalog}
+              disabled={isHydratingMaster}
+              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all whitespace-nowrap active:scale-95"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{isHydratingMaster ? 'Reloading...' : 'Reload Master Catalog'}</span>
+            </button>
+          </div>
+
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <h4 className="font-bold text-slate-900 text-sm">Bulk Excel / CSV Data Ingestion</h4>
+              <p className="text-xs text-slate-600">
+                Upload custom product inventory or orchardist khata accounts via CSV spreadsheet.
               </p>
             </div>
 
