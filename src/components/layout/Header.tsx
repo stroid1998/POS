@@ -92,7 +92,7 @@ export const Header: React.FC = () => {
           <div className="text-right hidden sm:block">
             <p className="text-xs font-semibold text-slate-800">{profile?.full_name || 'Counter User'}</p>
             <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
-              {role === 'owner' ? 'Store Owner' : 'Counter Cashier'}
+              {role === 'owner' ? 'Store Owner' : role === 'manager' ? 'Store Manager' : 'Counter Cashier'}
             </p>
           </div>
 
@@ -100,6 +100,11 @@ export const Header: React.FC = () => {
             <Badge variant="success" className="bg-emerald-600 text-white border-transparent gap-1">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span className="text-[11px]">Owner</span>
+            </Badge>
+          ) : role === 'manager' ? (
+            <Badge variant="warning" className="bg-amber-600 text-white border-transparent gap-1">
+              <UserCheck className="w-3.5 h-3.5" />
+              <span className="text-[11px]">Manager</span>
             </Badge>
           ) : (
             <Badge variant="info" className="bg-sky-600 text-white border-transparent gap-1">
@@ -122,12 +127,21 @@ export const Header: React.FC = () => {
               </button>
               <button
                 type="button"
+                onClick={() => switchDemoRole('manager')}
+                className={`px-2 py-0.5 rounded font-semibold transition-colors ${
+                  role === 'manager' ? 'bg-amber-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Manager
+              </button>
+              <button
+                type="button"
                 onClick={() => switchDemoRole('staff')}
                 className={`px-2 py-0.5 rounded font-semibold transition-colors ${
                   role === 'staff' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Staff
+                Cashier
               </button>
             </div>
           )}

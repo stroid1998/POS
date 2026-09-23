@@ -43,6 +43,7 @@ export const LedgerPage: React.FC = () => {
   const [newVillage, setNewVillage] = useState('Theog');
   const [newOrchardName, setNewOrchardName] = useState('');
   const [newCreditLimit, setNewCreditLimit] = useState('50000');
+  const [newCreditMarkupPercent, setNewCreditMarkupPercent] = useState('15');
   const [newMandiName, setNewMandiName] = useState('Parala Mandi');
   const [newArhtiyaName, setNewArhtiyaName] = useState('');
   const [isSubmittingCustomer, setIsSubmittingCustomer] = useState(false);
@@ -75,6 +76,7 @@ export const LedgerPage: React.FC = () => {
         village: newVillage.trim(),
         orchard_name: newOrchardName.trim() || null,
         credit_limit: parseFloat(newCreditLimit) || 50000,
+        credit_markup_percent: parseFloat(newCreditMarkupPercent) || 15,
         current_balance: 0,
         mandi_name: newMandiName.trim() || null,
         arhtiya_name: newArhtiyaName.trim() || null,
@@ -96,6 +98,7 @@ export const LedgerPage: React.FC = () => {
       setNewPhone('');
       setNewOrchardName('');
       setNewCreditLimit('50000');
+      setNewCreditMarkupPercent('15');
       setNewArhtiyaName('');
     } catch (err) {
       console.error('Failed to create customer:', err);
@@ -249,7 +252,10 @@ export const LedgerPage: React.FC = () => {
                         )}
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-medium text-slate-600">
-                        {formatINR(c.credit_limit)}
+                        <div>{formatINR(c.credit_limit)}</div>
+                        <div className="text-[10px] text-emerald-700 font-bold font-sans">
+                          Tier: {c.credit_markup_percent ?? 15}%
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-bold text-sm">
                         <span className={c.current_balance > 0 ? 'text-amber-700 font-black' : 'text-slate-900'}>
@@ -392,6 +398,25 @@ export const LedgerPage: React.FC = () => {
                     className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-600"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700 uppercase">
+                  Seasonal Credit Markup Tier
+                </label>
+                <select
+                  value={newCreditMarkupPercent}
+                  onChange={(e) => setNewCreditMarkupPercent(e.target.value)}
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-600"
+                >
+                  <option value="10">10% — Prompt Harvest Payer (Early Clearance)</option>
+                  <option value="15">15% — Standard Seasonal Credit (6-8 Months)</option>
+                  <option value="20">20% — Extended / Post-Diwali Settlement</option>
+                  <option value="22">22% — Long-term / High Risk Extended Credit</option>
+                </select>
+                <p className="text-[10px] text-slate-500">
+                  Auto-applied to products at checkout when this orchardist is selected.
+                </p>
               </div>
 
               <div className="space-y-1">

@@ -13,6 +13,12 @@ const DEMO_PROFILES: Record<UserRole, Profile> = {
     role: 'owner',
     created_at: new Date().toISOString(),
   },
+  manager: {
+    id: 'demo-manager-uuid-0003',
+    full_name: 'Virender Kanwar (Store Manager)',
+    role: 'manager',
+    created_at: new Date().toISOString(),
+  },
   staff: {
     id: 'demo-staff-uuid-0002',
     full_name: 'Mohit Sharma (Cashier Staff)',
@@ -141,7 +147,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       // Demo / Quick Login Mode support
       if (email.toLowerCase().startsWith('demo-') || pinOrPassword === 'demo') {
-        const demoRole: UserRole = email.includes('staff') ? 'staff' : 'owner';
+        const demoRole: UserRole = email.includes('manager')
+          ? 'manager'
+          : email.includes('staff')
+          ? 'staff'
+          : 'owner';
         setProfile(DEMO_PROFILES[demoRole]);
         setRole(demoRole);
         setIsDemoMode(true);

@@ -8,6 +8,9 @@ import {
   TrendingUp,
   Store,
   ShieldAlert,
+  FileText,
+  Building2,
+  Settings,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -35,12 +38,33 @@ export const Sidebar: React.FC = () => {
     },
   ];
 
+  const inventoryNavigation = [
+    {
+      name: 'Inward Purchases',
+      to: '/purchases',
+      icon: FileText,
+      description: 'Distributor Bills & AI OCR',
+    },
+    {
+      name: 'Suppliers & Depots',
+      to: '/suppliers',
+      icon: Building2,
+      description: 'Bayer, Syngenta & Payables',
+    },
+  ];
+
   const ownerNavigation = [
     {
       name: 'Owner Audit',
       to: '/audit',
       icon: TrendingUp,
       description: 'Margins, Landed Cost & Risk',
+    },
+    {
+      name: 'Settings & Data',
+      to: '/settings',
+      icon: Settings,
+      description: 'Shop Profile, Print & CSV Import',
     },
   ];
 
@@ -102,6 +126,58 @@ export const Sidebar: React.FC = () => {
             ))}
           </nav>
         </div>
+
+        {/* Inventory & Purchases Section (Manager & Owner) */}
+        {(role === 'owner' || role === 'manager') && (
+          <div>
+            <div className="flex items-center justify-between px-3 mb-2">
+              <p className="text-[11px] font-bold text-sky-400 uppercase tracking-wider">
+                Supply Chain & Stock
+              </p>
+              <span className="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded font-mono font-bold">
+                DISTRIBUTORS
+              </span>
+            </div>
+            <nav className="space-y-1">
+              {inventoryNavigation.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    cn(
+                      'group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
+                      isActive
+                        ? 'bg-sky-600 text-white shadow-md shadow-sky-950/30'
+                        : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <item.icon
+                        className={cn(
+                          'w-5 h-5 transition-colors',
+                          isActive ? 'text-white' : 'text-sky-400 group-hover:text-sky-300'
+                        )}
+                      />
+                      <div className="flex flex-col">
+                        <span>{item.name}</span>
+                        <span
+                          className={cn(
+                            'text-[10px]',
+                            isActive ? 'text-sky-100' : 'text-slate-500'
+                          )}
+                        >
+                          {item.description}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+        )}
 
         {/* Owner Only Section */}
         {role === 'owner' && (

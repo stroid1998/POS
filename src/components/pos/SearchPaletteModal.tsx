@@ -20,6 +20,7 @@ export const SearchPaletteModal: React.FC<SearchPaletteModalProps> = ({ isOpen, 
 
   const addItem = useCartStore((state) => state.addItem);
   const pricingTier = useCartStore((state) => state.pricingTier);
+  const selectedCustomer = useCartStore((state) => state.selectedCustomer);
 
   // Load products matching query
   useEffect(() => {
@@ -129,7 +130,7 @@ export const SearchPaletteModal: React.FC<SearchPaletteModalProps> = ({ isOpen, 
             results.map((product, idx) => {
               const isSelected = idx === selectedIndex;
               const expiring = isExpiringSoon(product.expiry_date);
-              const activeRate = determineUnitPrice(product, 1, pricingTier);
+              const activeRate = determineUnitPrice(product, 1, pricingTier, undefined, selectedCustomer?.credit_markup_percent);
 
               return (
                 <div

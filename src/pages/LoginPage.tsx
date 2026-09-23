@@ -32,10 +32,15 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleQuickLogin = async (role: 'owner' | 'staff') => {
+  const handleQuickLogin = async (role: 'owner' | 'manager' | 'staff') => {
     setError(null);
     setLoading(true);
-    const demoEmail = role === 'owner' ? 'demo-owner@kanwar.com' : 'demo-staff@kanwar.com';
+    const demoEmail =
+      role === 'owner'
+        ? 'demo-owner@kanwar.com'
+        : role === 'manager'
+        ? 'demo-manager@kanwar.com'
+        : 'demo-staff@kanwar.com';
     const result = await signIn(demoEmail, 'demo');
     setLoading(false);
 
@@ -116,27 +121,38 @@ export const LoginPage: React.FC = () => {
           <p className="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">
             Quick Demo / Evaluation Access
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               disabled={loading}
               onClick={() => handleQuickLogin('owner')}
-              className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800 transition-all text-center group"
+              className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800 transition-all text-center group"
             >
               <ShieldCheck className="w-5 h-5 text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
               <span className="text-xs font-bold text-white">Kanwar Ji</span>
-              <span className="text-[10px] text-emerald-400 font-medium">Store Owner</span>
+              <span className="text-[10px] text-emerald-400 font-medium">Owner</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => handleQuickLogin('manager')}
+              className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-amber-500/50 hover:bg-slate-800 transition-all text-center group"
+            >
+              <UserCheck className="w-5 h-5 text-amber-400 mb-1 group-hover:scale-110 transition-transform" />
+              <span className="text-xs font-bold text-white">Virender</span>
+              <span className="text-[10px] text-amber-400 font-medium">Manager</span>
             </button>
 
             <button
               type="button"
               disabled={loading}
               onClick={() => handleQuickLogin('staff')}
-              className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-sky-500/50 hover:bg-slate-800 transition-all text-center group"
+              className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-sky-500/50 hover:bg-slate-800 transition-all text-center group"
             >
               <UserCheck className="w-5 h-5 text-sky-400 mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-bold text-white">Cashier Staff</span>
-              <span className="text-[10px] text-sky-400 font-medium">POS Terminal</span>
+              <span className="text-xs font-bold text-white">Mohit</span>
+              <span className="text-[10px] text-sky-400 font-medium">Cashier</span>
             </button>
           </div>
         </div>

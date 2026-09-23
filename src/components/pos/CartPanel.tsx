@@ -136,7 +136,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
             }`}
           >
             <BookOpen className="w-3 h-3" />
-            <span>Khata Rate (+15%)</span>
+            <span>Khata Rate</span>
           </button>
         </div>
       </div>

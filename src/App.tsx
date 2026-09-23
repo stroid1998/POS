@@ -3,12 +3,16 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { OwnerRoute } from './components/auth/OwnerRoute';
+import { ManagerRoute } from './components/auth/ManagerRoute';
 import { StaffRoute } from './components/auth/StaffRoute';
 import { AppLayout } from './components/layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { PosPage } from './pages/PosPage';
 import { LedgerPage } from './pages/LedgerPage';
 import { ProductsPage } from './pages/ProductsPage';
+import { PurchasesPage } from './pages/PurchasesPage';
+import { SuppliersPage } from './pages/SuppliersPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { AuditPage } from './pages/AuditPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 
@@ -57,12 +61,38 @@ export const App: React.FC = () => {
               }
             />
 
-            {/* Strictly Gated Owner Route */}
+            {/* Manager & Owner Routes */}
+            <Route
+              path="purchases"
+              element={
+                <ManagerRoute>
+                  <PurchasesPage />
+                </ManagerRoute>
+              }
+            />
+            <Route
+              path="suppliers"
+              element={
+                <ManagerRoute>
+                  <SuppliersPage />
+                </ManagerRoute>
+              }
+            />
+
+            {/* Strictly Gated Owner Routes */}
             <Route
               path="audit"
               element={
                 <OwnerRoute>
                   <AuditPage />
+                </OwnerRoute>
+              }
+            />
+            <Route
+              path="settings"
+              element={
+                <OwnerRoute>
+                  <SettingsPage />
                 </OwnerRoute>
               }
             />

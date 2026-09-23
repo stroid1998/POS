@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { ShoppingCart, BookOpen, Package, TrendingUp } from 'lucide-react';
+import { ShoppingCart, BookOpen, Package, TrendingUp, FileText, Settings } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export const MobileNav: React.FC = () => {
@@ -13,8 +13,13 @@ export const MobileNav: React.FC = () => {
     { name: 'Stock', to: '/products', icon: Package },
   ];
 
+  if (role === 'owner' || role === 'manager') {
+    items.push({ name: 'Inward', to: '/purchases', icon: FileText });
+  }
+
   if (role === 'owner') {
     items.push({ name: 'Audit', to: '/audit', icon: TrendingUp });
+    items.push({ name: 'Settings', to: '/settings', icon: Settings });
   }
 
   return (

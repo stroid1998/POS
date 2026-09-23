@@ -14,6 +14,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const addItem = useCartStore((state) => state.addItem);
   const cartItems = useCartStore((state) => state.items);
   const pricingTier = useCartStore((state) => state.pricingTier);
+  const selectedCustomer = useCartStore((state) => state.selectedCustomer);
 
   const cartItem = cartItems.find((i) => i.product.id === product.id);
   const currentInCart = cartItem ? cartItem.quantity : 0;
@@ -37,7 +38,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   };
 
   const expiring = isExpiringSoon(product.expiry_date);
-  const activeRate = determineUnitPrice(product, 1, pricingTier);
+  const activeRate = determineUnitPrice(product, 1, pricingTier, undefined, selectedCustomer?.credit_markup_percent);
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col justify-between hover:border-emerald-500 hover:shadow-md transition-all group select-none">

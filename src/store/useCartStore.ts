@@ -46,7 +46,8 @@ export function determineUnitPrice(
   product: Product,
   quantity: number,
   tier: PricingTier,
-  customPrice?: number
+  customPrice?: number,
+  creditMarkupPercent?: number
 ): number {
   if (customPrice !== undefined) {
     return customPrice;
@@ -55,9 +56,10 @@ export function determineUnitPrice(
   if (product.bulk_price && product.bulk_min_qty && quantity >= product.bulk_min_qty) {
     return product.bulk_price;
   }
-  // Credit (Khata Udhar) tier check
+  // Credit (Khata Udhar) tier check with dynamic grower markup
   if (tier === 'CREDIT') {
-    return product.credit_price ?? Math.round(product.retail_price * 1.15);
+    const markup = creditMarkupPercent !== undefined && !isNaN(creditMarkupPercent) ? creditMarkupPercent : 15;
+    return product.credit_price ?? Math.round(product.retail_price * (1 + markup / 100));
   }
   // Standard Cash/UPI rate
   return product.retail_price;
@@ -99,7 +101,13 @@ export const useCartStore = create<CartState>((set, get) => ({
       const existing = updatedItems[existingIndex];
       const effectiveUnitPrice = existing.is_custom_price
         ? existing.unit_price
-        : determineUnitPrice(existing.product, newTotalQty, state.pricingTier);
+        : determineUnitPrice(
+            existing.product,
+            newTotalQty,
+            state.pricingTier,
+            undefined,
+            state.selectedCustomer?.credit_markup_percent
+          );
 
       const { tax_amount, total_amount } = calculateItemAmounts(
         effectiveUnitPrice,
@@ -118,7 +126,9 @@ export const useCartStore = create<CartState>((set, get) => ({
       const effectiveUnitPrice = determineUnitPrice(
         product,
         quantityToAdd,
-        state.pricingTier
+        state.pricingTier,
+        undefined,
+        state.selectedCustomer?.credit_markup_percent
       );
       const { tax_amount, total_amount } = calculateItemAmounts(
         effectiveUnitPrice,
@@ -162,7 +172,13 @@ export const useCartStore = create<CartState>((set, get) => ({
       if (i.product.id === productId) {
         const effectiveUnitPrice = i.is_custom_price
           ? i.unit_price
-          : determineUnitPrice(i.product, quantity, state.pricingTier);
+          : determineUnitPrice(
+              i.product,
+              quantity,
+              state.pricingTier,
+              undefined,
+              state.selectedCustomer?.credit_markup_percent
+            );
         const { tax_amount, total_amount } = calculateItemAmounts(
           effectiveUnitPrice,
           quantity,
@@ -199,7 +215,13 @@ export const useCartStore = create<CartState>((set, get) => ({
     // Re-price items that haven't been manually overridden
     const updatedItems = state.items.map((item) => {
       if (item.is_custom_price) return item;
-      const unit_price = determineUnitPrice(item.product, item.quantity, newTier);
+      const unit_price = determineUnitPrice(
+        item.product,
+        item.quantity,
+        newTier,
+        undefined,
+        customer?.credit_markup_percent
+      );
       const { tax_amount, total_amount } = calculateItemAmounts(
         unit_price,
         item.quantity,
@@ -224,7 +246,13 @@ export const useCartStore = create<CartState>((set, get) => ({
     const state = get();
     const updatedItems = state.items.map((item) => {
       if (item.is_custom_price) return item;
-      const unit_price = determineUnitPrice(item.product, item.quantity, tier);
+      const unit_price = determineUnitPrice(
+        item.product,
+        item.quantity,
+        tier,
+        undefined,
+        state.selectedCustomer?.credit_markup_percent
+      );
       const { tax_amount, total_amount } = calculateItemAmounts(
         unit_price,
         item.quantity,
@@ -274,7 +302,9 @@ export const useCartStore = create<CartState>((set, get) => ({
         const standardPrice = determineUnitPrice(
           item.product,
           item.quantity,
-          state.pricingTier
+          state.pricingTier,
+          undefined,
+          state.selectedCustomer?.credit_markup_percent
         );
         const { tax_amount, total_amount } = calculateItemAmounts(
           standardPrice,

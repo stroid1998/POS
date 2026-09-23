@@ -1,5 +1,14 @@
 import Dexie, { Table } from 'dexie';
-import { Product, Customer, CustomSprayBundle, UniversityAdvisory } from '../types/database';
+import {
+  Product,
+  Customer,
+  CustomSprayBundle,
+  UniversityAdvisory,
+  Order,
+  Supplier,
+  PurchaseBill,
+  ShiftReport,
+} from '../types/database';
 
 export interface SyncQueueItem {
   id?: number;
@@ -24,6 +33,10 @@ export class KanwarPOSDatabase extends Dexie {
   sync_meta!: Table<SyncMeta, string>;
   spray_bundles!: Table<CustomSprayBundle, string>;
   advisories!: Table<UniversityAdvisory, string>;
+  orders!: Table<Order, string>;
+  suppliers!: Table<Supplier, string>;
+  purchase_bills!: Table<PurchaseBill, string>;
+  shift_reports!: Table<ShiftReport, string>;
 
   constructor() {
     super('KanwarPOSDB');
@@ -42,6 +55,19 @@ export class KanwarPOSDatabase extends Dexie {
       sync_meta: 'key',
       spray_bundles: 'id, stage, title, is_factory_preset, updated_at',
       advisories: 'id, severity, is_active, created_at',
+    });
+
+    this.version(3).stores({
+      products: 'id, sku, barcode, name, category, brand, technical_name, updated_at',
+      customers: 'id, phone, name, village, updated_at',
+      sync_queue: '++id, client_order_id, status, created_at',
+      sync_meta: 'key',
+      spray_bundles: 'id, stage, title, is_factory_preset, updated_at',
+      advisories: 'id, severity, is_active, created_at',
+      orders: 'id, invoice_no, client_order_id, customer_id, payment_mode, status, created_at',
+      suppliers: 'id, name, phone, gstin, is_active, updated_at',
+      purchase_bills: 'id, invoice_no, supplier_id, invoice_date, created_at',
+      shift_reports: 'id, shift_date, cashier_id, closed_at',
     });
   }
 }
@@ -163,4 +189,213 @@ export async function saveLocalAdvisory(advisory: UniversityAdvisory): Promise<s
 
 export async function dismissLocalAdvisory(id: string): Promise<void> {
   await db.advisories.update(id, { is_active: false });
+}
+
+/**
+ * Order Storage & Audit Reversal
+ */
+export async function saveLocalOrder(order: Order): Promise<string> {
+  await db.orders.put(order);
+  return order.id;
+}
+
+export async function getTodayOrders(): Promise<Order[]> {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const all = await db.orders.toArray();
+  return all
+    .filter((o) => o.created_at && o.created_at.startsWith(todayStr))
+    .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+}
+
+export async function voidLocalOrder(
+  orderId: string,
+  reason: string,
+  voidedBy: string
+): Promise<{ success: boolean; message: string }> {
+  const order = await db.orders.get(orderId);
+  if (!order) {
+    return { success: false, message: 'Order not found in local database' };
+  }
+  if (order.status === 'VOIDED') {
+    return { success: false, message: 'Order has already been voided' };
+  }
+
+  const now = new Date().toISOString();
+
+  // 1. Restock products in Dexie
+  if (order.items && order.items.length > 0) {
+    for (const item of order.items) {
+      const prod = await db.products.get(item.product_id);
+      if (prod) {
+        await db.products.update(item.product_id, {
+          current_stock: prod.current_stock + item.quantity,
+          updated_at: now,
+        });
+      }
+    }
+  }
+
+  // 2. Reverse Khata debt if customer was billed on credit
+  if (order.payment_mode === 'KHATA' && order.customer_id) {
+    const cust = await db.customers.get(order.customer_id);
+    if (cust) {
+      const newBal = Math.max(0, cust.current_balance - order.net_amount);
+      await db.customers.update(order.customer_id, {
+        current_balance: newBal,
+        updated_at: now,
+      });
+    }
+  }
+
+  // 3. Mark order as VOIDED in Dexie
+  await db.orders.update(orderId, {
+    status: 'VOIDED',
+    void_reason: reason,
+    voided_at: now,
+    voided_by: voidedBy,
+  });
+
+  // 4. Enqueue void audit payload for Supabase sync
+  await db.sync_queue.add({
+    client_order_id: order.client_order_id,
+    endpoint: 'process_offline_order',
+    payload: {
+      action: 'VOID_ORDER',
+      client_order_id: order.client_order_id,
+      void_reason: reason,
+      voided_by: voidedBy,
+      voided_at: now,
+    },
+    status: 'pending',
+    retry_count: 0,
+    created_at: now,
+  });
+
+  return { success: true, message: 'Order voided and stock restored successfully' };
+}
+
+/**
+ * Shift Reports
+ */
+export async function saveShiftReport(report: ShiftReport): Promise<string> {
+  await db.shift_reports.put(report);
+  return report.id;
+}
+
+export async function getRecentShiftReports(limit = 10): Promise<ShiftReport[]> {
+  const reports = await db.shift_reports.toArray();
+  return reports
+    .sort((a, b) => (b.closed_at || '').localeCompare(a.closed_at || ''))
+    .slice(0, limit);
+}
+
+/**
+ * Suppliers CRUD & Local Storage
+ */
+export async function getAllLocalSuppliers(): Promise<Supplier[]> {
+  return await db.suppliers.toArray();
+}
+
+export async function saveLocalSupplier(supplier: Supplier): Promise<string> {
+  const now = new Date().toISOString();
+  const record: Supplier = {
+    ...supplier,
+    updated_at: now,
+    created_at: supplier.created_at || now,
+  };
+  await db.suppliers.put(record);
+  return record.id;
+}
+
+export async function deleteLocalSupplier(id: string): Promise<void> {
+  await db.suppliers.delete(id);
+}
+
+/**
+ * Purchase Inward Bills & Automatic Stock Updating
+ */
+export async function getAllLocalPurchaseBills(): Promise<PurchaseBill[]> {
+  const bills = await db.purchase_bills.toArray();
+  return bills.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+}
+
+export async function saveLocalPurchaseBill(bill: PurchaseBill): Promise<string> {
+  const now = new Date().toISOString();
+  const billWithTime: PurchaseBill = {
+    ...bill,
+    created_at: bill.created_at || now,
+  };
+
+  // 1. Save purchase bill
+  await db.purchase_bills.put(billWithTime);
+
+  // 2. Increment stock in products table for each line item
+  for (const item of bill.items) {
+    if (item.product_id) {
+      const existing = await db.products.get(item.product_id);
+      if (existing) {
+        await db.products.update(item.product_id, {
+          current_stock: existing.current_stock + item.quantity,
+          wholesale_cost: item.purchase_cost || existing.wholesale_cost,
+          retail_price: item.retail_price || existing.retail_price,
+          batch_no: item.batch_no || existing.batch_no,
+          expiry_date: item.expiry_date || existing.expiry_date,
+          updated_at: now,
+        });
+      }
+    } else {
+      // Check if product exists by name
+      const match = await db.products
+        .filter((p) => p.name.toLowerCase() === item.product_name.toLowerCase())
+        .first();
+
+      if (match) {
+        await db.products.update(match.id, {
+          current_stock: match.current_stock + item.quantity,
+          wholesale_cost: item.purchase_cost || match.wholesale_cost,
+          retail_price: item.retail_price || match.retail_price,
+          batch_no: item.batch_no || match.batch_no,
+          expiry_date: item.expiry_date || match.expiry_date,
+          updated_at: now,
+        });
+      } else {
+        // Create new product record
+        const newProdId = crypto.randomUUID ? crypto.randomUUID() : 'prod-' + Date.now();
+        await db.products.put({
+          id: newProdId,
+          sku: `SKU-${Date.now().toString().slice(-6)}`,
+          barcode: `${Math.floor(100000000000 + Math.random() * 900000000000)}`,
+          name: item.product_name,
+          category: 'Fungicide',
+          brand: item.brand || 'General',
+          technical_name: item.product_name,
+          pack_size: 1,
+          unit_measure: item.unit_measure,
+          wholesale_cost: item.purchase_cost,
+          retail_price: item.retail_price || Math.round(item.purchase_cost * 1.2),
+          gst_rate: item.gst_rate || 18,
+          current_stock: item.quantity,
+          min_stock_level: 5,
+          batch_no: item.batch_no || 'BATCH-NEW',
+          expiry_date: item.expiry_date || '2026-12-31',
+          is_active: true,
+          created_at: now,
+          updated_at: now,
+        });
+      }
+    }
+  }
+
+  // 3. Update supplier payable balance if supplier linked
+  if (bill.supplier_id) {
+    const supp = await db.suppliers.get(bill.supplier_id);
+    if (supp) {
+      await db.suppliers.update(bill.supplier_id, {
+        current_balance: (supp.current_balance || 0) + bill.total_amount,
+        updated_at: now,
+      });
+    }
+  }
+
+  return billWithTime.id;
 }

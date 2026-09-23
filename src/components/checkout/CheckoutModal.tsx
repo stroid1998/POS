@@ -116,7 +116,19 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         tax_amount: taxAmount,
         net_amount: netAmount,
         payment_mode: paymentMode,
+        status: 'COMPLETED',
         notes: isOwnerOverrideApproved ? 'Owner Credit Override Authorized' : null,
+        items: items.map((i) => ({
+          id: 'item-' + Math.random(),
+          order_id: clientOrderId,
+          product_id: i.product.id,
+          product_name: i.product.name,
+          batch_no: i.product.batch_no,
+          quantity: i.quantity,
+          unit_price: i.unit_price,
+          tax_rate: i.tax_rate,
+          total_amount: i.total_amount,
+        })),
         created_at: new Date().toISOString(),
       };
 
@@ -139,6 +151,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           updated_at: new Date().toISOString(),
         });
       }
+
+      // 3. Save order record to local Dexie orders table for instant reprint & shift reconciliation
+      await db.orders.put(orderRecord);
 
       // 3. Prepare full payload for Supabase process_offline_order RPC
       const payload = {

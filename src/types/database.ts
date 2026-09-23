@@ -1,4 +1,4 @@
-export type UserRole = 'owner' | 'staff';
+export type UserRole = 'owner' | 'manager' | 'staff';
 
 export type UnitMeasure = 'KG' | 'GM' | 'LTR' | 'ML' | 'BAG' | 'PACK' | 'UNIT';
 
@@ -24,6 +24,7 @@ export interface Product {
   category: string;
   unit_measure: UnitMeasure;
   pack_size: number;
+  wholesale_cost?: number;
   retail_price: number;
   credit_price?: number;
   min_selling_price?: number;
@@ -31,6 +32,7 @@ export interface Product {
   bulk_min_qty?: number;
   gst_rate: number;
   current_stock: number;
+  min_stock_level?: number;
   batch_no: string;
   expiry_date: string;
   is_active: boolean;
@@ -57,6 +59,7 @@ export interface Customer {
   orchard_name?: string | null;
   credit_limit: number;
   current_balance: number;
+  credit_markup_percent?: number; // Dynamic grower tier (e.g. 10%, 15%, 20%, 22%)
   mandi_name?: string | null;
   arhtiya_name?: string | null;
   is_active: boolean;
@@ -75,6 +78,11 @@ export interface Order {
   tax_amount: number;
   net_amount: number;
   payment_mode: PaymentMode;
+  status?: 'COMPLETED' | 'VOIDED';
+  void_reason?: string | null;
+  voided_at?: string | null;
+  voided_by?: string | null;
+  items?: OrderItem[];
   notes?: string | null;
   created_at?: string;
 }
@@ -83,6 +91,7 @@ export interface OrderItem {
   id: string;
   order_id: string;
   product_id: string;
+  product_name?: string;
   batch_no: string;
   quantity: number;
   unit_price: number;
@@ -113,7 +122,7 @@ export interface CustomSprayBundle {
   id: string;
   title: string;
   hindi_title?: string;
-  stage: string; // 'Pink Bud', 'Petal Fall', 'Walnut Stage', 'Post-Harvest', 'Foliar Nutrition', 'Custom'
+  stage: string;
   stage_emoji?: string;
   timing?: string;
   purpose?: string;
@@ -134,4 +143,81 @@ export interface UniversityAdvisory {
   is_active: boolean;
   published_date?: string;
   created_at?: string;
+}
+
+export interface ShiftReport {
+  id: string;
+  shift_date: string;
+  cashier_id: string;
+  cashier_name: string;
+  opening_float: number;
+  expected_cash: number;
+  actual_cash: number;
+  cash_variance: number;
+  total_upi: number;
+  total_khata: number;
+  total_sales: number;
+  petty_expenses: number;
+  notes?: string | null;
+  closed_at: string;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  contact_person?: string | null;
+  phone: string;
+  email?: string | null;
+  gstin?: string | null;
+  license_no?: string | null;
+  address?: string | null;
+  current_balance: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface PurchaseBillItem {
+  id: string;
+  purchase_bill_id?: string;
+  product_id?: string;
+  product_name: string;
+  brand?: string;
+  batch_no: string;
+  expiry_date: string;
+  quantity: number;
+  unit_measure: UnitMeasure;
+  purchase_cost: number;
+  retail_price: number;
+  gst_rate: number;
+  total_cost: number;
+}
+
+export interface PurchaseBill {
+  id: string;
+  supplier_id?: string;
+  supplier_name: string;
+  invoice_no: string;
+  invoice_date: string;
+  subtotal: number;
+  tax_amount: number;
+  total_amount: number;
+  pdf_url?: string | null;
+  notes?: string | null;
+  items: PurchaseBillItem[];
+  created_at?: string;
+}
+
+export interface StoreSettings {
+  store_name: string;
+  tagline: string;
+  address: string;
+  phone: string;
+  email?: string;
+  gstin: string;
+  license_no: string;
+  upi_vpa: string;
+  default_paper_width: '80mm' | '58mm';
+  sound_enabled: boolean;
+  default_credit_markup: number;
 }

@@ -8,6 +8,8 @@ import {
   FlaskConical,
   AlertTriangle,
   X,
+  History,
+  Calculator,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { ProductCard } from '../components/pos/ProductCard';
@@ -19,6 +21,8 @@ import { ReceiptModal } from '../components/checkout/ReceiptModal';
 import { VoiceBillingModal } from '../components/pos/VoiceBillingModal';
 import { AgriDoctorDrawer } from '../components/pos/AgriDoctorDrawer';
 import { SprayBundleSelector } from '../components/pos/SprayBundleSelector';
+import { RecentSalesDrawer } from '../components/pos/RecentSalesDrawer';
+import { ShiftCloseModal } from '../components/pos/ShiftCloseModal';
 import { Toast } from '../components/ui/Toast';
 import {
   searchLocalProducts,
@@ -46,6 +50,8 @@ export const PosPage: React.FC = () => {
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState<boolean>(false);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState<boolean>(false);
   const [isAgriDoctorOpen, setIsAgriDoctorOpen] = useState<boolean>(false);
+  const [isRecentSalesOpen, setIsRecentSalesOpen] = useState<boolean>(false);
+  const [isShiftCloseOpen, setIsShiftCloseOpen] = useState<boolean>(false);
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
 
   // Toast state
@@ -93,7 +99,7 @@ export const PosPage: React.FC = () => {
     loadAdvisories();
   }, [selectedCategory, isSyncing]);
 
-  // Global keyboard shortcuts: Ctrl + K (Search), Ctrl + M (Voice), Ctrl + D (Doctor)
+  // Global keyboard shortcuts: Ctrl + K (Search), Ctrl + M (Voice), Ctrl + D (Doctor), Ctrl + H (History)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -105,6 +111,9 @@ export const PosPage: React.FC = () => {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         setIsAgriDoctorOpen((prev) => !prev);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        setIsRecentSalesOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -118,7 +127,9 @@ export const PosPage: React.FC = () => {
       !isSearchPaletteOpen &&
       !isCheckoutModalOpen &&
       !isVoiceModalOpen &&
-      !isAgriDoctorOpen,
+      !isAgriDoctorOpen &&
+      !isRecentSalesOpen &&
+      !isShiftCloseOpen,
     onScanSuccess: (product) => {
       setToast({
         type: 'success',
@@ -239,8 +250,32 @@ export const PosPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Action Toolbar: Voice Assistant, Agri-Doctor, Camera Scan */}
+          {/* Action Toolbar: Voice Assistant, Agri-Doctor, Camera Scan, Recent Bills, Shift Close */}
           <div className="flex items-center gap-2">
+            {/* Recent Bills (Ctrl + H) */}
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setIsRecentSalesOpen(true)}
+              className="bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700 text-xs font-bold gap-1.5 shadow-xs"
+              title="Today's Bills, Voiding & Reprint (Ctrl + H)"
+            >
+              <History className="w-4 h-4 text-slate-600" />
+              <span className="hidden sm:inline">Recent Bills</span>
+            </Button>
+
+            {/* Shift Close / Cash Drawer Reconciliation */}
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setIsShiftCloseOpen(true)}
+              className="bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-900 text-xs font-bold gap-1.5 shadow-xs"
+              title="Day-End Cash Drawer & Shift Close"
+            >
+              <Calculator className="w-4 h-4 text-amber-700" />
+              <span className="hidden sm:inline">Shift Close</span>
+            </Button>
+
             {/* Voice "Speak-to-Bill" Button */}
             <Button
               variant="outline"
@@ -367,6 +402,55 @@ export const PosPage: React.FC = () => {
         sale={completedSale}
         onClose={() => setIsReceiptModalOpen(false)}
         onNewSale={handleNewSale}
+      />
+
+      {/* Cashier Mistake Correction & Recent Sales Drawer (Ctrl + H) */}
+      <RecentSalesDrawer
+        isOpen={isRecentSalesOpen}
+        onClose={() => setIsRecentSalesOpen(false)}
+        onReprintOrder={(order) => {
+          setIsRecentSalesOpen(false);
+          const cust = order.customer_id ? customers.find((c) => c.id === order.customer_id) : undefined;
+          setCompletedSale({
+            order,
+            items: (order.items || []).map((it) => ({
+              id: it.id,
+              order_id: it.order_id,
+              product_id: it.product_id,
+              batch_no: it.batch_no,
+              quantity: it.quantity,
+              unit_price: it.unit_price,
+              tax_rate: it.tax_rate,
+              total_amount: it.total_amount,
+              product: {
+                id: it.product_id,
+                name: it.product_name || 'Agri Product',
+                sku: 'SKU',
+                barcode: '00000000',
+                category: 'Fungicide',
+                brand: 'Brand',
+                pack_size: 1,
+                unit_measure: 'LTR',
+                purchase_price: it.unit_price * 0.8,
+                retail_price: it.unit_price,
+                gst_rate: it.tax_rate,
+                current_stock: 10,
+                min_stock_level: 2,
+                batch_no: it.batch_no,
+                expiry_date: '2026-12-31',
+                is_active: true,
+              },
+            })),
+            customer: cust,
+          });
+          setIsReceiptModalOpen(true);
+        }}
+      />
+
+      {/* Day-End Shift Close & Cash Drawer Reconciliation */}
+      <ShiftCloseModal
+        isOpen={isShiftCloseOpen}
+        onClose={() => setIsShiftCloseOpen(false)}
       />
 
       {/* Voice Assistant Modal */}
