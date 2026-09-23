@@ -1,10 +1,10 @@
 import Dexie, { Table } from 'dexie';
-import { Product, Customer } from '../types/database';
+import { Product, Customer, CustomSprayBundle, UniversityAdvisory } from '../types/database';
 
 export interface SyncQueueItem {
   id?: number;
   client_order_id: string;
-  endpoint: 'process_offline_order' | 'khata_settlement';
+  endpoint: 'process_offline_order' | 'khata_settlement' | 'save_bundle';
   payload: any;
   status: 'pending' | 'syncing' | 'synced' | 'failed';
   retry_count: number;
@@ -22,6 +22,8 @@ export class KanwarPOSDatabase extends Dexie {
   customers!: Table<Customer, string>;
   sync_queue!: Table<SyncQueueItem, number>;
   sync_meta!: Table<SyncMeta, string>;
+  spray_bundles!: Table<CustomSprayBundle, string>;
+  advisories!: Table<UniversityAdvisory, string>;
 
   constructor() {
     super('KanwarPOSDB');
@@ -31,6 +33,15 @@ export class KanwarPOSDatabase extends Dexie {
       customers: 'id, phone, name, village, updated_at',
       sync_queue: '++id, client_order_id, status, created_at',
       sync_meta: 'key',
+    });
+
+    this.version(2).stores({
+      products: 'id, sku, barcode, name, category, brand, technical_name, updated_at',
+      customers: 'id, phone, name, village, updated_at',
+      sync_queue: '++id, client_order_id, status, created_at',
+      sync_meta: 'key',
+      spray_bundles: 'id, stage, title, is_factory_preset, updated_at',
+      advisories: 'id, severity, is_active, created_at',
     });
   }
 }
@@ -43,7 +54,7 @@ export const db = new KanwarPOSDatabase();
 export async function searchLocalProducts(query: string): Promise<Product[]> {
   const cleanQuery = query.trim().toLowerCase();
   if (!cleanQuery) {
-    return await db.products.filter(p => p.is_active).limit(50).toArray();
+    return await db.products.filter((p) => p.is_active).limit(50).toArray();
   }
 
   // Barcode exact match fast path
@@ -56,7 +67,7 @@ export async function searchLocalProducts(query: string): Promise<Product[]> {
 
   // Multi-attribute search
   return await db.products
-    .filter(p => {
+    .filter((p) => {
       if (!p.is_active) return false;
       const nameMatch = p.name.toLowerCase().includes(cleanQuery);
       const brandMatch = p.brand.toLowerCase().includes(cleanQuery);
@@ -83,17 +94,19 @@ export async function findProductByBarcode(barcode: string): Promise<Product | u
 export async function searchLocalCustomers(query: string): Promise<Customer[]> {
   const cleanQuery = query.trim().toLowerCase();
   if (!cleanQuery) {
-    return await db.customers.filter(c => c.is_active).limit(20).toArray();
+    return await db.customers.filter((c) => c.is_active).limit(20).toArray();
   }
 
   return await db.customers
-    .filter(c => {
+    .filter((c) => {
       if (!c.is_active) return false;
       return (
         c.phone.includes(cleanQuery) ||
         c.name.toLowerCase().includes(cleanQuery) ||
         c.village.toLowerCase().includes(cleanQuery) ||
-        (c.orchard_name?.toLowerCase().includes(cleanQuery) ?? false)
+        (c.orchard_name?.toLowerCase().includes(cleanQuery) ?? false) ||
+        (c.mandi_name?.toLowerCase().includes(cleanQuery) ?? false) ||
+        (c.arhtiya_name?.toLowerCase().includes(cleanQuery) ?? false)
       );
     })
     .limit(20)
@@ -112,4 +125,42 @@ export async function enqueueOfflineOrder(clientOrderId: string, payload: any): 
     retry_count: 0,
     created_at: new Date().toISOString(),
   });
+}
+
+/**
+ * Spray Bundles Local CRUD
+ */
+export async function getAllLocalBundles(): Promise<CustomSprayBundle[]> {
+  return await db.spray_bundles.toArray();
+}
+
+export async function saveLocalBundle(bundle: CustomSprayBundle): Promise<string> {
+  const now = new Date().toISOString();
+  const bundleWithTimestamps: CustomSprayBundle = {
+    ...bundle,
+    updated_at: now,
+    created_at: bundle.created_at || now,
+  };
+  await db.spray_bundles.put(bundleWithTimestamps);
+  return bundle.id;
+}
+
+export async function deleteLocalBundle(id: string): Promise<void> {
+  await db.spray_bundles.delete(id);
+}
+
+/**
+ * University Advisories Local Storage
+ */
+export async function getActiveAdvisories(): Promise<UniversityAdvisory[]> {
+  return await db.advisories.filter((a) => a.is_active).toArray();
+}
+
+export async function saveLocalAdvisory(advisory: UniversityAdvisory): Promise<string> {
+  await db.advisories.put(advisory);
+  return advisory.id;
+}
+
+export async function dismissLocalAdvisory(id: string): Promise<void> {
+  await db.advisories.update(id, { is_active: false });
 }

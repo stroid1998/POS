@@ -101,3 +101,37 @@ export interface KhataLedgerEntry {
   recorded_by?: string | null;
   created_at?: string;
 }
+
+export interface BundleItemRequirement {
+  keyword: string;
+  defaultQty: number;
+  technicalDose: string;
+  productId?: string;
+}
+
+export interface CustomSprayBundle {
+  id: string;
+  title: string;
+  hindi_title?: string;
+  stage: string; // 'Pink Bud', 'Petal Fall', 'Walnut Stage', 'Post-Harvest', 'Foliar Nutrition', 'Custom'
+  stage_emoji?: string;
+  timing?: string;
+  purpose?: string;
+  badge_color?: string;
+  items: BundleItemRequirement[];
+  is_factory_preset?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface UniversityAdvisory {
+  id: string;
+  title: string;
+  source: string;
+  severity: 'INFO' | 'WARNING' | 'CRITICAL';
+  alert_text: string;
+  recommended_chemicals?: string[];
+  is_active: boolean;
+  published_date?: string;
+  created_at?: string;
+}

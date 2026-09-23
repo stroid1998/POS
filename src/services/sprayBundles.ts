@@ -1,33 +1,17 @@
-import { Product } from '../types/database';
+import { Product, CustomSprayBundle } from '../types/database';
+import { db, getAllLocalBundles, saveLocalBundle } from '../lib/db';
 
-export interface BundleItemRequirement {
-  keyword: string;
-  defaultQty: number;
-  technicalDose: string;
-}
-
-export interface SprayBundle {
-  id: string;
-  title: string;
-  hindiTitle: string;
-  stageBadge: string;
-  stageEmoji: string;
-  timing: string;
-  purpose: string;
-  badgeColor: string;
-  items: BundleItemRequirement[];
-}
-
-export const APPLE_SPRAY_BUNDLES: SprayBundle[] = [
+export const FACTORY_SPRAY_BUNDLES: CustomSprayBundle[] = [
   {
-    id: 'pink-bud',
-    title: 'Pink Bud Scab & Boron Combo',
-    hindiTitle: 'पिंक बड (फूल खिलने से पहले)',
-    stageBadge: 'Pink Bud',
-    stageEmoji: '🌸',
+    id: 'pink-bud-1',
+    title: 'Pink Bud Combo 1 (Standard Scab & Boron)',
+    hindi_title: 'पिंक बड कॉम्बो 1 (मैनकोज़ेब + बोरॉन)',
+    stage: 'Pink Bud',
+    stage_emoji: '🌸',
     timing: 'April (Before Flower Opening)',
-    purpose: 'Early scab protectant + Flower pollination boron boost',
-    badgeColor: 'border-pink-300 bg-pink-50 text-pink-800 hover:bg-pink-100',
+    purpose: 'Standard protective scab shield + Flower pollination boron boost',
+    badge_color: 'border-pink-300 bg-pink-50 text-pink-800 hover:bg-pink-100',
+    is_factory_preset: true,
     items: [
       {
         keyword: 'M-45',
@@ -42,14 +26,38 @@ export const APPLE_SPRAY_BUNDLES: SprayBundle[] = [
     ],
   },
   {
-    id: 'petal-fall',
-    title: 'Petal Fall Scab & Calcium Combo',
-    hindiTitle: 'पंखुड़ी झड़ने पर (पेटल फॉल)',
-    stageBadge: 'Petal Fall',
-    stageEmoji: '🍎',
+    id: 'pink-bud-2',
+    title: 'Pink Bud Combo 2 (Heavy Scab Risk / Dodine)',
+    hindi_title: 'पिंक बड कॉम्बो 2 (डोडिन 65% - भारी बारिश)',
+    stage: 'Pink Bud',
+    stage_emoji: '🌸',
+    timing: 'Early April (High Primary Scab Pressure)',
+    purpose: 'Wash-resistant translaminar protectant for orchards with severe scab history',
+    badge_color: 'border-pink-400 bg-pink-100/70 text-pink-900 hover:bg-pink-200',
+    is_factory_preset: true,
+    items: [
+      {
+        keyword: 'Dodine',
+        defaultQty: 1,
+        technicalDose: 'Syllit / Dodine 65% WP - 150g / 200L',
+      },
+      {
+        keyword: 'Boron',
+        defaultQty: 1,
+        technicalDose: 'Multiplex Boron 20% - 200g / 200L',
+      },
+    ],
+  },
+  {
+    id: 'petal-fall-1',
+    title: 'Petal Fall Combo 1 (Curative Scab & Calcium)',
+    hindi_title: 'पंखुड़ी झड़ने पर (स्कोर + कैल्सीनाइट)',
+    stage: 'Petal Fall',
+    stage_emoji: '🍎',
     timing: 'Late April - Early May (80% Petal Drop)',
     purpose: 'Curative scab kickback + Fruitlet cell division strength',
-    badgeColor: 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100',
+    badge_color: 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100',
+    is_factory_preset: true,
     items: [
       {
         keyword: 'Score',
@@ -64,14 +72,15 @@ export const APPLE_SPRAY_BUNDLES: SprayBundle[] = [
     ],
   },
   {
-    id: 'walnut-stage',
-    title: 'Walnut Stage Blotch & Mite Combo',
-    hindiTitle: 'अखरोट साइज (पतझड़ व माइट)',
-    stageBadge: 'Walnut Size',
-    stageEmoji: '🍏',
+    id: 'walnut-stage-1',
+    title: 'Walnut Stage Combo 1 (Blotch & Mite Shield)',
+    hindi_title: 'अखरोट साइज (नेटीवो + ओमाइट)',
+    stage: 'Walnut Stage',
+    stage_emoji: '🍏',
     timing: 'June - July (Monsoon / Fruit Size)',
     purpose: 'Marssonina leaf fall prevention + Red mite knockdown',
-    badgeColor: 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100',
+    badge_color: 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100',
+    is_factory_preset: true,
     items: [
       {
         keyword: 'Nativo',
@@ -86,14 +95,15 @@ export const APPLE_SPRAY_BUNDLES: SprayBundle[] = [
     ],
   },
   {
-    id: 'post-harvest',
-    title: 'Post-Harvest Canker & Sanitation Combo',
-    hindiTitle: 'तुड़ाई के बाद (कैंकर व सफाई)',
-    stageBadge: 'Post-Harvest',
-    stageEmoji: '🍂',
+    id: 'post-harvest-1',
+    title: 'Post-Harvest Sanitation (Copper Canker Wash)',
+    hindi_title: 'तुड़ाई के बाद (ब्लाइटॉक्स + यूरिया)',
+    stage: 'Post-Harvest',
+    stage_emoji: '🍂',
     timing: 'October - November (After Apple Picking)',
     purpose: 'Canker prevention + Leaf hygiene wash before winter dormancy',
-    badgeColor: 'border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100',
+    badge_color: 'border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100',
+    is_factory_preset: true,
     items: [
       {
         keyword: 'Copper',
@@ -110,10 +120,35 @@ export const APPLE_SPRAY_BUNDLES: SprayBundle[] = [
 ];
 
 /**
+ * Seed factory presets into Dexie IndexedDB if table is empty
+ */
+export async function seedFactoryBundlesIfEmpty(): Promise<void> {
+  try {
+    const count = await db.spray_bundles.count();
+    if (count === 0) {
+      for (const bundle of FACTORY_SPRAY_BUNDLES) {
+        await saveLocalBundle(bundle);
+      }
+    }
+  } catch (err) {
+    console.warn('Error checking/seeding spray bundles:', err);
+  }
+}
+
+/**
+ * Load all bundles from Dexie, automatically ensuring defaults exist
+ */
+export async function loadAllSprayBundles(): Promise<CustomSprayBundle[]> {
+  await seedFactoryBundlesIfEmpty();
+  const all = await getAllLocalBundles();
+  return all.length > 0 ? all : FACTORY_SPRAY_BUNDLES;
+}
+
+/**
  * Resolves spray bundle items against local catalog products
  */
 export function resolveBundleProducts(
-  bundle: SprayBundle,
+  bundle: CustomSprayBundle,
   catalog: Product[]
 ): { product: Product; quantity: number; doseInfo: string }[] {
   const matches: { product: Product; quantity: number; doseInfo: string }[] = [];
@@ -121,6 +156,7 @@ export function resolveBundleProducts(
   for (const itemReq of bundle.items) {
     const kw = itemReq.keyword.toLowerCase();
     const found = catalog.find((p) => {
+      if (itemReq.productId && p.id === itemReq.productId) return true;
       const pName = p.name.toLowerCase();
       const pTech = (p.technical_name || '').toLowerCase();
       const pBrand = p.brand.toLowerCase();

@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
-import { Sparkles, CheckCircle } from 'lucide-react';
-import { APPLE_SPRAY_BUNDLES, SprayBundle, resolveBundleProducts } from '../../services/sprayBundles';
-import { Product } from '../../types/database';
+import React, { useState, useEffect } from 'react';
+import { Sparkles, CheckCircle, Plus, Edit2 } from 'lucide-react';
+import {
+  loadAllSprayBundles,
+  resolveBundleProducts,
+} from '../../services/sprayBundles';
+import { Product, CustomSprayBundle } from '../../types/database';
 import { useCartStore } from '../../store/useCartStore';
 import { playBeep, triggerHaptic } from '../../lib/sound';
+import { BundleBuilderModal } from './BundleBuilderModal';
 
 interface SprayBundleSelectorProps {
   products: Product[];
@@ -15,9 +19,28 @@ export const SprayBundleSelector: React.FC<SprayBundleSelectorProps> = ({
   onBundleAdded,
 }) => {
   const addItem = useCartStore((state) => state.addItem);
+  const [bundles, setBundles] = useState<CustomSprayBundle[]>([]);
   const [activeBundleId, setActiveBundleId] = useState<string | null>(null);
+  const [selectedStageFilter, setSelectedStageFilter] = useState<string>('ALL');
 
-  const handleApplyBundle = (bundle: SprayBundle) => {
+  // Modal state
+  const [isBuilderModalOpen, setIsBuilderModalOpen] = useState(false);
+  const [bundleToEdit, setBundleToEdit] = useState<CustomSprayBundle | null>(null);
+
+  const refreshBundles = async () => {
+    try {
+      const all = await loadAllSprayBundles();
+      setBundles(all);
+    } catch (err) {
+      console.warn('Error loading dynamic bundles:', err);
+    }
+  };
+
+  useEffect(() => {
+    refreshBundles();
+  }, []);
+
+  const handleApplyBundle = (bundle: CustomSprayBundle) => {
     const resolved = resolveBundleProducts(bundle, products);
 
     if (resolved.length === 0) {
@@ -42,44 +65,114 @@ export const SprayBundleSelector: React.FC<SprayBundleSelectorProps> = ({
     }
   };
 
+  const handleOpenCreateNew = () => {
+    setBundleToEdit(null);
+    setIsBuilderModalOpen(true);
+  };
+
+  const handleOpenEdit = (e: React.MouseEvent, bundle: CustomSprayBundle) => {
+    e.stopPropagation();
+    setBundleToEdit(bundle);
+    setIsBuilderModalOpen(true);
+  };
+
+  // Unique stages for filter
+  const stages = ['ALL', 'Pink Bud', 'Petal Fall', 'Walnut Stage', 'Post-Harvest'];
+
+  const filteredBundles =
+    selectedStageFilter === 'ALL'
+      ? bundles
+      : bundles.filter(
+          (b) => b.stage.toLowerCase() === selectedStageFilter.toLowerCase()
+        );
+
   return (
-    <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs space-y-2">
-      <div className="flex items-center justify-between">
+    <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs space-y-2.5">
+      {/* Top Bar: Title & Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-black text-slate-900 tracking-tight">
           <Sparkles className="w-4 h-4 text-amber-500" />
           <span>1-Click Apple Spray Calendar Combos</span>
+          <span className="bg-emerald-50 text-emerald-800 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border border-emerald-200">
+            {bundles.length} Presets
+          </span>
         </div>
-        <span className="text-[10px] text-slate-500 font-medium hidden sm:inline-block">
-          Exact tank proportions for 200L orchard sprayers
-        </span>
+
+        <div className="flex items-center gap-1.5">
+          {/* Stage Filter Pills */}
+          <div className="flex items-center gap-1 overflow-x-auto text-[11px]">
+            {stages.map((stg) => (
+              <button
+                key={stg}
+                type="button"
+                onClick={() => setSelectedStageFilter(stg)}
+                className={`px-2.5 py-1 rounded-lg font-bold transition-all whitespace-nowrap ${
+                  selectedStageFilter === stg
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {stg}
+              </button>
+            ))}
+          </div>
+
+          {/* Create New Combo Button */}
+          <button
+            type="button"
+            onClick={handleOpenCreateNew}
+            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition-all"
+            title="Create a new custom spray recipe variation"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ New Recipe</span>
+          </button>
+        </div>
       </div>
 
+      {/* Grid of Spray Bundles */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        {APPLE_SPRAY_BUNDLES.map((bundle) => {
+        {filteredBundles.map((bundle) => {
           const isRecentlyAdded = activeBundleId === bundle.id;
 
           return (
-            <button
+            <div
               key={bundle.id}
-              type="button"
               onClick={() => handleApplyBundle(bundle)}
-              className={`p-2.5 rounded-xl border text-left transition-all relative overflow-hidden group ${bundle.badgeColor}`}
+              className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all relative overflow-hidden group select-none ${
+                bundle.badge_color ||
+                'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+              }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-base">{bundle.stageEmoji}</span>
-                <span className="text-[10px] font-bold uppercase tracking-wider font-mono">
-                  {bundle.stageBadge}
-                </span>
+                <span className="text-base">{bundle.stage_emoji || '🌸'}</span>
+                <div className="flex items-center gap-1">
+                  <span className="text-[9px] font-bold uppercase tracking-wider font-mono bg-white/70 px-1.5 py-0.5 rounded">
+                    {bundle.stage}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => handleOpenEdit(e, bundle)}
+                    className="p-1 text-slate-400 hover:text-slate-800 rounded hover:bg-white/80 transition-colors"
+                    title="Edit or duplicate recipe"
+                  >
+                    <Edit2 className="w-3 h-3" />
+                  </button>
+                </div>
               </div>
 
-              <h4 className="font-extrabold text-xs text-slate-900 leading-snug group-hover:text-emerald-800 transition-colors">
+              <h4 className="font-extrabold text-xs text-slate-900 leading-snug group-hover:text-emerald-900 transition-colors line-clamp-1">
                 {bundle.title}
               </h4>
-              <p className="text-[10px] text-slate-600 mt-0.5 line-clamp-1">{bundle.hindiTitle}</p>
+              <p className="text-[10px] text-slate-600 mt-0.5 line-clamp-1">
+                {bundle.hindi_title || bundle.purpose}
+              </p>
 
               <div className="mt-2 pt-1.5 border-t border-slate-200/60 flex items-center justify-between text-[10px]">
-                <span className="text-slate-500">{bundle.timing.split(' ')[0]}</span>
-                <span className="font-bold underline text-emerald-700">Add Combo +</span>
+                <span className="text-slate-500 font-mono">
+                  {bundle.items.length} {bundle.items.length === 1 ? 'item' : 'items'}
+                </span>
+                <span className="font-bold underline text-emerald-800">Add Combo +</span>
               </div>
 
               {isRecentlyAdded && (
@@ -88,10 +181,24 @@ export const SprayBundleSelector: React.FC<SprayBundleSelectorProps> = ({
                   <span>Combo Added!</span>
                 </div>
               )}
-            </button>
+            </div>
           );
         })}
       </div>
+
+      {/* Bundle Builder Modal */}
+      <BundleBuilderModal
+        isOpen={isBuilderModalOpen}
+        onClose={() => setIsBuilderModalOpen(false)}
+        bundleToEdit={bundleToEdit}
+        catalog={products}
+        onSaved={() => {
+          refreshBundles();
+        }}
+        onDeleted={() => {
+          refreshBundles();
+        }}
+      />
     </div>
   );
 };

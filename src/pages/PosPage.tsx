@@ -6,6 +6,8 @@ import {
   Package,
   Mic,
   FlaskConical,
+  AlertTriangle,
+  X,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { ProductCard } from '../components/pos/ProductCard';
@@ -18,8 +20,13 @@ import { VoiceBillingModal } from '../components/pos/VoiceBillingModal';
 import { AgriDoctorDrawer } from '../components/pos/AgriDoctorDrawer';
 import { SprayBundleSelector } from '../components/pos/SprayBundleSelector';
 import { Toast } from '../components/ui/Toast';
-import { searchLocalProducts, searchLocalCustomers } from '../lib/db';
-import { Product, Customer } from '../types/database';
+import {
+  searchLocalProducts,
+  searchLocalCustomers,
+  getActiveAdvisories,
+  dismissLocalAdvisory,
+} from '../lib/db';
+import { Product, Customer, UniversityAdvisory } from '../types/database';
 import { CompletedSale } from '../lib/receipt';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { useSync } from '../hooks/useSync';
@@ -28,6 +35,7 @@ export const PosPage: React.FC = () => {
   const { isSyncing } = useSync();
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [advisories, setAdvisories] = useState<UniversityAdvisory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -69,9 +77,20 @@ export const PosPage: React.FC = () => {
     }
   };
 
+  // Load active university advisories
+  const loadAdvisories = async () => {
+    try {
+      const advs = await getActiveAdvisories();
+      setAdvisories(advs);
+    } catch (err) {
+      console.warn('Error loading advisories:', err);
+    }
+  };
+
   useEffect(() => {
     loadCatalog();
     loadCustomers();
+    loadAdvisories();
   }, [selectedCategory, isSyncing]);
 
   // Global keyboard shortcuts: Ctrl + K (Search), Ctrl + M (Voice), Ctrl + D (Doctor)
@@ -138,10 +157,68 @@ export const PosPage: React.FC = () => {
     setCompletedSale(null);
   };
 
+  const handleDismissAdvisory = async (id: string) => {
+    await dismissLocalAdvisory(id);
+    setAdvisories((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  const activeAdvisory = advisories[0] || null;
+
   return (
     <div className="h-[calc(100vh-6rem)] flex flex-col lg:flex-row gap-5">
       {/* Left Column: Product Catalog & Quick Search */}
       <div className="flex-1 flex flex-col min-w-0 space-y-3.5">
+        {/* Active University Advisory Banner (Dr. Y.S. Parmar UHF Nauni) */}
+        {activeAdvisory && (
+          <div
+            className={`rounded-2xl p-3 flex items-start justify-between gap-3 text-xs shadow-xs border transition-all ${
+              activeAdvisory.severity === 'CRITICAL'
+                ? 'bg-rose-50 border-rose-300 text-rose-950'
+                : 'bg-amber-50 border-amber-300 text-amber-950'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle
+                className={`w-5 h-5 shrink-0 mt-0.5 ${
+                  activeAdvisory.severity === 'CRITICAL' ? 'text-rose-600' : 'text-amber-600'
+                }`}
+              />
+              <div>
+                <div className="flex items-center gap-2">
+                  <strong className="font-extrabold">{activeAdvisory.title}</strong>
+                  <span className="text-[10px] font-mono bg-white/80 px-2 py-0.5 rounded-full font-bold uppercase border border-slate-200">
+                    {activeAdvisory.source}
+                  </span>
+                </div>
+                <p className="text-[11px] mt-1 leading-relaxed">{activeAdvisory.alert_text}</p>
+                {activeAdvisory.recommended_chemicals &&
+                  activeAdvisory.recommended_chemicals.length > 0 && (
+                    <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                      <span className="text-[10px] font-bold uppercase">
+                        Recommended Sprays:
+                      </span>
+                      {activeAdvisory.recommended_chemicals.map((chem) => (
+                        <span
+                          key={chem}
+                          className="bg-white border px-2 py-0.5 rounded-md font-mono text-[10px] font-bold text-slate-800 shadow-xs"
+                        >
+                          {chem}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+              </div>
+            </div>
+            <button
+              onClick={() => handleDismissAdvisory(activeAdvisory.id)}
+              className="p-1 rounded-lg hover:bg-black/5 text-slate-600"
+              title="Dismiss advisory"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {/* Controls Bar */}
         <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
           {/* Quick Search Palette Trigger */}
@@ -304,6 +381,9 @@ export const PosPage: React.FC = () => {
       <AgriDoctorDrawer
         isOpen={isAgriDoctorOpen}
         onClose={() => setIsAgriDoctorOpen(false)}
+        onAdvisoryPinned={(newAdv) => {
+          setAdvisories((prev) => [newAdv, ...prev.filter((a) => a.id !== newAdv.id)]);
+        }}
       />
 
       {/* Toast Notification */}
