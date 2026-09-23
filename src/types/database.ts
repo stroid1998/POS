@@ -31,6 +31,8 @@ export interface Product {
   bulk_price?: number;
   bulk_min_qty?: number;
   gst_rate: number;
+  hsn_code?: string | null;
+  dose?: string | null;
   current_stock: number;
   min_stock_level?: number;
   batch_no: string;
@@ -172,6 +174,7 @@ export interface Supplier {
   license_no?: string | null;
   address?: string | null;
   current_balance: number;
+  category_specialty?: string | null;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;

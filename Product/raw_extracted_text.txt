@@ -1,0 +1,573 @@
+Item Name*
+(mandatory field) Description Category Item code HSN Code
+GST Tax Rate
+(%) Sales Price
+Sales Tax 
+inclusive Purchase Price
+Purchase Tax 
+inclusive MRP Current stock
+Low stock 
+alert quantity
+Visible on 
+Online Store? Discount Dose
+19-19-19 NPK 1L Fertilizer 0.00 375 Exclusive 0 Exclusive 0 0 Yes 0
+Abic 1Kg Fungicide 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Acerbo 100ml Fungicide 38089290 0.00 850 Exclusive 810 Exclusive 0 45 Yes 0 50ml/D
+Acerbo  1L Fungicide 38089290 0.00 8400 Exclusive 7649 Exclusive 0 5 2.0 Yes 0
+Acerbo 200ml Fungicide 38089290 18.00 1850 Inclusive 1316.95 Exclusive 0 25.5 Yes 0
+Acrebo Sc500 1L Fungicide 38089290 18.00 8450 Inclusive 6482.2 Exclusive 0 6 4.0 Yes 0
+Adama Orius 1L Tebuconzole 25.9% Fungicide 0.00 0 Exclusive 0 Exclusive 0 4 Yes 0
+Advanta (GS385)
+(Cauliflower) 10g Seeds 0.00 570 Exclusive 550 Exclusive 0 18 5.0 Yes 0
+Advanta Vigro (Cabbage) 
+10g Seeds 12099110 0.00 400 Exclusive 360 Exclusive 0 185 10.0 Yes 0
+Agri 82 100 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Agri 82 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Agricare (0-0-50) 1Kg Fertilizer 0.00 250 Exclusive 200 Exclusive 0 8 Yes 0
+Agricare (0-52-34) 1Kg Fertilizer 0.00 250 Exclusive 230 Exclusive 0 -1 Yes 0
+Agricare FlowCon 1L Calcium 35% Tonic 0.00 0 Exclusive 0 Exclusive 0 11 Yes 0
+Agricare FlowNCam 500ml N + Ca + Mg Tonic 0.00 0 Exclusive 0 Exclusive 0 10 Yes 0
+Agricare FlowPot50 500ml Potash 50% Tonic 0.00 0 Exclusive 0 Exclusive 0 9 Yes 0
+Aliette 500gm 38089290 0.00 1500 Exclusive 1389 Exclusive 0 10 5.0 Yes 0
+Alika 250ml Insecticide 0.00 800 Exclusive 0 Exclusive 0 -8 15.0 Yes 0
+Alika 500ml Insecticide 0.00 1700 Exclusive 0 Exclusive 0 9 15.0 Yes 0
+Amaze XL 1L Tonic 31010099 0.00 1630 Exclusive 1550 Exclusive 0 0 5.0 Yes 0 400ml/D
+Ambition 1L Tonic 0.00 1150 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Amifol K 1L Tonic 31059090 0.00 1500 Exclusive 1250 Exclusive 0 10 5.0 Yes 0
+Amistar 15ml Azoxystrobin 23% Fungicide 0.00 130 Exclusive 115 Exclusive 0 16 5.0 Yes 0
+Antracol 500gm Fungicide 38089290 0.00 450 Exclusive 389 Exclusive 0 -24 5.0 Yes 0 1pkt /Drum
+Anvay AS-10 (Peas) 1Kg Seeds 0.00 130 Inclusive 100 Inclusive 0 -26 10.0 No 0
+Anvay Samrat (Peas) 1kg Seeds 0.00 270 Exclusive 240 Exclusive 0 9 Yes 0
+Anway Karishma 1Kg 0.00 120 Exclusive 95 Exclusive 0 -17 15.0 Yes 0
+Aplomax 250ml PGR 3101 0.00 1600 Exclusive 1420 Exclusive 0 4 5.0 Yes 0 400ml/D
+Aplomax  500ml PGR 3101 0.00 3100 Exclusive 2760 Exclusive 0 7 5.0 Yes 0 400ml/D
+Apple Seed 1Kg Seeds 0.00 2000 Exclusive 0 Exclusive 0 13.25 15.0 Yes 0
+Applin 500ml PGR 38089341 0.00 5800 Exclusive 5400 Exclusive 0 18 5.0 Yes 0
+Applite 250ml 3101 0.00 1850 Inclusive 1650 Exclusive 0 8 5.0 Yes 0
+Aquacal 1L Ca + Mg + N + B + Mo Tonic 31059090 0.00 550 Inclusive 330 Exclusive 0 4 5.0 Yes 0
+Aries AgriPotash 1L Liq. Potassium Tonic 31051000 0.00 750 Exclusive 615.3 Exclusive 0 10 Yes 0 500ml /Drum 
+Aries Agromin 1L
+Micronutrient Liquid 
+Fertilizer Tonic 28332990 0.00 300 Exclusive 235 Exclusive 0 4 5.0 Yes 0
+Aries Agromin 500ml
+Micronutrients Liquid 
+Fertilizer Tonic 28332990 0.00 180 Exclusive 130 Exclusive 0 49 15.0 Yes 0
+Aries Aquacol 500ml Ca + Mg + N + B + Mo Tonic 31059090 0.00 300 Exclusive 175 Exclusive 0 -2 5.0 Yes 0 400ml/D
+Aries Boron 250g
+Boron 20% Micronutrient 
+Nutrient Fertilizer Tonic 28401900 0.00 150 Inclusive 95 Inclusive 0 136 Yes 0
+Aries Calcium 100g Tonic 0.00 150 Exclusive 120 Exclusive 0 10 5.0 Yes 0
+Aries Chelacal (Calcium )
+100gm Chelated Calcium Tonic 31059090 0.00 150 Inclusive 130 Exclusive 0 85 15.0 Yes 0
+Aries Chelamin(Zinc) 100g Chillated Zinc Tonic 28332990 12.00 150 Inclusive 105 Inclusive 0 269 10.0 Yes 0
+Aries Fertimax(12-61-0)
+(Ammonium Phosphate) 
+1Kg NPK 12-61-0 Fertilizer 31059010 0.00 200 Inclusive 180 Inclusive 0 47 10.0 Yes 0
+Aries Fertisol 1kg 31059090 0.00 280 Exclusive 245 Exclusive 0 20 5.0 Yes 0
+Aries HorticaB 1L Organic Br + Ca + N Tonic 0.00 0 Exclusive 0 Exclusive 0 3 15.0 Yes 0
+Aries Pro Calcium 1L Tonic 31051000 0.00 850 Exclusive 570 Exclusive 0 25 5.0 Yes 0 400 ml/D
+Ashoka (Black Bean) 1Kg Seeds 0.00 750 Exclusive 0 Exclusive 0 13 Yes 0
+Asian Seeds (Peas) 1Kg 0.00 140 Exclusive 100 Exclusive 0 0 Yes 0
+Avatar 1 kg Fungicide 0.00 1025 Exclusive 965 Exclusive 0 10 Yes 0
+BASF Cabrio Top 300g
+Metiram 55%
+Pyraclostrobin 5% Fungicide 0.00 780 Exclusive 0 Exclusive 0 14 5.0 Yes 0
+BASF Cabrio Top 600g
+Metiram 55%
+Pyraclostrobin 5% Fungicide 38089290 0.00 1550 Exclusive 1425 Exclusive 0 10 15.0 Yes 0
+BASF Merivon 80ml
+Fluxapyroxad + 
+Pyraclostrobin Fungicide 0.00 1250 Exclusive 0 Exclusive 0 23 Yes 0
+Basfoliar CaBMag SL 1L N + Ca + B + Mg Tonic 31051000 5.00 800 Inclusive 638.1 Exclusive 0 6 5.0 Yes 0
+Bavistin 100gm Fungicide 38089290 18.00 150 Inclusive 100 Exclusive 0 256 10.0 Yes 0
+Bayer Alanto 100ml Systemic Insecticide Insecticide 38089199 0.00 420 Exclusive 317.8 Exclusive 0 60 Yes 0
+Bayer Alanto 1L Systemic Insecticide Insecticide 38089199 18.00 3200 Inclusive 2644.92 Exclusive 0 20 5.0 Yes 0
+Bayer Alanto 250ml Systemic Insecticide Insecticide 0.00 850 Exclusive 0 Exclusive 0 1 Yes 0
+Bayer Alanto 500ml Insecticide 38089199 0.00 0 Exclusive 1395.76 Exclusive 0 14 5.0 Yes 0
+Bayer Buonous 1L Systemic Fungicide Fungicide 0.00 2000 Exclusive 0 Exclusive 0 8 2.0 Yes 0 200ml/D
+Bayer Buonous 250ml Systemic Fungicide Fungicide 0.00 550 Exclusive 0 Exclusive 0 2 5.0 Yes 0 200ml/D
+Bayer Buonous 500ml Systemic Fungicide Fungicide 0.00 1000 Exclusive 940 Exclusive 0 20 Yes 0
+Bayer Luna 1L Systemic Fungicide Fungicide 38089290 0.00 6500 Exclusive 6400 Exclusive 0 12 15.0 Yes 0 125ml/D
+Bayer Luna 250ml Systemic Fungicide Fungicide 38089290 0.00 1700 Exclusive 1650 Exclusive 0 38 15.0 Yes 0 125ml/D
+Behmi 1Kg Seeds 0.00 500 Exclusive 200 Exclusive 0 2.9 Yes 0
+Bejo Gideon (Cauliflower) 
+10g Seeds 12099190 0.00 400 Exclusive 355 Exclusive 0 60 15.0 Yes 0
+Bhagam Bhag 1Kg 0.00 150 Exclusive 100 Exclusive 0 20 5.0 Yes 0
+Bhindi Seed 50g Seeds 0.00 100 Exclusive 0 Exclusive 0 8 Yes 0
+Binol 20 g Bio Stimulant 29055900 0.00 60 Inclusive 35 Exclusive 0 482 15.0 Yes 0
+Bio Rapid 500ml 3105 0.00 250 Exclusive 180 Exclusive 0 0 10.0 Yes 0
+Bio rapido 19-19-19 0.00 170 Exclusive 0 Exclusive 0 1 Yes 0
+Biostadt Dormex 1L Hydrogen Cyanamide 49% PGR 38089290 18.00 700 Inclusive 500 Exclusive 0 10 5.0 Yes 0
+BioStadt Roko  100g Fungicide 38089290 0.00 175 Exclusive 125 Exclusive 0 -13 5.0 Yes 0
+Biovita 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Biozyme Fruit+ 1L
+Seaweed Extract 
+Amino acids Tonic 0.00 0 Exclusive 0 Exclusive 0 1 5.0 Yes 0
+Bodomixture Supreme 4Kg 0.00 550 Exclusive 450 Exclusive 0 -4 15.0 Yes 0
+Bodomixture Supreme  5Kg 0.00 625 Exclusive 500 Exclusive 0 3 15.0 Yes 0
+Bonanza 500 g/ml 0.00 600 Exclusive 0 Exclusive 0 -1 15.0 Yes 0
+Bonanza 500ml 0.00 625 Exclusive 0 Exclusive 0 0 3.0 Yes 0
+Boon 1L 0.00 950 Exclusive 900 Exclusive 0 0 15.0 Yes 0
+Boon 500ml 0.00 530 Exclusive 500 Exclusive 0 0 15.0 Yes 0
+Boric acid 1Kg 0.00 210 Exclusive 0 Exclusive 0 0 Yes 0
+Bounous 1L Fungicide 0.00 1900 Exclusive 0 Exclusive 0 0 Yes 0
+Brocoli Lucky 10g 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Bromate 1L 0.00 0 Exclusive 0 Exclusive 0 0 Yes 0
+BSL4 - Agri 1L Ortho Silicic Acid 2% PGR 31059090 5.00 1100 Inclusive 942.86 Exclusive 0 14 5.0 Yes 0
+Bud Maker 1Kg Tonic 0.00 0 Exclusive 0 Exclusive 0 1 Yes 0
+Calcium 100g 0.00 150 Exclusive 0 Exclusive 0 0 Yes 0
+Calcium Chloride 0.00 0 Inclusive 0 Inclusive 0 0 Yes 0
+Calcium Nitrate 25kg 0.00 1600 Exclusive 1550 Exclusive 0 0 Yes 0
+Cali-Fall 1L Tonic 2833 0.00 1050 Exclusive 910 Exclusive 0 20 5.0 Yes 0
+Cali-Fall 500ml Tonic 2833 0.00 550 Exclusive 470 Exclusive 0 19 5.0 Yes 0
+Calitech 1L 31059090 5.00 1330 Inclusive 1133.33 Exclusive 0 9 5.0 Yes 0
+Calmag 5% 1L 31029090 0.00 1250 Exclusive 809.52 Exclusive 0 10 5.0 Yes 0
+Calmin B 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Captaf 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Cardboard (13') Single Box BX002 0.00 63 Exclusive 61 Exclusive 0 9 50.0 Yes 0
+Cardboard Box (12') Single Box BX001 0.00 61 Inclusive 58 Inclusive 0 0 50.0 Yes 0
+Cardboard Box (Half) Single Box 0.00 46 Exclusive 44 Exclusive 0 0 50.0 Yes 0
+Caustic Soda 1 kg 2815 0.00 160 Exclusive 110 Exclusive 0 10 15.0 Yes 0
+Chamak+ 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+ChelaCop 100gm 31059090 5.00 0 Inclusive 135 Inclusive 0 50 Yes 0
+ChelaMag 250gm 31059090 0.00 0 Inclusive 295 Inclusive 0 40 No 0
+Chellamine(zinc) 100 g/ml 0.00 160 Exclusive 0 Exclusive 0 -11 15.0 Yes 0
+Clause HimDev 
+(Cauliflower) 10g Seeds 1209919 0.00 620 Exclusive 540 Exclusive 0 40 15.0 Yes 0
+Clip 1 kg 0.00 130 Exclusive 120 Exclusive 0 0 Yes 0
+Companion 1Kg 0.00 550 Exclusive 490 Exclusive 0 0 Yes 0
+--- PAGE SPLIT ---
+Companion 500gm Fungicide 38089290 0.00 340 Inclusive 280 Exclusive 0 28 5.0 Yes 0
+Coral White 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Cosavet (Sulphur 80%) 
+500gm Sulphur 80% Insecticide 38089290 0.00 90 Exclusive 60 Exclusive 0 65 10.0 Yes 0 500gm/D
+Cuman L 1L Fungicide 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Cut pieces Box 0.00 500 Exclusive 0 Exclusive 0 4 Yes 0
+Cyperx 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Cyperx 250 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Cyperx 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Decision EC101 100ml 38089137 18.00 320 Inclusive 232.2 Exclusive 0 48 5.0 Yes 0
+Decision EC101 250ml 38089137 18.00 700 Inclusive 532.3 Exclusive 0 39 5.0 Yes 0
+Delta 18-18-18 1Kg Fertilizer 31052000 5.00 0 Inclusive 150 Inclusive 0 20 No 0
+Discovery 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Dolomite 25Kg 0.00 300 Exclusive 190 Exclusive 0 15 Yes 0
+Durmet 500ml 0.00 200 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Dursban 1L Chlorpyriphos 20%EC Insecticide 0.00 400 Exclusive 320 Exclusive 0 4 5.0 Yes 0 400ml/D
+EP-50 (Etheral) 500ml Etheral PGR 38889290 0.00 450 Exclusive 370 Exclusive 0 8 15.0 Yes 0
+Etheral 100ml PGR 38089340 0.00 220 Exclusive 190 Exclusive 0 50 15.0 Yes 0
+Ethrel 1L PGR 38089340 0.00 1580 Exclusive 1370 Exclusive 0 20 15.0 Yes 0
+Ethrel 500ml PGR 38089340 0.00 900 Exclusive 745 Exclusive 0 19 15.0 Yes 0
+Ezangad 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Falco 160 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Falco 7 0.00 3900 Exclusive 3750 Exclusive 0 0 15.0 Yes 0
+Falcon Saw 0.00 700 Exclusive 650 Exclusive 0 2 Yes 0
+Falguni(Bean)  1Kg Seeds 1209919 0.00 1050 Exclusive 875 Exclusive 0 173.5 15.0 Yes 0
+Fast 
+Cartap Hydrochloride 50%
+Pissu k lea.....
+For 25 L - 30 L water Insecticide 38089199 0.00 100 Exclusive 81 Exclusive 0 100 5.0 Yes 0 25 L - 30 L water
+Finofert (Calcium) 100gm Tonic 2833 0.00 130 Exclusive 80 Exclusive 0 100 10.0 Yes 0
+Finofert (Magnesium) 
+100gm Tonic 2833 0.00 150 Exclusive 85 Exclusive 0 100 10.0 Yes 0
+Flora 100 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Flora 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+FMC CaZBo 1L 0.00 1350 Exclusive 0 Exclusive 0 0 Yes 0
+FMC Durmet 1L Chlorpyriphos 20%EC Insecticide 38089290 0.00 400 Inclusive 320 Inclusive 0 3 15.0 Yes 0 400ml/D
+FMC Petra 1L 31055900 0.00 1200 Exclusive 1100 Exclusive 0 9 2.0 Yes 0
+Fortaleza (Cauliflower) 10g Seeds 1209991 0.00 650 Exclusive 570 Exclusive 0 58 15.0 Yes 0
+Forte XL 0.00 1550 Exclusive 0 Exclusive 0 3.3 Yes 0
+Gedion 10g 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Gibberalic Acid 0.00 80 Exclusive 0 Exclusive 0 -2 Yes 0
+Giewont (Cauliflower) Seeds 1209991 0.00 750 Exclusive 680 Exclusive 0 100 15.0 Yes 0
+Gloves 0.00 150 Exclusive 0 Exclusive 0 17 15.0 Yes 0
+Gloves Black 0.00 95 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Grafting Roll Box 0.00 60 Exclusive 45 Exclusive 0 41 Yes 0
+Grafting Roll 1Kg Box 0.00 280 Exclusive 225 Exclusive 0 -5.75 Yes 0
+GrameX 1L Herbicide 0.00 580 Exclusive 0 Exclusive 0 3 Yes 0
+Gramoxone 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Gramoxone 250 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+High K-20 1L Fertilizer 28401900 0.00 1000 Exclusive 890 Exclusive 0 20 5.0 Yes 0
+himpack 0.00 65 Exclusive 60 Exclusive 0 0 Yes 0
+himpack box 12 inc 0.00 63 Exclusive 58 Exclusive 0 0 Yes 0
+HMO (VAYU) 20L Oils 0.00 2650 Exclusive 2500 Exclusive 0 -4 2.0 Yes 0
+HMO (VAYU) 5L Oils 0.00 680 Exclusive 750 Exclusive 0 13 5.0 Yes 0 2.5 - 4L/Drum
+HP TSO 20L TSO Oil Oils 0.00 2620 Exclusive 2500 Exclusive 0 9 5.0 Yes 0 6L/D
+Hydrogen Peroxide 30% 
+500ml Insecticide 0.00 450 Exclusive 400 Exclusive 0 17 5.0 Yes 0
+Income 500gm 38089199 18.00 270 Inclusive 205.5 Exclusive 0 0 15.0 Yes 0
+Index 100g Fungicide 38089290 0.00 160 Exclusive 150 Exclusive 0 35 5.0 Yes 0
+Indofil Avatar 500g
+Hexaconazole 4%
+Zineb 68%
+Systemic and Contact 
+Fungicide Fungicide 38089290 0.00 550 Exclusive 500 Exclusive 0 19 15.0 Yes 0
+Indofil Ceasemite 500ml
+Propargite 42%
+Hexythiazox 2% Insecticide 0.00 1200 Exclusive 930 Exclusive 0 5 Yes 0
+Indofil Ceasmite 1L
+Propargite 42%
+Hexythiazox 2% Insecticide 38089290 0.00 2100 Exclusive 1820 Exclusive 0 5 15.0 Yes 0
+Indosmart (Dodine) 1L Liq.Dodine 38089290 0.00 2150 Exclusive 2000 Exclusive 0 7 3.0 Yes 0 150 ml/D
+Indosmart (Dodine) 500ml Liq. Dodine 38089290 0.00 1150 Exclusive 1020 Exclusive 0 18 5.0 Yes 0 150ml/D
+Indotron Sticker 1L Sticker/Sreader 38089290 18.00 400 Inclusive 262.71 Exclusive 0 10 5.0 Yes 0
+Indream 250ml 38089290 18.00 380 Inclusive 291 Exclusive 0 40 5.0 Yes 0
+InGene Thiomax 100ml
+Thiamethoxam
+Systemic Insecticide Insecticide 0.00 200 Exclusive 0 Exclusive 0 4 5.0 Yes 0
+Ingen Thiomax 250ml 0.00 300 Exclusive 0 Exclusive 0 -1 Yes 0
+Insys 100 g/mlt 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Intop 100gm 38089290 18.00 175 Inclusive 96 Exclusive 0 6 15.0 Yes 0
+Intop 50g 0.00 90 Exclusive 50 Exclusive 0 16 Yes 0
+JK Black Japan 1 Kg Paste 3209 0.00 220 Exclusive 160 Exclusive 0 10 5.0 Yes 0
+JK Black Japan 500g Paste 3209 0.00 120 Exclusive 80 Exclusive 0 0 Yes 0
+JK Epex WB Paste 1Kg Paste 0.00 270 Exclusive 220 Exclusive 0 0 5.0 Yes 0
+JK Epex WB Paste  500g Water based Paste 0.00 150 Exclusive 110 Exclusive 0 7 5.0 Yes 0
+JK Past 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+JK Past 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+JK Stem Paste 10Kg Paste 3209 0.00 700 Exclusive 550 Exclusive 0 5 5.0 Yes 0
+JK Stem Paste 20Kg Paste 3209 0.00 1300 Exclusive 1100 Exclusive 0 0 15.0 Yes 0
+JK Stem Paste 5Kg Paste 3209 0.00 350 Exclusive 275 Exclusive 0 -1 15.0 Yes 0
+JK Supreme Paste Orange 
+1Kg Oil based Paste 3208 0.00 230 Exclusive 190 Exclusive 0 9 15.0 Yes 0
+JK Supreme Paste Orange 
+500g Oil Based Paste 3208 0.00 120 Exclusive 95 Exclusive 0 5 15.0 Yes 0
+JK Tree Seal 500ml Paste 0.00 280 Exclusive 0 Exclusive 0 15 15.0 Yes 0
+Jump 2gm 38089199 18.00 60 Inclusive 36.44 Exclusive 0 788 Yes 0
+Kanchenjunga 1Kg Seeds 0.00 170 Exclusive 0 Exclusive 0 8 Yes 0
+Karathane Gold 140ml 38089290 18.00 540 Inclusive 398.31 Exclusive 0 40 5.0 Yes 0
+Kaveri 10kg 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Kaveri KS10 1Kg 0.00 160 Exclusive 95 Exclusive 0 11 Yes 0
+Kaveri KS-1110 (Peas) 1Kg 0.00 150 Inclusive 0 Inclusive 0 28 No 0
+Kaveri (Peas) 1kg Seeds 0.00 170 Exclusive 150 Exclusive 0 0 Yes 0
+K-Fix 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Khira 10g 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Kitchen Garden Seed 0.00 45 Exclusive 20 Exclusive 0 -10 Yes 0
+Kunoichi 250ml 38089199 0.00 2850 Exclusive 2700 Exclusive 0 15 5.0 Yes 0
+Kunoichi 500ml 38089199 0.00 5500 Exclusive 5350 Exclusive 0 6 3.0 Yes 0
+Labour 0.00 100 Exclusive 0 Exclusive 0 0 Yes 0
+Legend 48gm Potash PGR 31010099 0.00 600 Exclusive 485 Exclusive 0 68 15.0 Yes 0 1pkt/D
+Lime (Chuna) 10Kg 2522 0.00 210 Exclusive 155 Exclusive 0 9 Yes 0
+Lime (Chuna) 5Kg 2522 0.00 120 Exclusive 85 Exclusive 0 14 Yes 0
+Linseed Oil 1L Oils 1515 0.00 230 Exclusive 170 Exclusive 0 17 15.0 Yes 0
+Linseed Oil 500ml Oils 1515 0.00 130 Exclusive 90 Exclusive 0 4 5.0 Yes 0
+Linseed Oil 5L 0.00 1150 Exclusive 0 Exclusive 0 2 10.0 Yes 0
+Liquiflo (Sulphur 55%)  1L Sulphur 55% Insecticide 38089290 0.00 280 Exclusive 225 Exclusive 0 -13 5.0 Yes 0 500ml/D
+Liquiflo (Sulphur 55%) 
+500ml 38089290 0.00 170 Exclusive 120 Exclusive 0 34 Yes 0
+M-45 (Dithen) 500g Mancozeb 75 Fungicide 38089290 0.00 250 Exclusive 225 Exclusive 0 115 15.0 Yes 0
+Mack HMO 20L Oils 0.00 2800 Exclusive 0 Exclusive 0 0 Yes 0
+Magic 100ml 0.00 350 Exclusive 0 Exclusive 0 0 Yes 0
+Magister 100ml Fenazaquin Fungicide 38089290 0.00 350 Exclusive 300 Exclusive 0 11 15.0 Yes 0 50ml/D
+Magister 250ml Fenazaquin Insecticide 38089199 0.00 750 Exclusive 635 Exclusive 0 25 5.0 Yes 0
+Magnesium 10g 0.00 160 Exclusive 130 Exclusive 0 16 Yes 0
+Mahrani (Cauliflower) 10g Seeds 1209991 0.00 700 Exclusive 620 Exclusive 0 39 5.0 Yes 0
+Maiden 1L 0.00 2000 Exclusive 1700 Exclusive 0 10 Yes 0
+Maiden 500ml Insecticide 38089910 0.00 1000 Exclusive 870 Exclusive 0 19 5.0 Yes 0
+Makki (corn) 1Kg 0.00 150 Exclusive 130 Exclusive 0 5 5.0 Yes 0
+--- PAGE SPLIT ---
+MAK Oil HMO 10L Oils 38089290 0.00 1450 Exclusive 1390 Exclusive 0 1 5.0 Yes 0
+MAK Oil HMO 20L Oils 38089290 0.00 2750 Exclusive 2700 Exclusive 0 0 5.0 Yes 0
+MAK Oil HMO 5L Oils 38089290 0.00 750 Exclusive 720 Exclusive 0 6 5.0 Yes 0
+Malguri 0.00 700 Exclusive 0 Exclusive 0 -6 Yes 0
+marker 0.00 25 Exclusive 0 Exclusive 0 0 Yes 0
+Marker (Single) Box 0.00 30 Exclusive 14 Exclusive 0 0 Yes 0
+Marshal 1L Carbosulfan 25% Insecticide 0.00 1300 Exclusive 1180 Exclusive 0 24 5.0 Yes 0 200ml/D
+Marshal 250ml Carbosulfqn 25% Insecticide 0.00 400 Inclusive 0 Exclusive 0 8 5.0 Yes 0 200ml/D
+Matcal 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Mate K-35 1L Tonic 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Matrix 100gm 38089199 0.00 180 Inclusive 125 Exclusive 0 -6 Yes 0
+Maxo-Zinc 500ml Liq. Zinc Tonic 0.00 500 Exclusive 400 Exclusive 0 7 Yes 0 200-250 ml/D
+Megacare 1L Tonic 3105 0.00 1050 Exclusive 780 Exclusive 0 17 5.0 Yes 0
+Megacare 500ml
+Ca + Mg + B + N
+ Tonic 3105 0.00 550 Exclusive 405 Exclusive 0 2 5.0 Yes 0
+Megha 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Melafithion 1L Insecticide 38089290 18.00 500 Inclusive 364.41 Exclusive 0 0 Yes 0 200ml/D
+Merivon 250ml 38089290 0.00 3200 Exclusive 2850 Exclusive 0 16 15.0 Yes 0 50ml/D
+Miraculan 1L 38089340 18.00 500 Inclusive 364.41 Exclusive 0 -5 Yes 0
+Miravis Duo 1L Fungicide 38089290 0.00 5200 Exclusive 4900 Exclusive 0 9 5.0 Yes 0
+Moraleda (Pole Bean) 1Kg5 Seeds 0.00 2000 Exclusive 0 Exclusive 0 -2.05 5.0 Yes 0
+Multiboric 250gm Boron 17% 28332990 0.00 150 Exclusive 110 Exclusive 0 120 10.0 Yes 0
+Nanozime 250ml 0.00 250 Exclusive 0 Exclusive 0 -7 Yes 0
+Nanozime 500ml Tonic 0.00 475 Exclusive 0 Exclusive 0 0 Yes 0
+Nanozime Fruit 1L Tonic 0.00 850 Exclusive 0 Exclusive 0 0 Yes 0
+Nanozime Veg 1L Tonic 0.00 850 Exclusive 0 Exclusive 0 0 Yes 0
+Nanozim NXT 100ml Bio Stimulant 31010099 0.00 150 Exclusive 120 Exclusive 0 50 10.0 Yes 0 2 ml/L
+Nanozim NXT 1L 31010099 0.00 1500 Exclusive 920 Exclusive 0 -20 Yes 0
+Nanozim NXT 250ml Bio Stimulant 31010099 0.00 400 Exclusive 270 Exclusive 0 31 10.0 Yes 0
+Nanozim NXT 500ml 0.00 850 Exclusive 500 Exclusive 0 -1 Yes 0
+Native Neem Oil Insecticide 38081023 0.00 1750 Exclusive 1570 Exclusive 0 17 5.0 Yes 0
+Nativo 100g Fungicide 38089290 0.00 950 Exclusive 870 Exclusive 0 21 15.0 Yes 0
+Nativo 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Nativo 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Nenizim 100 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Nenizim 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Nenozim 100 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Nenozim 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Nenozim 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Nila Thota (Copper Sulpate) 1kg 2833 0.00 420 Exclusive 380 Exclusive 0 1 15.0 Yes 0
+Noble Seed (CRIO)(Capsicum)10gHybrid Capsicum Seeds 1209 0.00 1400 Exclusive 1200 Exclusive 0 9 5.0 Yes 0
+Noble Seed (LARA) (Capsicum) 10gCapsicum Seeds 1209 0.00 900 Exclusive 700 Exclusive 0 30 10.0 Yes 0
+Noble Seeds (Soni 50) (Cabbage) 10gmHybrid Cabbage Seeds 1209 0.00 300 Exclusive 230 Exclusive 0 45 10.0 Yes 0
+Noor (dodine)100 g/ml 0.00 190 Exclusive 0 Exclusive 0 6 15.0 Yes 0
+N:PK (0:52:34) 0.00 200 Exclusive 180 Exclusive 0 0 Yes 0
+N P K 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Nurowet 1L 34020111 0.00 950 Exclusive 850 Exclusive 0 12 5.0 Yes 0
+Nurowet 500g 34021110 0.00 0 Exclusive 385.59 Exclusive 0 20 5.0 Yes 0
+Nutromax 3 Kg 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Oberon 100ml 38089199 18.00 650 Inclusive 499.15 Exclusive 0 41 10.0 Yes 0
+Oberon 1L 38089199 18.00 5500 Inclusive 4382.2 Exclusive 0 10 5.0 Yes 0
+Oberon 500ml 38089199 18.00 2950 Inclusive 2262.71 Exclusive 0 18 5.0 Yes 0
+O mycine 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Onion (Nasik red) Seeds 0.00 1200 Exclusive 850 Exclusive 0 0 Yes 0
+Open MAK Oil 1L 0.00 150 Exclusive 0 Exclusive 0 0 Yes 0
+Orchol 10L Oils 0.00 1400 Exclusive 1300 Exclusive 0 0 5.0 Yes 0
+Orchol 5L Oils 0.00 750 Exclusive 675 Exclusive 0 0 Yes 0
+Orchol HMO 10L Oils 38089290 0.00 1400 Exclusive 1340 Exclusive 0 9 5.0 Yes 0
+Orchol HMO 20L Oils 38038929 0.00 2750 Exclusive 2600 Exclusive 0 4 5.0 Yes 0
+Orchol HMO 5L Oils 0.00 750 Exclusive 690 Exclusive 0 13 5.0 Yes 0
+Orchol TSO Winter 20L Oils 38089290 0.00 2650 Exclusive 2550 Exclusive 0 4 5.0 Yes 0
+Pahuja Seeds(Peas) 1Kg Seeds 0.00 180 Exclusive 160 Exclusive 0 5 15.0 Yes 0
+Pahuja Seeds PS-10 1Kg 200 0.00 160 Exclusive 130 Exclusive 0 70 20.0 Yes 0
+Paint Brush Mid Paste 0.00 30 Exclusive 20 Exclusive 0 10 5.0 Yes 0
+Paint Brush Small Paste 0.00 20 Exclusive 0 Exclusive 0 5 Yes 0
+Paushak Super 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Paushak Super 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Pearl 100ml Carbendazim 46.27%SC Fungicide 38089290 0.00 140 Exclusive 72 Exclusive 0 -9 5.0 Yes 0 100ml/D
+Pearl 500ml Carbendazim 46.27%Sc Insecticide 38089290 0.00 450 Exclusive 325 Exclusive 0 0 15.0 Yes 0 100ml/D
+Peas(Open) 1Kg Seeds 0.00 150 Exclusive 130 Exclusive 0 -6 5.0 Yes 0
+Picxel 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Planofix 100ml 38089340 0.00 130 Exclusive 116 Exclusive 0 95 15.0 Yes 0
+Plantomycin  100g 38089990 0.00 280 Exclusive 195 Exclusive 0 94 10.0 Yes 0
+Plantomycin 50g 38089990 0.00 140 Exclusive 150 Exclusive 0 85 10.0 Yes 0 2 pkt/Drum
+Politrine 250 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Politrine 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Polyram 400g 38089290 0.00 470 Exclusive 425 Exclusive 0 0 5.0 Yes 0
+Promalin 250g PGR 38089340 0.00 4200 Exclusive 3241 Exclusive 0 0 5.0 Yes 0
+Promalin 500ml 0.00 0 Exclusive 0 Exclusive 0 0 Yes 0
+Pronto 30gm Imidacloprid 70% Insecticide 38089199 0.00 180 Exclusive 100 Exclusive 0 212 5.0 Yes 0 30gm/160L
+Quickmate 500 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Rainbow (Bean) 1Kg Seeds 1209 0.00 800 Inclusive 750 Exclusive 0 36.5 Yes 0
+Raj Seeds(peas) 1Kg Seeds 0.00 160 Exclusive 125 Exclusive 0 12 Yes 0
+Raj Seeds (Peas)5kg 0.00 150 Exclusive 115 Exclusive 0 42 Yes 0
+Ralli Neem 1500ppm 1L 38089990 5.00 800 Inclusive 676.19 Exclusive 0 8 5.0 Yes 0
+Ramba 1Kg 0.00 750 Exclusive 600 Exclusive 0 10 5.0 Yes 0
+Ratol 0.00 60 Exclusive 40 Exclusive 0 107 15.0 Yes 0
+Ratol Glue Trap 1pc
+Non Toxic
+Easy to Dispose
+Pre-Baited Adhesive
+Extra Strength Glue
+ 380899 0.00 60 Exclusive 25 Exclusive 0 43 5.0 Yes 0
+Regal white 0.00 560 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+RK 62 (Cabbage) 10g 0.00 330 Exclusive 300 Exclusive 0 -7 Yes 0
+Rk 62 (Cauliflower) 10g Seeds 0.00 330 Exclusive 300 Exclusive 0 2 15.0 Yes 0
+RK Seeds Anmol (Peas) 1Kg Seeds 0.00 180 Exclusive 150 Exclusive 0 42 10.0 Yes 0
+RK Simmba (Cucumber) 10g 0.00 350 Exclusive 250 Exclusive 0 9 5.0 Yes 0
+Rogor 1L Insecticide 38089123 0.00 700 Exclusive 600 Exclusive 0 17 5.0 Yes 0
+Rope 1kg 0.00 300 Exclusive 0 Exclusive 0 -6.55 Yes 0
+Rope Green 1Kg 0.00 250 Exclusive 150 Exclusive 0 -2.5 Yes 0
+Royal Challenger 10g 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Samrat 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Sarcadis Plus 320gm 38089290 0.00 1250 Inclusive 1080 Exclusive 0 19 5.0 Yes 0 80ml/D
+Sedna 1L Insecticide 38089199 0.00 1475 Exclusive 1330 Exclusive 0 0 Yes 0 200ml/D
+Seedless Khera 10g 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Seed (Radish) 0.00 40 Exclusive 30 Exclusive 0 17 Yes 0
+seed small 0.00 50 Exclusive 0 Exclusive 0 24 Yes 0
+Seed (Spinach) 0.00 100 Exclusive 80 Exclusive 0 18 Yes 0
+Seperator 7 kg Box SEP 0.00 375 Exclusive 325 Exclusive 0 13 50.0 Yes 0
+Seperator 9Kg Box 0.00 475 Exclusive 425 Exclusive 0 0 Yes 0
+Seperator (Single) 0.00 4 Exclusive 0 Exclusive 0 0 Yes 0
+Shameer 1L 0.00 950 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Shiner Potash 1L Liquid Potassium Tonic 3105 0.00 1000 Exclusive 880 Exclusive 0 20 15.0 Yes 0 500ml /Drum
+Shiner Potash 500ml Tonic 3105 0.00 550 Exclusive 450 Exclusive 0 0 15.0 Yes 0 500ml /D
+Shiva (Bean) 1Kg Seeds 0.00 650 Exclusive 450 Exclusive 0 -4 Yes 0
+Shiva Pole Bean Seeds 0.00 1300 Exclusive 700 Exclusive 0 2.7 5.0 Yes 0
+Sierra Madre RZ (Cauliflower) 10g 1209919 0.00 680 Exclusive 600 Exclusive 0 0 5.0 Yes 0
+Silowet 100ml Sticker/Sreader 340211 0.00 150 Exclusive 110 Exclusive 0 43 10.0 Yes 0 50ml/D
+Silowet 1L Sticker/Sreader 340211 0.00 1000 Inclusive 820 Exclusive 0 0 5.0 Yes 0
+--- PAGE SPLIT ---
+Silowet 250ml Sticker/Sreader 340211 0.00 350 Exclusive 300 Exclusive 0 10 5.0 Yes 0 60ml/D
+Silowet 500ml Sticker/Sreader 340211 0.00 550 Inclusive 430 Exclusive 0 75 10.0 Yes 0 60ml/D
+Skata(Brocolli) (Green Crown) 10g Seeds 0.00 1200 Exclusive 1060 Exclusive 0 5 Yes 0
+Skata(Brocolli) (Saki) 10g Seeds 0.00 1000 Exclusive 880 Exclusive 0 -3 Yes 0
+Skata (Green Soccer)(Cauliflower)10g Seeds 0.00 320 Exclusive 260 Exclusive 0 91 10.0 Yes 0
+Skata Red Jewel (Red Cabbage) 10g 0.00 470 Exclusive 425 Exclusive 0 33 Yes 0
+Snail Killer 1 Kg/L Insecticide 380891 0.00 1100 Exclusive 900 Exclusive 0 18 10.0 Yes 0
+Solomon 100 ml 0.00 300 Exclusive 270 Exclusive 0 -15 Yes 0
+Solomon 500ml
+Betacyfluthrin 8.49% 
+Imidacloprid 19.81% Insecticide 38089199 18.00 1300 Inclusive 1039.83 Exclusive 0 13 5.0 Yes 0 100ml/D
+Step roll 2 kg (Single) Box 0.00 200 Exclusive 195 Exclusive 0 0 Yes 0
+Step Roll (katta) Box 0.00 3000 Exclusive 0 Exclusive 0 0 Yes 0
+Step Roll (Single) 3Kg Box 0.00 300 Exclusive 295 Exclusive 0 0 Yes 0
+Steptocycline 6g 0.00 50 Exclusive 45 Exclusive 0 0 Yes 0
+Strike+ 1L 38089990 0.00 0 Exclusive 687.5 Exclusive 0 12 5.0 Yes 0
+Sulabur 250 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Sulbam + 1 Kg/L 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Sumitomo Hoshi Ultra 1L
+Gibberellic Acid
+Seaweed Extract Tonic 0.00 0 Exclusive 0 Exclusive 0 1 5.0 Yes 0
+Sutten Bharti 10g Seeds 0.00 290 Exclusive 250 Exclusive 0 0 15.0 Yes 0
+Sutten Bucket 2.5 kg 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Suttind 10g 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Suttind (Capsicum)California wonder 100g Seeds 0.00 1200 Exclusive 950 Exclusive 0 6.01 5.0 Yes 0
+Suttind (Coriander) 50g 0.00 100 Exclusive 50 Exclusive 0 0 Yes 0
+Suttind Him Wonder (Capsicum) 100g Seeds 0.00 1000 Exclusive 700 Exclusive 0 9.5 5.0 Yes 0
+Suttind Hina Hybrid (Capsicum) 10g Seeds 0.00 800 Exclusive 600 Exclusive 0 18 10.0 Yes 0
+Suttind(Peas) 1Kg Seeds 0.00 190 Exclusive 155 Exclusive 0 78 Yes 0
+Suttind Red Cabbage 10g 0.00 400 Exclusive 350 Exclusive 0 8 5.0 Yes 0
+SwissChad 50g 0.00 100 Exclusive 0 Exclusive 0 -1 Yes 0
+Sygenta Valentina (Capsicum) 8gm 12099160 0.00 450 Exclusive 350 Exclusive 0 0 Yes 0
+Syngenta Heemsohna(Tomato) 10g Seeds 0.00 0 Exclusive 0 Exclusive 0 30 Yes 0
+Syngenta Isabion 1L
+Organic amino acids
+Peptides 
+ Tonic 31010099 5.00 1380 Inclusive 1200 Exclusive 0 10 15.0 Yes 0
+Syngenta Isabion 500ml 0.00 750 Exclusive 625 Exclusive 0 18 Yes 0
+Syngenta KavachFlo 1L Tonic 38088929 0.00 1850 Exclusive 1700 Exclusive 0 10 Yes 0 200-250ml/D
+Syngenta KavachFlo 400ml Tonic 38089290 0.00 780 Exclusive 685 Exclusive 0 4 10.0 Yes 0
+Syngenta Lucky(Cauliflower) 8.6g Seeds 0.00 760 Exclusive 720 Exclusive 0 36 15.0 Yes 0
+Syngenta Quantis 1L
+Amino acids and nutrients 52%
+Aqua 48% Bio Stimulant 31010099 0.00 950 Exclusive 850 Exclusive 0 8 15.0 Yes 0 400ml/D
+Syngenta Quantis 400ml
+Amino acids and nutrients 52%
+Aqua 48% Tonic 31010099 0.00 400 Exclusive 355 Exclusive 0 8 5.0 Yes 0 400ml/D
+Syngenta Score 100ml Fungicide 38089290 0.00 460 Exclusive 380 Exclusive 0 32 10.0 Yes 0 50ml/D
+Syngenta Score 50ml Difenoconazole 25% Fungicide 38089290 0.00 260 Exclusive 200 Exclusive 0 82 5.0 Yes 0 50ml/D
+Systhane (Myclobutanil) 100gm Fungicide 38089290 0.00 200 Exclusive 185 Exclusive 0 50 10.0 Yes 0 100gm/D
+Tagban Gold 10%GR  1Kg Chlorpyriphos 10%GR Insecticide 39232990 0.00 180 Inclusive 120 Exclusive 0 91 10.0 Yes 0 1 pkt/D
+Tagbionik Super GR (Michoriza) 2kg Bio Stimulant 0.00 300 Exclusive 190 Exclusive 0 3 Yes 0
+TagFli 100ml Pyriproxyfen8%+DiafenthiuronInsecticide 38089199 0.00 450 Exclusive 355 Exclusive 0 49 5.0 Yes 0
+Tagmil 250 g/ml 0.00 0 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Tagmin 1L 2,4-D Amine Herbicide 38089390 0.00 600 Exclusive 259.6 Exclusive 0 28 Yes 0 400 ml/D
+Tagmin 400ml 2,4-D Amine Salt Herbicide 38089390 0.00 250 Exclusive 115 Exclusive 0 26 5.0 Yes 0 400 ml/D
+Tag NanoCal 1L 31010099 5.00 1000 Inclusive 850 Exclusive 0 8 5.0 Yes 0
+Tagpendi 500ml 38089390 0.00 350 Exclusive 215 Exclusive 0 8 Yes 0
+Tagpon 100ml Ethephon 39% PGR 38089340 0.00 100 Exclusive 80 Exclusive 0 0 5.0 Yes 0
+Tagpon 250ml Ethephon 39% PGR 38089340 0.00 190 Inclusive 160 Inclusive 0 0 5.0 Yes 0
+Tagpon 500ml Ethephon 39% PGR 38089340 0.00 380 Inclusive 290 Inclusive 0 0 15.0 Yes 0
+Tagquit 1L Paraquate Dichloride 24% Herbicide 38089390 0.00 650 Exclusive 250 Exclusive 0 8 3.0 Yes 0 1 Lt/D
+Tagquit 500ml Paraquate Dichloride 24% Herbicide 38089390 18.00 350 Exclusive 115 Inclusive 0 17 Yes 0 1 Lt/D
+Tagride 100ml Insecticide 0.00 170 Exclusive 0 Exclusive 0 -14 15.0 Yes 0
+TAGRIDE 20% SP 100 GM DUPLEX Acetampind 20% SP 50 X 100 G 38069199 18.00 0 Exclusive 665 Exclusive 0 3 No 0
+Tagzen 60ml Chlorantaniliprole18.5%SC Insecticide 0.00 450 Exclusive 350 Exclusive 0 4 10.0 Yes 0
+Tape Roll (Box) Box 0.00 4000 Exclusive 0 Exclusive 0 0 Yes 0
+Tape Roll (Single) Box 0.00 60 Exclusive 50 Exclusive 0 0 Yes 0
+Tara Gold (12-61-0)(Ammonium Phosphate) 1KgAmmonium Phosphate Fertilizer 31052000 0.00 240 Exclusive 175 Exclusive 0 7 Yes 0
+Tara Gold (19-19-19) 1Kg Fertilizer 31051000 0.00 200 Exclusive 115 Exclusive 0 98 10.0 Yes 0
+Tara Gold (Boron 20%) 250gm Fertilizer 28401900 0.00 130 Exclusive 80 Exclusive 0 45 10.0 Yes 0
+Tara Gold (Zinc Sulphate 33%) 1Kg Fertilizer 28332990 0.00 150 Exclusive 120 Exclusive 0 22 5.0 Yes 0
+Tara Gold Zinta (Zinc) 100gm Zinc Fertilizer 29224990 0.00 150 Exclusive 51 Exclusive 0 6 Yes 0
+Tary 125 (Single) 0.00 62 Exclusive 0 Exclusive 0 0 Yes 0
+TATA Blitox 500g
+Copper Oxychloride 50%
+ Fungicide 38089290 18.00 450 Inclusive 368.64 Exclusive 0 318 15.0 Yes 0 600g/D
+TATA Contaf Plus 1L Hexaconazole 5%SC Fungicide 38089290 18.00 650 Exclusive 525.42 Exclusive 0 11 5.0 Yes 0
+TATA Contaf Plus 500ml Fungicide 38089290 0.00 0 Exclusive 271.19 Exclusive 0 17.5 5.0 Yes 0
+TATA Ergon 1L
+Kresoxim-Methyl 44.3% 
+Broad Spectrum Systemic Fungicide Fungicide 0.00 4750 Exclusive 0 Exclusive 0 1 Yes 0 100ml/D
+TATA Ergon 250ml
+Kresoxim-Methyl 44.3%
+Broad Spectrum Systemic Fungicide Fungicide 38089290 0.00 2500 Exclusive 2270 Exclusive 0 22 5.0 Yes 0
+TATA Ergon 500ml 
+Kresoxim-Methyl 44.3%
+Broad Spectrum Systemic Fungicide Fungicide 0.00 2450 Exclusive 0 Exclusive 0 3 Yes 0 100 ml/ D
+TATA Sarthak 1Kg
+Kresoxim-Methyl 15%
+Chlorothalonil      56% Fungicide 0.00 2750 Exclusive 0 Exclusive 0 3 Yes 0
+TATA Solubor(Boron) 250g Boron 20% Tonic 28401100 12.00 150 Inclusive 98.21 Exclusive 0 29 Yes 0
+Tegzen 60ml Insecticide 0.00 550 Exclusive 0 Exclusive 0 0 Yes 0
+Tokai Zucchini Hybrid Black Beauty 10g Seeds 0.00 200 Exclusive 160 Exclusive 0 -59 15.0 Yes 0
+Tokai Zucchini (Yellow Beauty)(F1 Hyb) 10g Seeds 0.00 250 Exclusive 175 Exclusive 0 -73 10.0 Yes 0
+Tomato Himsona 10g 0.00 850 Exclusive 820 Exclusive 0 -1 15.0 Yes 0
+TopGrow Deepti (Bean) 1Kg 0.00 650 Exclusive 470 Exclusive 0 17 10.0 Yes 0
+TopGun (Blue Copper) 500g Fungicide 0.00 425 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Tray 100 (Bundle) Box TRA0100 0.00 610 Exclusive 585 Exclusive 0 0 10.0 Yes 0
+Tray (100) (Single) Box 0.00 7 Exclusive 0 Exclusive 0 0 Yes 0
+Tray (125) Box TRA0125 0.00 610 Exclusive 585 Exclusive 0 0 Yes 0
+Tray (125) (Single) 0.00 7 Exclusive 0 Exclusive 0 0 Yes 0
+Tray (150) Box TRA0150 0.00 610 Exclusive 585 Exclusive 0 0 Yes 0
+Tray (150) (Single) Box 0.00 7 Exclusive 6.1 Exclusive 0 0 Yes 0
+Tray (175) Box TRA0175 0.00 610 Exclusive 585 Exclusive 0 0 Yes 0
+Tray (175) (Single) Box 0.00 7 Exclusive 6.1 Exclusive 0 0 Yes 0
+Tray (200) Box TRA0200 0.00 610 Exclusive 585 Exclusive 0 0 Yes 0
+Tray (200) Single 0.00 7 Exclusive 0 Exclusive 0 0 Yes 0
+Tray (200) (Single) Box 0.00 7 Exclusive 6.1 Exclusive 0 0 Yes 0
+Tray 200 (Single) Box 0.00 7 Exclusive 6 Exclusive 0 0 10.0 Yes 0
+Tri 20 (20-20-20) 1Kg 0.00 180 Exclusive 0 Exclusive 0 12 5.0 Yes 0
+Tropical 19-19-19 1Kg 0.00 200 Exclusive 170 Exclusive 0 14 Yes 0
+Tropical Action 100g 38089199 0.00 100 Exclusive 80 Exclusive 0 17 5.0 Yes 0
+Tropical Action 1L
+Chlorpyriphos 50%
+Cypermethrin 5% Insecticide 38089199 0.00 850 Exclusive 710 Exclusive 0 38 15.0 Yes 0
+Tropical Action 250ml
+Chlorpyriphos 50%
+Cypermethrin 5% Insecticide 38089199 0.00 250 Exclusive 190 Exclusive 0 11 15.0 Yes 0
+Tropical Action 500ml
+Chlorpyriphos 50%
+Cypermethrin 5% Insecticide 38089199 0.00 450 Exclusive 370 Exclusive 0 -2 15.0 Yes 0
+Tropical Challenger 100ml Cypermethrin 25% Insecticide 38089199 0.00 100 Exclusive 60 Exclusive 0 1 15.0 Yes 0
+Tropical Challenger 1L Cypermethrin 25% Insecticide 38089199 0.00 680 Exclusive 520 Exclusive 0 18 15.0 Yes 0
+Tropical Challenger 250ml Cypermethrin 25% Insecticide 38089199 0.00 230 Exclusive 140 Exclusive 0 45 15.0 Yes 0
+Tropical Challenger 500ml Insecticide 38089199 0.00 400 Exclusive 262.55 Exclusive 0 51 15.0 Yes 0
+Tropical Helper 250 0.00 100 Exclusive 70 Exclusive 0 -20 Yes 0
+Tropical Humacid 1L Humic Acid Bio Stimulant 31059090 0.00 430 Exclusive 309.75 Exclusive 0 30 Yes 0
+Tropical Magik Super 250ml
+Imidacloprid 
+Systemic and Contact Insecticide Insecticide 0.00 350 Exclusive 275 Exclusive 0 4 Yes 0
+Tropical Pataka 100ml
+Profenofos 40%
+Cypermethrin 4% Insecticide 0.00 120 Exclusive 0 Exclusive 0 0 15.0 Yes 0
+Tropical Pataka 1L
+Profenofos 40%
+Cypermethrin 4% Insecticide 38089199 0.00 850 Exclusive 602 Exclusive 0 6 15.0 Yes 0 250ml/D
+Tropical Pataka 250ml
+Profenofos 40%
+Cypermethrin 4% Insecticide 38089199 0.00 230 Exclusive 160 Exclusive 0 -3 15.0 Yes 0
+Tropical Pataka 500ml 38089199 0.00 450 Exclusive 310 Exclusive 0 -1 Yes 0
+--- PAGE SPLIT ---
+Tropical Revive 500g Carbendazim 50% WP Fungicide 38089290 0.00 350 Exclusive 255 Exclusive 0 58 Yes 0 1pkt/D
+Tropical Safal 1L
+Glyphosate 41%
+For bushes Herbicide 38089390 0.00 650 Exclusive 320 Exclusive 0 2 5.0 Yes 0 1L/D
+Tropical Safal 500ml Glyphosate 41% Herbicide 0.00 350 Exclusive 0 Exclusive 0 0 5.0 Yes 0
+Tropical Safal (Powder)100gm Powdered Glyphosate Herbicide 38089390 0.00 100 Exclusive 65 Exclusive 0 91 10.0 Yes 0 1 pkt / pithu
+Tropical Tagban 1L Chlorpyriphos 20% Insecticide 38089199 0.00 390 Exclusive 280 Inclusive 0 88.5 5.0 Yes 0
+Tropical TagBan 250ml Chlorpyriphos 20% Insecticide 38089199 0.00 150 Exclusive 90 Exclusive 0 23 5.0 Yes 0
+Tropical TagBan 500ml Light poison Insecticide 38089199 0.00 250 Exclusive 150 Exclusive 0 69 5.0 Yes 0
+Tropical Tagban 5L Chlorpyriphos 20%EC Insecticide 38089199 0.00 1700 Exclusive 1500 Exclusive 0 2 1.0 Yes 0
+Tropical TagBionik Michoriza 4Kg 31010099 0.00 500 Exclusive 400 Exclusive 0 26 2.0 Yes 0
+Tropical Tag Carb-N 4Kh NPK Fertilizer 31010099 0.00 450 Exclusive 310.8 Exclusive 0 10 5.0 Yes 0
+Tropical Tagor 1L Dimethoate 30%E  Insecticide 38089199 0.00 650 Exclusive 531 Exclusive 0 9 5.0 Yes 0 100ml/D
+Tropical Tagor 250ml Dimethoate 30% Insecticide 38089199 0.00 200 Exclusive 150 Exclusive 0 35 5.0 Yes 0 100ml/D
+Tropical Tagor 500ml Dimethoate 30%EC Insecticide 38089199 0.00 360 Exclusive 300 Exclusive 0 38 5.0 Yes 0
+Tropical Tagpendi 1L Pendimethalin30% Herbicide 38089390 0.00 650 Exclusive 415 Exclusive 0 19 5.0 Yes 0
+Tropical Tagstin 100g Fungicide 0.00 100 Exclusive 70 Exclusive 0 151 15.0 Yes 0
+Tycoon(Peas) 1Kg Seeds 0.00 170 Exclusive 150 Exclusive 0 46 15.0 Yes 0
+Vaishnavi (Bean) 1Kg Seeds 0.00 800 Exclusive 730 Exclusive 0 -26.5 Yes 0
+VAY TSO 5L 0.00 750 Exclusive 690 Exclusive 0 -1 Yes 0
+VAYU TSO 10L 0.00 1350 Exclusive 1200 Exclusive 0 2 Yes 0
+VAYU TSO 20L 0.00 2550 Exclusive 2400 Exclusive 0 -2 Yes 0
+VBL (Peas) 1Kg Seeds 0.00 160 Exclusive 150 Exclusive 0 -26 Yes 0
+Vipro (Peas) 1Kg 0.00 130 Exclusive 95 Exclusive 0 -55 5.0 Yes 0
+Vipul 1L 0.00 350 Exclusive 250 Exclusive 0 99 Yes 0
+YAGBAN 20% EC 1LTR. CHLORPYRIPHOS 20%EC-1LTR 38089199 18.00 0 Exclusive 260 Exclusive 0 20 No 0
+Yara Michoriza 4Kg PGR 0.00 650 Exclusive 580 Exclusive 0 0 Yes 0
+Yara Mila Complex 25Kg Fertilizer 31052000 0.00 2350 Exclusive 2260 Exclusive 0 14 5.0 Yes 0
+Yara Mila Nitrabor 25 Fertilizer 31026000 0.00 1600 Exclusive 1530 Exclusive 0 11 5.0 Yes 0
+Yara Tera Deltaspray (18-18-18) 1Kg 31052000 5.00 200 Exclusive 176.19 Inclusive 0 38 5.0 Yes 0
+YaraTera Krista Map(12-61-0)(Ammonium Phosphate) 1Kg Tonic 31054000 0.00 240 Inclusive 205 Exclusive 0 70 Yes 0
+YaraTera Krista SOP 1Kg Potassium + Sodium + Sulphur + Chlorides Tonic 0.00 250 Exclusive 0 Exclusive 0 22 15.0 Yes 0
+YaraVita Agripotash 1L Liq. Potash Tonic 28364000 0.00 1250 Exclusive 1050 Exclusive 0 18 5.0 Yes 0 400ml /D
+YaraVita Bortrac 1L Liq. Boron + 3 other micronutrients Tonic 28402090 0.00 1300 Inclusive 1180 Exclusive 0 37 5.0 Yes 0
+YaraVita BudBuilder 1Kg Tonic 0.00 0 Exclusive 0 Exclusive 0 7 Yes 0
+Yara Vita Cabtrac 1L 28365000 0.00 1350 Inclusive 1230 Exclusive 0 12 5.0 Yes 0 250ml/D
+YaraVita Seniphos 1L Liq. Phosphorus Tonic 31059090 5.00 1250 Inclusive 1095.24 Exclusive 0 10 5.0 Yes 0
+YaraVita Stopit 1L Liquid Calcium Tonic 28272000 18.00 950 Inclusive 703.39 Exclusive 0 19 15.0 Yes 0
+YaraVita Zintrac 1L Liq. Tonic 0.00 1600 Exclusive 1450 Exclusive 0 8 Yes 0
+Yata Zintrac 500ml Tonic 0.00 850 Exclusive 800 Exclusive 0 8 5.0 Yes 0
+Z-78 500g 1 pkt in 200L drum Fungicide 38089240 0.00 390 Exclusive 340 Exclusive 0 32 15.0 Yes 0
+Zinthane (Mancozeb 75%WP) 500gmMancozeb 75%WP Fungicide 38089290 0.00 250 Exclusive 185 Exclusive 0 99 10.0 Yes 0

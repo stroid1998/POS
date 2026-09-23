@@ -81,12 +81,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-semibold">
             {product.pack_size} {product.unit_measure}
           </span>
+          {product.hsn_code && (
+            <span className="text-slate-400">HSN: {product.hsn_code}</span>
+          )}
           <span>Batch: {product.batch_no}</span>
           <span className="flex items-center gap-0.5">
             <Calendar className="w-3 h-3 text-slate-400" />
             Exp: {product.expiry_date}
           </span>
         </div>
+
+        {product.dose && (
+          <div className="bg-emerald-50 border border-emerald-200/70 text-emerald-800 text-[10px] font-medium px-2 py-0.5 rounded-md flex items-center gap-1 font-mono">
+            <span className="text-emerald-600 font-bold">Dose:</span>
+            <span className="font-bold">{product.dose}</span>
+          </div>
+        )}
       </div>
 
       {/* Bottom Price & Action */}

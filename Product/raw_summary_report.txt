@@ -1,0 +1,237 @@
+Item Name Unit Sales Quantity
+Raj Seeds(peas) 1Kg PCS 456
+Pahuja Seeds(Peas) 1Kg PCS 352
+Suttind(Peas) 1Kg PCS 216
+RK Seed(peas) 1Kg PCS 174
+Skata (Green Soccer)(Cauliflower)10g PCS 107
+Falguni(Bean) 1Kg PCS 104.5
+Peas(Open) 1Kg PCS 95.5
+Kaveri KS10 PCS 90
+Tycoon(Peas) 1Kg PCS 79
+seed small PCS 66
+Kaveri (Peas) 1kg PCS 63
+Rainbow (Bean) 1Kg PCS 62.5
+Kanchenjunga 1Kg PCS 59
+Bejo Gideon (Cauliflower) 10g PCS 58
+Clause HimDev (Cauliflower) 10g PCS 56
+TATA Solubor(Boron) 250g PCS 48
+M-45 (Dithen) 500g GMS 47
+Tropical Tagstin 100g PCS 46
+Aries Chelamin(Zinc) 100g PCS 46
+Tagban Gold 10%GR 1Kg PCS 43
+VBL (Peas) 1Kg PCS 43
+Giewont (Cauliflower) PCS 42
+Amistar 15ml PCS 39
+FMC Durmet 1L PCS 39
+BioStadt Roko 100g PCS 39
+Sutten Bharti 10g PCS 38
+Nila Thota (Copper Sulpate) 1kg PCS 34
+TATA Blitox 500g PCS 34
+Mahrani (Cauliflower) 10g PCS 33
+Anway Karishma 1Kg PCS 31
+Anvay Samrat (Peas) 1kg PCS 29
+Shiva (Bean) 1Kg PCS 29
+JK Supreme Paste Orange 1Kg PCS 28
+Anway AS-10 (Peas) 1Kg PCS 26
+Aries Boron 250g PCS 23
+Noble Seeds Soni 50 PCS 23
+Tokai Zucchini Hybrid Yellow Beauty 10g PCS 23
+Tropical Challenger 250ml PCS 20
+Noor (dodine)100 g/ml PCS 19
+Rk 62 (Cauliflower) 10g PCS 19
+Orchol TSO Winter 20L PCS 19
+Aries Chelacal (Calcium )100gm PCS 18
+--- PAGE SPLIT ---
+Orchol 10L PCS 17
+Calcium Nitrate 25kg PCS 16
+Orchol 5L PCS 15
+Ratol PCS 15
+Raj Seeds (Peas)5kg PCS 15
+Skata Red Jewel (Red Cabbage) 10g PCS 15
+Agricare (0-52-34) 1Kg PCS 15
+Tokai Zucchini Hybrid Black Beauty 10g PCS 15
+Behmi 1Kg KGS 14.1
+Syngenta Lucky(Cauliflower) 8.6g PCS 14
+Tagmin 400ml PCS 14
+Plantomycin 50g PCS 14
+Tropical Tagban 1L PCS 13
+MAK Oil HMO 20L PCS 13
+Noble Seed (NBH LARA) 10g PCS 13
+Fortiliza PCS 13
+Grafting Papaer PCS 13
+Intop 100gm PCS 13
+Indofil Avatar 500g PCS 13
+Bayer Alanto 100ml PCS 12
+Aries Fertimax(12-61-0) 1Kg PCS 12
+YaraTera Krista Map(12-61-0) 1Kg PCS 12
+Aries Calcium 100g PCS 12
+TopGrow Deepti 66 500g PCS 11
+Advanta Vigro (Cabbage F1) 10g PCS 11
+Matrix 100gm PCS 11
+Bodomixture Supreme 5Kg PCS 10
+Liquiflo (Sulphur 55%) 500ml PCS 10
+Calcium 100g PCS 10
+Tropical Pataka 250ml PCS 10
+Suttind Red Cabbage 10g PCS 10
+Yara Mila Nitrabor 25 PCS 9
+Nativo 100 g/ml PCS 9
+Companion 500gm PCS 9
+Malguri PCS 8.5
+InGene Thiomax 100ml PCS 8
+Noble Seed (NBH-CRIO) 10g PCS 8
+Lime (Chuna) 10Kg PCS 8
+Tri 20 (20-20-20) 1Kg PCS 7
+Tropical Challenger 500ml PCS 7
+Forte XL PCS 7
+JK Epex WB Paste 500g PCS 7
+JK Supreme Paste Orange 500g PCS 7
+--- PAGE SPLIT ---
+MAK Oil HMO 10L PCS 7
+Tropical Action 1L PCS 7
+Aries Agromin 500ml PCS 7
+Tagride 100ml MLT 7
+Grafting Paper 1Kg PCS 6.3
+Dolomite 25Kg PCS 6
+JK Epex WB Paste 1Kg PCS 6
+Ambition 1L PCS 6
+Jump 2gm NOS 6
+Tropical TagBan 500ml PCS 6
+Tropical 19-19-19 1Kg PCS 6
+Vaishnavi (Bean) 1Kg PCS 6
+Tropical Action 250ml MLT 6
+Plantomycin 100g PCS 6
+Bonanza 500ml PCS 6
+Seed (Radish) PCS 5
+Gloves PCS 5
+JK Stem Paste 5Kg PCS 5
+Tomato Himsona 10g PCS 5
+Lime (Chuna) 5Kg PCS 5
+JK Black Japan 1 Kg PCS 5
+Skata(Brocolli) (Green Crown) 10g PCS 5
+Acerbo 200ml PCS 5
+Tropical Pataka 100ml PCS 5
+Tropical Safal 500ml PCS 5
+Tropical Action 500ml PCS 5
+Pronto 30gm PCS 5
+Bavistin 100gm PCS 5
+Silowet 250ml PCS 5
+Bonanza 500 g/ml PCS 5
+Rope 1kg PCS 4.6
+YaraVita Stopit 1L PCS 4
+Amaze XL 1L PCS 4
+Liquiflo (Sulphur 55%) 1L PCS 4
+Magnesium 10g PCS 4
+YaraVita Bortrac 1L PCS 4
+Yara Mila Complex 25Kg PCS 4
+Syngenta Score 50ml PCS 4
+Silowet 1L PCS 4
+Tropical Challenger 1L PCS 4
+Silowet 500ml PCS 4
+Syngenta Score 100ml PCS 4
+Moraleda (Pole Bean) 1Kg5 PCS 3.75
+--- PAGE SPLIT ---
+Onion (Nasik red) PCS 3.5
+Nanozim NXT 1L PCS 3
+Linseed Oil 5L PCS 3
+Nanozime 500ml PCS 3
+Caustic Soda 1 kg PCS 3
+Megacare 1L PCS 3
+Linseed Oil 1L PCS 3
+Gibberalic Acid PCS 3
+Seed (Spinach) PCS 3
+JK Tree Seal 500ml PCS 3
+Tropical Challenger 100ml PCS 3
+Basfoliar CaBMag SL 1L PCS 3
+Tropical Tagor 250ml PCS 3
+Ethrel 100ml MLT 3
+Z-78 500g PCS 3
+Aquacal 1L PCS 3
+Silowet 100ml PCS 3
+Skata(Brocolli) (Saki) 10g PCS 3
+N:PK (0:52:34) PCS 3
+Karathane Gold 140ml PCS 3
+Oberon 100ml PCS 3
+Rogor 1L PCS 3
+Makki (corn) 1Kg PCS 3
+Planofix 100ml MLT 3
+Apple Seed 1Kg PCS 2.75
+Suttind (Capsicum)California wonder 100g PCS 2.7
+Mack HMO 20L PCS 2
+Tropical Revive 500g PCS 2
+Paint Brush Mid PCS 2
+Tropical TagBan 250ml PCS 2
+MAK Oil HMO 5L PCS 2
+Open MAK Oil 1L PCS 2
+YaraVita Zintrac 1L PCS 2
+Yara Michoriza 4Kg PCS 2
+Fast GMS 2
+Orchol HMO 5L PCS 2
+SwissChad 50g PCS 2
+Marshal 250ml PCS 2
+Megacare 500ml PCS 2
+Bhagam Bhag 1Kg PCS 2
+Magic 100ml PCS 2
+19-19-19 NPK 1L PCS 2
+JK Stem Paste 10Kg PCS 2
+--- PAGE SPLIT ---
+Bhindi Seed 50g PCS 2
+Chellamine(zinc) 100 g/ml PCS 2
+Tagquit 1L PCS 2
+Nanozime 250ml PCS 2
+Nanozim NXT 500ml PCS 2
+Tag NanoCal 1L PCS 2
+Snail Killer 1 Kg/L PCS 2
+Syngenta KavachFlo 400ml PCS 2
+Aries Agromin 1L PCS 2
+Tropical Tagor 1L PCS 2
+Tropical Action 100g PCS 2
+Companion 1Kg PCS 2
+Aries Aquacol 500ml PCS 2
+Tegzen 60ml PCS 2
+Yara Tera Deltaspray (18-18-18) 1Kg PCS 2
+TAGRIDE 20% SP 100 GM DUPLEX Acetampind 20% SP 50 X 100 GPCS 2
+Advanta (GS385)(Cauliflower) 10g PCS 2
+TATA Contaf Plus 500ml PCS 1.5
+Orchol HMO 10L PCS 1
+Labour PCS 1
+TagBionik 2Kg PCS 1
+Ralli Neem 1500ppm 1L PCS 1
+Ingen Thiomax 250ml PCS 1
+Bayer Alanto 250ml PCS 1
+Falcon Saw PCS 1
+Linseed Oil 500ml PCS 1
+Biozyme Fruit+ 1L PCS 1
+Indofil Ceasemite 500ml PCS 1
+Bromate 1L PCS 1
+Orchol HMO 20L PCS 1
+Boric acid 1Kg PCS 1
+Paint Brush Small PCS 1
+Promalin 500ml PCS 1
+Grafting Roll PCS 1
+Tropical Safal 1L PCS 1
+Suttind (Coriander) 50g PCS 1
+Steptocycline 6g PCS 1
+JK Stem Paste 20Kg PCS 1
+Tropical Pataka 500ml PCS 1
+Tropical Pataka 1L PCS 1
+YaraTera Krista SOP 1Kg PCS 1
+Index 100g PCS 1
+TATA Contaf Plus 1L PCS 1
+--- PAGE SPLIT ---
+Hydrogen Peroxide 30% 500ml PCS 1
+Syngenta Isabion 1L PCS 1
+Nanozime Veg 1L PCS 1
+Yara Vita Cabtrac 1L PCS 1
+Syngenta KavachFlo 1L PCS 1
+BASF Cabrio Top 300g PCS 1
+YaraVita Agripotash 1L PCS 1
+Shameer 1L PCS 1
+TagFli 100ml PCS 1
+Tagpendi 500ml PCS 1
+Calitech 1L PCS 1
+FMC Petra 1L PCS 1
+ChelaCop 100gm PCS 0
+ChelaMag 250gm PCS 0
+Tagquit 500ml PCS 0
+Dursban 1L PCS 0
+Delta 18-18-18 1Kg PCS 0

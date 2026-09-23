@@ -1,0 +1,473 @@
+1: 19-19-19 NPK 1L Fertilizer
+2: Abic 1Kg Fungicide
+3: Acerbo 100ml Fungicide 38089290
+4: Acerbo  1L Fungicide 38089290
+5: Acerbo 200ml Fungicide 38089290
+6: Acrebo Sc500 1L Fungicide 38089290
+7: Adama Orius 1L Tebuconzole 25.9% Fungicide
+8: Advanta (GS385) (Cauliflower) 10g Seeds
+9: Advanta Vigro (Cabbage) 10g Seeds 12099110
+10: Agri 82 100 g/ml
+11: Agri 82 500 g/ml
+12: Agricare (0-0-50) 1Kg Fertilizer
+13: Agricare (0-52-34) 1Kg Fertilizer
+14: Agricare FlowCon 1L Calcium 35% Tonic
+15: Agricare FlowNCam 500ml N + Ca + Mg Tonic
+16: Agricare FlowPot50 500ml Potash 50% Tonic
+17: Aliette 500gm 38089290
+18: Alika 250ml Insecticide
+19: Alika 500ml Insecticide
+20: Amaze XL 1L Tonic 31010099
+21: Ambition 1L Tonic
+22: Amifol K 1L Tonic 31059090
+23: Amistar 15ml Azoxystrobin 23% Fungicide
+24: Antracol 500gm Fungicide 38089290
+25: Anvay AS-10 (Peas) 1Kg Seeds
+26: Anvay Samrat (Peas) 1kg Seeds
+27: Anway Karishma 1Kg
+28: Aplomax 250ml PGR 3101
+29: Aplomax  500ml PGR 3101
+30: Apple Seed 1Kg Seeds
+31: Applin 500ml PGR 38089341
+32: Applite 250ml 3101
+33: Aquacal 1L Ca + Mg + N + B + Mo Tonic 31059090
+34: Aries AgriPotash 1L Liq. Potassium Tonic 31051000
+35: Aries Agromin 1L Micronutrient Liquid Fertilizer Tonic 28332990
+36: Aries Agromin 500ml Micronutrients Liquid Fertilizer Tonic 28332990
+37: Aries Aquacol 500ml Ca + Mg + N + B + Mo Tonic 31059090
+38: Aries Boron 250g Boron 20% Micronutrient Nutrient Fertilizer Tonic 28401900
+39: Aries Calcium 100g Tonic
+40: Aries Chelacal (Calcium ) 100gm Chelated Calcium Tonic 31059090
+41: Aries Chelamin(Zinc) 100g Chillated Zinc Tonic 28332990
+42: Aries Fertimax(12-61-0) (Ammonium Phosphate) 1Kg NPK 12-61-0 Fertilizer 31059010
+43: Aries Fertisol 1kg 31059090
+44: Aries HorticaB 1L Organic Br + Ca + N Tonic
+45: Aries Pro Calcium 1L Tonic 31051000
+46: Ashoka (Black Bean) 1Kg Seeds
+47: Asian Seeds (Peas) 1Kg
+48: Avatar 1 kg Fungicide
+49: BASF Cabrio Top 300g Metiram 55% Pyraclostrobin 5% Fungicide
+50: BASF Cabrio Top 600g Metiram 55% Pyraclostrobin 5% Fungicide 38089290
+51: BASF Merivon 80ml Fluxapyroxad + Pyraclostrobin Fungicide
+52: Basfoliar CaBMag SL 1L N + Ca + B + Mg Tonic 31051000
+53: Bavistin 100gm Fungicide 38089290
+54: Bayer Alanto 100ml Systemic Insecticide Insecticide 38089199
+55: Bayer Alanto 1L Systemic Insecticide Insecticide 38089199
+56: Bayer Alanto 250ml Systemic Insecticide Insecticide
+57: Bayer Alanto 500ml Insecticide 38089199
+58: Bayer Buonous 1L Systemic Fungicide Fungicide
+59: Bayer Buonous 250ml Systemic Fungicide Fungicide
+60: Bayer Buonous 500ml Systemic Fungicide Fungicide
+61: Bayer Luna 1L Systemic Fungicide Fungicide 38089290
+62: Bayer Luna 250ml Systemic Fungicide Fungicide 38089290
+63: Behmi 1Kg Seeds
+64: Bejo Gideon (Cauliflower) 10g Seeds 12099190
+65: Bhagam Bhag 1Kg
+66: Bhindi Seed 50g Seeds
+67: Binol 20 g Bio Stimulant 29055900
+68: Bio Rapid 500ml 3105
+69: Bio rapido 19-19-19
+70: Biostadt Dormex 1L Hydrogen Cyanamide 49% PGR 38089290
+71: BioStadt Roko  100g Fungicide 38089290
+72: Biovita 1 Kg/L
+73: Biozyme Fruit+ 1L Seaweed Extract Amino acids Tonic
+74: Bodomixture Supreme 4Kg
+75: Bodomixture Supreme  5Kg
+76: Bonanza 500 g/ml
+77: Bonanza 500ml
+78: Boon 1L
+79: Boon 500ml
+80: Boric acid 1Kg
+81: Bounous 1L Fungicide
+82: Brocoli Lucky 10g
+83: Bromate 1L
+84: BSL4 - Agri 1L Ortho Silicic Acid 2% PGR 31059090
+85: Bud Maker 1Kg Tonic
+86: Calcium 100g
+87: Calcium Chloride
+88: Calcium Nitrate 25kg
+89: Cali-Fall 1L Tonic 2833
+90: Cali-Fall 500ml Tonic 2833
+91: Calitech 1L 31059090
+92: Calmag 5% 1L 31029090
+93: Calmin B 1 Kg/L
+94: Captaf 500 g/ml
+95: Cardboard (13') Single Box BX002
+96: Cardboard Box (12') Single Box BX001
+97: Cardboard Box (Half) Single Box
+98: Caustic Soda 1 kg 2815
+99: Chamak+ 1 Kg/L
+100: ChelaCop 100gm 31059090
+101: ChelaMag 250gm 31059090
+102: Chellamine(zinc) 100 g/ml
+103: Clause HimDev (Cauliflower) 10g Seeds 1209919
+104: Clip 1 kg
+105: Companion 1Kg
+106: Companion 500gm Fungicide 38089290
+107: Coral White
+108: Cosavet (Sulphur 80%) 500gm Sulphur 80% Insecticide 38089290
+109: Cuman L 1L Fungicide
+110: Cut pieces Box
+111: Cyperx 1 Kg/L
+112: Cyperx 250 g/ml
+113: Cyperx 500 g/ml
+114: Decision EC101 100ml 38089137
+115: Decision EC101 250ml 38089137
+116: Delta 18-18-18 1Kg Fertilizer 31052000
+117: Discovery
+118: Dolomite 25Kg
+119: Durmet 500ml
+120: Dursban 1L Chlorpyriphos 20%EC Insecticide
+121: EP-50 (Etheral) 500ml Etheral PGR 38889290
+122: Etheral 100ml PGR 38089340
+123: Ethrel 1L PGR 38089340
+124: Ethrel 500ml PGR 38089340
+125: Ezangad
+126: Falco 160
+127: Falco 7
+128: Falcon Saw
+129: Falguni(Bean)  1Kg Seeds 1209919
+130: Fast Cartap Hydrochloride 50% Pissu k lea..... For 25 L - 30 L water Insecticide 38089199
+131: Finofert (Calcium) 100gm Tonic 2833
+132: Finofert (Magnesium) 100gm Tonic 2833
+133: Flora 100 g/ml
+134: Flora 1 Kg/L
+135: FMC CaZBo 1L
+136: FMC Durmet 1L Chlorpyriphos 20%EC Insecticide 38089290
+137: FMC Petra 1L 31055900
+138: Fortaleza (Cauliflower) 10g Seeds 1209991
+139: Forte XL
+140: Gedion 10g
+141: Gibberalic Acid
+142: Giewont (Cauliflower) Seeds 1209991
+143: Gloves
+144: Gloves Black
+145: Grafting Roll Box
+146: Grafting Roll 1Kg Box
+147: GrameX 1L Herbicide
+148: Gramoxone 1 Kg/L
+149: Gramoxone 250 g/ml
+150: High K-20 1L Fertilizer 28401900
+151: himpack
+152: himpack box 12 inc
+153: HMO (VAYU) 20L Oils
+154: HMO (VAYU) 5L Oils
+155: HP TSO 20L TSO Oil Oils
+156: Hydrogen Peroxide 30% 500ml Insecticide
+157: Income 500gm 38089199
+158: Index 100g Fungicide 38089290
+159: Indofil Avatar 500g Hexaconazole 4% Zineb 68% Systemic and Contact Fungicide Fungicide 38089290
+160: Indofil Ceasemite 500ml Propargite 42% Hexythiazox 2% Insecticide
+161: Indofil Ceasmite 1L Propargite 42% Hexythiazox 2% Insecticide 38089290
+162: Indosmart (Dodine) 1L Liq.Dodine 38089290
+163: Indosmart (Dodine) 500ml Liq. Dodine 38089290
+164: Indotron Sticker 1L Sticker/Sreader 38089290
+165: Indream 250ml 38089290
+166: InGene Thiomax 100ml Thiamethoxam Systemic Insecticide Insecticide
+167: Ingen Thiomax 250ml
+168: Insys 100 g/mlt
+169: Intop 100gm 38089290
+170: Intop 50g
+171: JK Black Japan 1 Kg Paste 3209
+172: JK Black Japan 500g Paste 3209
+173: JK Epex WB Paste 1Kg Paste
+174: JK Epex WB Paste  500g Water based Paste
+175: JK Past 1 Kg/L
+176: JK Past 500 g/ml
+177: JK Stem Paste 10Kg Paste 3209
+178: JK Stem Paste 20Kg Paste 3209
+179: JK Stem Paste 5Kg Paste 3209
+180: JK Supreme Paste Orange 1Kg Oil based Paste 3208
+181: JK Supreme Paste Orange 500g Oil Based Paste 3208
+182: JK Tree Seal 500ml Paste
+183: Jump 2gm 38089199
+184: Kanchenjunga 1Kg Seeds
+185: Karathane Gold 140ml 38089290
+186: Kaveri 10kg
+187: Kaveri KS10 1Kg
+188: Kaveri KS-1110 (Peas) 1Kg
+189: Kaveri (Peas) 1kg Seeds
+190: K-Fix 1 Kg/L
+191: Khira 10g
+192: Kitchen Garden Seed
+193: Kunoichi 250ml 38089199
+194: Kunoichi 500ml 38089199
+195: Labour
+196: Legend 48gm Potash PGR 31010099
+197: Lime (Chuna) 10Kg 2522
+198: Lime (Chuna) 5Kg 2522
+199: Linseed Oil 1L Oils 1515
+200: Linseed Oil 500ml Oils 1515
+201: Linseed Oil 5L
+202: Liquiflo (Sulphur 55%)  1L Sulphur 55% Insecticide 38089290
+203: Liquiflo (Sulphur 55%) 500ml 38089290
+204: M-45 (Dithen) 500g Mancozeb 75 Fungicide 38089290
+205: Mack HMO 20L Oils
+206: Magic 100ml
+207: Magister 100ml Fenazaquin Fungicide 38089290
+208: Magister 250ml Fenazaquin Insecticide 38089199
+209: Magnesium 10g
+210: Mahrani (Cauliflower) 10g Seeds 1209991
+211: Maiden 1L
+212: Maiden 500ml Insecticide 38089910
+213: Makki (corn) 1Kg
+214: MAK Oil HMO 10L Oils 38089290
+215: MAK Oil HMO 20L Oils 38089290
+216: MAK Oil HMO 5L Oils 38089290
+217: Malguri
+218: marker
+219: Marker (Single) Box
+220: Marshal 1L Carbosulfan 25% Insecticide
+221: Marshal 250ml Carbosulfqn 25% Insecticide
+222: Matcal 1 Kg/L
+223: Mate K-35 1L Tonic
+224: Matrix 100gm 38089199
+225: Maxo-Zinc 500ml Liq. Zinc Tonic
+226: Megacare 1L Tonic 3105
+227: Megacare 500ml Ca + Mg + B + N Tonic 3105
+228: Megha
+229: Melafithion 1L Insecticide 38089290
+230: Merivon 250ml 38089290
+231: Miraculan 1L 38089340
+232: Miravis Duo 1L Fungicide 38089290
+233: Moraleda (Pole Bean) 1Kg5 Seeds
+234: Multiboric 250gm Boron 17% 28332990
+235: Nanozime 250ml
+236: Nanozime 500ml Tonic
+237: Nanozime Fruit 1L Tonic
+238: Nanozime Veg 1L Tonic
+239: Nanozim NXT 100ml Bio Stimulant 31010099
+240: Nanozim NXT 1L 31010099
+241: Nanozim NXT 250ml Bio Stimulant 31010099
+242: Nanozim NXT 500ml
+243: Native Neem Oil Insecticide 38081023
+244: Nativo 100g Fungicide 38089290
+245: Nativo 1 Kg/L
+246: Nativo 500 g/ml
+247: Nenizim 100 g/ml
+248: Nenizim 500 g/ml
+249: Nenozim 100 g/ml
+250: Nenozim 1 Kg/L
+251: Nenozim 500 g/ml
+252: Nila Thota (Copper Sulpate) 1kg 2833
+253: Noble Seed (CRIO)(Capsicum)10gHybrid Capsicum Seeds 1209
+254: Noble Seed (LARA) (Capsicum) 10gCapsicum Seeds 1209
+255: Noble Seeds (Soni 50) (Cabbage) 10gmHybrid Cabbage Seeds 1209
+256: Noor (dodine)100 g/ml
+257: N:PK (0:52:34)
+258: N P K 1 Kg/L
+259: Nurowet 1L 34020111
+260: Nurowet 500g 34021110
+261: Nutromax 3 Kg
+262: Oberon 100ml 38089199
+263: Oberon 1L 38089199
+264: Oberon 500ml 38089199
+265: O mycine 500 g/ml
+266: Onion (Nasik red) Seeds
+267: Open MAK Oil 1L
+268: Orchol 10L Oils
+269: Orchol 5L Oils
+270: Orchol HMO 10L Oils 38089290
+271: Orchol HMO 20L Oils 38038929
+272: Orchol HMO 5L Oils
+273: Orchol TSO Winter 20L Oils 38089290
+274: Pahuja Seeds(Peas) 1Kg Seeds
+275: Pahuja Seeds PS-10 1Kg 200
+276: Paint Brush Mid Paste
+277: Paint Brush Small Paste
+278: Paushak Super 1 Kg/L
+279: Paushak Super 500 g/ml
+280: Pearl 100ml Carbendazim 46.27%SC Fungicide 38089290
+281: Pearl 500ml Carbendazim 46.27%Sc Insecticide 38089290
+282: Peas(Open) 1Kg Seeds
+283: Picxel 1 Kg/L
+284: Planofix 100ml 38089340
+285: Plantomycin  100g 38089990
+286: Plantomycin 50g 38089990
+287: Politrine 250 g/ml
+288: Politrine 500 g/ml
+289: Polyram 400g 38089290
+290: Promalin 250g PGR 38089340
+291: Promalin 500ml
+292: Pronto 30gm Imidacloprid 70% Insecticide 38089199
+293: Quickmate 500 g/ml
+294: Rainbow (Bean) 1Kg Seeds 1209
+295: Raj Seeds(peas) 1Kg Seeds
+296: Raj Seeds (Peas)5kg
+297: Ralli Neem 1500ppm 1L 38089990
+298: Ramba 1Kg
+299: Ratol
+300: Ratol Glue Trap 1pc Non Toxic Easy to Dispose Pre-Baited Adhesive Extra Strength Glue 380899
+301: Regal white
+302: RK 62 (Cabbage) 10g
+303: Rk 62 (Cauliflower) 10g Seeds
+304: RK Seeds Anmol (Peas) 1Kg Seeds
+305: RK Simmba (Cucumber) 10g
+306: Rogor 1L Insecticide 38089123
+307: Rope 1kg
+308: Rope Green 1Kg
+309: Royal Challenger 10g
+310: Samrat
+311: Sarcadis Plus 320gm 38089290
+312: Sedna 1L Insecticide 38089199
+313: Seedless Khera 10g
+314: Seed (Radish)
+315: seed small
+316: Seed (Spinach)
+317: Seperator 7 kg Box SEP
+318: Seperator 9Kg Box
+319: Seperator (Single)
+320: Shameer 1L
+321: Shiner Potash 1L Liquid Potassium Tonic 3105
+322: Shiner Potash 500ml Tonic 3105
+323: Shiva (Bean) 1Kg Seeds
+324: Shiva Pole Bean Seeds
+325: Sierra Madre RZ (Cauliflower) 10g 1209919
+326: Silowet 100ml Sticker/Sreader 340211
+327: Silowet 1L Sticker/Sreader 340211
+328: Silowet 250ml Sticker/Sreader 340211
+329: Silowet 500ml Sticker/Sreader 340211
+330: Skata(Brocolli) (Green Crown) 10g Seeds
+331: Skata(Brocolli) (Saki) 10g Seeds
+332: Skata (Green Soccer)(Cauliflower)10g Seeds
+333: Skata Red Jewel (Red Cabbage) 10g
+334: Snail Killer 1 Kg/L Insecticide 380891
+335: Solomon 100 ml
+336: Solomon 500ml Betacyfluthrin 8.49% Imidacloprid 19.81% Insecticide 38089199
+337: Step roll 2 kg (Single) Box
+338: Step Roll (katta) Box
+339: Step Roll (Single) 3Kg Box
+340: Steptocycline 6g
+341: Strike+ 1L 38089990
+342: Sulabur 250 g/ml
+343: Sulbam + 1 Kg/L
+344: Sumitomo Hoshi Ultra 1L Gibberellic Acid Seaweed Extract Tonic
+345: Sutten Bharti 10g Seeds
+346: Sutten Bucket 2.5 kg
+347: Suttind 10g
+348: Suttind (Capsicum)California wonder 100g Seeds
+349: Suttind (Coriander) 50g
+350: Suttind Him Wonder (Capsicum) 100g Seeds
+351: Suttind Hina Hybrid (Capsicum) 10g Seeds
+352: Suttind(Peas) 1Kg Seeds
+353: Suttind Red Cabbage 10g
+354: SwissChad 50g
+355: Sygenta Valentina (Capsicum) 8gm 12099160
+356: Syngenta Heemsohna(Tomato) 10g Seeds
+357: Syngenta Isabion 1L Organic amino acids Peptides Tonic 31010099
+358: Syngenta Isabion 500ml
+359: Syngenta KavachFlo 1L Tonic 38088929
+360: Syngenta KavachFlo 400ml Tonic 38089290
+361: Syngenta Lucky(Cauliflower) 8.6g Seeds
+362: Syngenta Quantis 1L Amino acids and nutrients 52% Aqua 48% Bio Stimulant 31010099
+363: Syngenta Quantis 400ml Amino acids and nutrients 52% Aqua 48% Tonic 31010099
+364: Syngenta Score 100ml Fungicide 38089290
+365: Syngenta Score 50ml Difenoconazole 25% Fungicide 38089290
+366: Systhane (Myclobutanil) 100gm Fungicide 38089290
+367: Tagban Gold 10%GR  1Kg Chlorpyriphos 10%GR Insecticide 39232990
+368: Tagbionik Super GR (Michoriza) 2kg Bio Stimulant
+369: TagFli 100ml Pyriproxyfen8%+DiafenthiuronInsecticide 38089199
+370: Tagmil 250 g/ml
+371: Tagmin 1L 2,4-D Amine Herbicide 38089390
+372: Tagmin 400ml 2,4-D Amine Salt Herbicide 38089390
+373: Tag NanoCal 1L 31010099
+374: Tagpendi 500ml 38089390
+375: Tagpon 100ml Ethephon 39% PGR 38089340
+376: Tagpon 250ml Ethephon 39% PGR 38089340
+377: Tagpon 500ml Ethephon 39% PGR 38089340
+378: Tagquit 1L Paraquate Dichloride 24% Herbicide 38089390
+379: Tagquit 500ml Paraquate Dichloride 24% Herbicide 38089390
+380: Tagride 100ml Insecticide
+381: TAGRIDE 20% SP 100 GM DUPLEX Acetampind 20% SP 50 X 100 G 38069199
+382: Tagzen 60ml Chlorantaniliprole18.5%SC Insecticide
+383: Tape Roll (Box) Box
+384: Tape Roll (Single) Box
+385: Tara Gold (12-61-0)(Ammonium Phosphate) 1KgAmmonium Phosphate Fertilizer 31052000
+386: Tara Gold (19-19-19) 1Kg Fertilizer 31051000
+387: Tara Gold (Boron 20%) 250gm Fertilizer 28401900
+388: Tara Gold (Zinc Sulphate 33%) 1Kg Fertilizer 28332990
+389: Tara Gold Zinta (Zinc) 100gm Zinc Fertilizer 29224990
+390: Tary 125 (Single)
+391: TATA Blitox 500g Copper Oxychloride 50% Fungicide 38089290
+392: TATA Contaf Plus 1L Hexaconazole 5%SC Fungicide 38089290
+393: TATA Contaf Plus 500ml Fungicide 38089290
+394: TATA Ergon 1L Kresoxim-Methyl 44.3% Broad Spectrum Systemic Fungicide Fungicide
+395: TATA Ergon 250ml Kresoxim-Methyl 44.3% Broad Spectrum Systemic Fungicide Fungicide 38089290
+396: TATA Ergon 500ml Kresoxim-Methyl 44.3% Broad Spectrum Systemic Fungicide Fungicide
+397: TATA Sarthak 1Kg Kresoxim-Methyl 15% Chlorothalonil      56% Fungicide
+398: TATA Solubor(Boron) 250g Boron 20% Tonic 28401100
+399: Tegzen 60ml Insecticide
+400: Tokai Zucchini Hybrid Black Beauty 10g Seeds
+401: Tokai Zucchini (Yellow Beauty)(F1 Hyb) 10g Seeds
+402: Tomato Himsona 10g
+403: TopGrow Deepti (Bean) 1Kg
+404: TopGun (Blue Copper) 500g Fungicide
+405: Tray 100 (Bundle) Box TRA0100
+406: Tray (100) (Single) Box
+407: Tray (125) Box TRA0125
+408: Tray (125) (Single)
+409: Tray (150) Box TRA0150
+410: Tray (150) (Single) Box
+411: Tray (175) Box TRA0175
+412: Tray (175) (Single) Box
+413: Tray (200) Box TRA0200
+414: Tray (200) Single
+415: Tray (200) (Single) Box
+416: Tray 200 (Single) Box
+417: Tri 20 (20-20-20) 1Kg
+418: Tropical 19-19-19 1Kg
+419: Tropical Action 100g 38089199
+420: Tropical Action 1L Chlorpyriphos 50% Cypermethrin 5% Insecticide 38089199
+421: Tropical Action 250ml Chlorpyriphos 50% Cypermethrin 5% Insecticide 38089199
+422: Tropical Action 500ml Chlorpyriphos 50% Cypermethrin 5% Insecticide 38089199
+423: Tropical Challenger 100ml Cypermethrin 25% Insecticide 38089199
+424: Tropical Challenger 1L Cypermethrin 25% Insecticide 38089199
+425: Tropical Challenger 250ml Cypermethrin 25% Insecticide 38089199
+426: Tropical Challenger 500ml Insecticide 38089199
+427: Tropical Helper 250
+428: Tropical Humacid 1L Humic Acid Bio Stimulant 31059090
+429: Tropical Magik Super 250ml Imidacloprid Systemic and Contact Insecticide Insecticide
+430: Tropical Pataka 100ml Profenofos 40% Cypermethrin 4% Insecticide
+431: Tropical Pataka 1L Profenofos 40% Cypermethrin 4% Insecticide 38089199
+432: Tropical Pataka 250ml Profenofos 40% Cypermethrin 4% Insecticide 38089199
+433: Tropical Pataka 500ml 38089199
+434: Tropical Revive 500g Carbendazim 50% WP Fungicide 38089290
+435: Tropical Safal 1L Glyphosate 41% For bushes Herbicide 38089390
+436: Tropical Safal 500ml Glyphosate 41% Herbicide
+437: Tropical Safal (Powder)100gm Powdered Glyphosate Herbicide 38089390
+438: Tropical Tagban 1L Chlorpyriphos 20% Insecticide 38089199
+439: Tropical TagBan 250ml Chlorpyriphos 20% Insecticide 38089199
+440: Tropical TagBan 500ml Light poison Insecticide 38089199
+441: Tropical Tagban 5L Chlorpyriphos 20%EC Insecticide 38089199
+442: Tropical TagBionik Michoriza 4Kg 31010099
+443: Tropical Tag Carb-N 4Kh NPK Fertilizer 31010099
+444: Tropical Tagor 1L Dimethoate 30%E  Insecticide 38089199
+445: Tropical Tagor 250ml Dimethoate 30% Insecticide 38089199
+446: Tropical Tagor 500ml Dimethoate 30%EC Insecticide 38089199
+447: Tropical Tagpendi 1L Pendimethalin30% Herbicide 38089390
+448: Tropical Tagstin 100g Fungicide
+449: Tycoon(Peas) 1Kg Seeds
+450: Vaishnavi (Bean) 1Kg Seeds
+451: VAY TSO 5L
+452: VAYU TSO 10L
+453: VAYU TSO 20L
+454: VBL (Peas) 1Kg Seeds
+455: Vipro (Peas) 1Kg
+456: Vipul 1L
+457: YAGBAN 20% EC 1LTR. CHLORPYRIPHOS 20%EC-1LTR 38089199
+458: Yara Michoriza 4Kg PGR
+459: Yara Mila Complex 25Kg Fertilizer 31052000
+460: Yara Mila Nitrabor 25 Fertilizer 31026000
+461: Yara Tera Deltaspray (18-18-18) 1Kg 31052000
+462: YaraTera Krista Map(12-61-0)(Ammonium Phosphate) 1Kg Tonic 31054000
+463: YaraTera Krista SOP 1Kg Potassium + Sodium + Sulphur + Chlorides Tonic
+464: YaraVita Agripotash 1L Liq. Potash Tonic 28364000
+465: YaraVita Bortrac 1L Liq. Boron + 3 other micronutrients Tonic 28402090
+466: YaraVita BudBuilder 1Kg Tonic
+467: Yara Vita Cabtrac 1L 28365000
+468: YaraVita Seniphos 1L Liq. Phosphorus Tonic 31059090
+469: YaraVita Stopit 1L Liquid Calcium Tonic 28272000
+470: YaraVita Zintrac 1L Liq. Tonic
+471: Yata Zintrac 500ml Tonic
+472: Z-78 500g 1 pkt in 200L drum Fungicide 38089240
+473: Zinthane (Mancozeb 75%WP) 500gmMancozeb 75%WP Fungicide 38089290

@@ -1,6 +1,6 @@
 import { db } from '../lib/db';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { INITIAL_PRODUCTS, INITIAL_CUSTOMERS } from '../data/seedData';
+import { INITIAL_PRODUCTS, INITIAL_CUSTOMERS, INITIAL_SUPPLIERS } from '../data/seedData';
 import { Product, Customer } from '../types/database';
 
 export interface SyncStatus {
@@ -59,17 +59,23 @@ class SyncEngine {
   }
 
   /**
-   * Hydrates local IndexedDB catalog with products and customer records.
+   * Hydrates local IndexedDB catalog with products, suppliers, and customer records.
    * If offline or tables don't exist yet on remote, safely fallbacks to bundled seed catalog.
    */
   public async hydrateCatalog(force: boolean = false): Promise<void> {
     const productCount = await db.products.count();
+    const supplierCount = await db.suppliers.count();
 
-    // 1. Initial Local Seed Hydration if local Dexie is fresh
-    if (productCount === 0 || force) {
-      console.log('[SyncEngine] Seeding initial catalog into Dexie...');
+    // 1. Initial Local Seed Hydration if local Dexie is fresh or contains legacy placeholder catalog (<400 items)
+    if (productCount < 400 || force) {
+      console.log('[SyncEngine] Seeding comprehensive real catalog (473 products) into Dexie...');
       await db.products.bulkPut(INITIAL_PRODUCTS);
       await db.customers.bulkPut(INITIAL_CUSTOMERS);
+    }
+
+    if (supplierCount === 0 || force) {
+      console.log('[SyncEngine] Seeding 18 real distributors into Dexie...');
+      await db.suppliers.bulkPut(INITIAL_SUPPLIERS);
     }
 
     // 2. Remote Pull from Supabase if online and configured
