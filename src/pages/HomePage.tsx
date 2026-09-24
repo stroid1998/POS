@@ -12,7 +12,7 @@ import {
   FileText,
   Building2,
   Sparkles,
-  Calculator,
+  Clock,
 } from 'lucide-react';
 import { getTodayOrders, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -132,34 +132,34 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-20 md:pb-6 animate-in fade-in duration-200">
-      {/* Top Banner / Store Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-[#0e525b] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-slate-700/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-[10px] uppercase tracking-wider border border-emerald-500/30">
-              Theog Orchard Hub • H.P.
-            </span>
-            <span className="text-xs text-slate-400 font-mono">IST {currentTime}</span>
+    <div className="space-y-5 pb-6 animate-in fade-in duration-200">
+      {/* Cashier Welcome & Shift Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-[#0e525b]/10 text-[#0e525b] flex items-center justify-center font-black text-base shrink-0 border border-[#0e525b]/20">
+            {profile?.full_name ? profile.full_name.charAt(0).toUpperCase() : 'C'}
           </div>
-          <h1 className="text-xl sm:text-2xl font-black mt-1 tracking-tight">
-            Kanwar Enterprises POS & ERP
-          </h1>
-          <p className="text-xs text-slate-300 mt-0.5">
-            Logged in as <strong className="text-white capitalize">{profile?.full_name || 'Cashier'}</strong> ({role?.toUpperCase()})
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                {profile?.full_name || 'Counter Cashier'}
+              </h2>
+              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                {role === 'owner' ? 'Store Owner' : role === 'manager' ? 'Store Manager' : 'Cashier'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Theog Orchard Hub, H.P. • Terminal Ready
+            </p>
+          </div>
         </div>
 
-        {/* Quick Day-End Shift Button */}
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setIsShiftCloseOpen(true)}
-            className="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs backdrop-blur-md border border-white/10 flex items-center gap-2 transition-all active:scale-95"
-          >
-            <Calculator className="w-4 h-4 text-amber-400" />
-            <span>Drawer Snapshot</span>
-          </button>
+        {/* Live IST Clock */}
+        <div className="flex items-center gap-2 self-start sm:self-center">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-mono text-xs">
+            <Clock className="w-3.5 h-3.5 text-slate-400" />
+            <span className="font-semibold">{currentTime} (IST)</span>
+          </div>
         </div>
       </div>
 

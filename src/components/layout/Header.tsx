@@ -2,14 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useSync } from '../../hooks/useSync';
 import { Badge } from '../ui/Badge';
-import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu } from 'lucide-react';
+import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus } from 'lucide-react';
 import { formatISTDate } from '../../lib/utils';
 
 interface HeaderProps {
   onOpenDrawer?: () => void;
+  onOpenTransactionHub?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenDrawer }) => {
+export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionHub }) => {
   const { profile, role, isOnline, isDemoMode, signOut, switchDemoRole } = useAuth();
   const { isSyncing, pendingCount, triggerSync } = useSync();
 
@@ -40,9 +41,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer }) => {
   }, []);
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
-      {/* Brand & Location */}
-      <div className="flex items-center gap-2.5">
+    <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-4 lg:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+      {/* Brand & Cashier Info */}
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
         {onOpenDrawer && (
           <button
             type="button"
@@ -53,20 +54,43 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer }) => {
             <Menu className="w-5 h-5 text-slate-700" />
           </button>
         )}
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            <span className="font-black text-sm sm:text-base text-slate-900 tracking-tight">KANWAR ENTERPRISES</span>
+        <div className="flex flex-col min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <span className="font-black text-xs sm:text-base text-slate-900 tracking-tight truncate">
+              KANWAR POS
+            </span>
             <span className="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded bg-[#e8f3f4] text-[#0e525b]">
               Theog, Shimla
             </span>
+          </div>
+          {/* Mobile Cashier & IST Time Bar */}
+          <div className="flex items-center gap-1.5 text-[10px] sm:hidden text-slate-500 font-medium">
+            <span className="text-slate-800 font-bold truncate max-w-[90px]">
+              {profile?.full_name?.split(' ')[0] || 'Cashier'}
+            </span>
+            <span>•</span>
+            <span className="font-mono text-emerald-700 font-semibold">{currentTime.replace(/:\d\d\s/, ' ')}</span>
           </div>
           <p className="text-[11px] text-slate-500 hidden sm:block">Agri-Retail POS & Mini-ERP</p>
         </div>
       </div>
 
-      {/* Center / Status info */}
-      <div className="flex items-center gap-2 sm:gap-4">
-        {/* IST Clock */}
+      {/* Center / Actions */}
+      <div className="flex items-center gap-1.5 sm:gap-3">
+        {/* Prominent + Quick Transaction Hub Button */}
+        {onOpenTransactionHub && (
+          <button
+            type="button"
+            onClick={onOpenTransactionHub}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md shadow-emerald-700/20 active:scale-95 transition-all shrink-0"
+            title="Quick Transaction Hub (Sale, Payment In, Return, Shift)"
+          >
+            <Plus className="w-4 h-4 stroke-[3]" />
+            <span className="hidden sm:inline">Actions</span>
+          </button>
+        )}
+
+        {/* Desktop IST Clock */}
         <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200">
           <Clock className="w-3.5 h-3.5 text-slate-400" />
           <span className="font-mono font-medium">{currentTime} (IST)</span>

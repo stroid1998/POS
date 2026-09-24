@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
-import { MobileNav } from './MobileNav';
 import { NavDrawer } from './NavDrawer';
 import { TransactionHubModal } from '../pos/TransactionHubModal';
 import { useAuth } from '../../context/AuthContext';
@@ -19,9 +18,12 @@ export const AppLayout: React.FC = () => {
       <Sidebar />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen pb-20 md:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Top Header */}
-        <Header onOpenDrawer={() => setIsDrawerOpen(true)} />
+        <Header
+          onOpenDrawer={() => setIsDrawerOpen(true)}
+          onOpenTransactionHub={() => setIsTransactionHubOpen(true)}
+        />
 
         {/* Offline Warning Banner (Non-intrusive notification) */}
         {!isOnline && (
@@ -56,8 +58,6 @@ export const AppLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Mobile Floating Bottom Navigation Dock */}
-      <MobileNav onOpenTransactionHub={() => setIsTransactionHubOpen(true)} />
 
       {/* Mobile Slide-Over Navigation Drawer */}
       <NavDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
