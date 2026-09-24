@@ -752,30 +752,35 @@ export const PosPage: React.FC = () => {
             }
           />
 
-          {/* Category Pills Filter matching Screen 1 */}
-          <div
-            onWheel={(e) => {
-              if (e.deltaY !== 0) {
-                e.currentTarget.scrollLeft += e.deltaY;
-              }
-            }}
-            className="flex items-center gap-2 overflow-x-auto pb-1 text-xs select-none no-scrollbar touch-pan-x scroll-smooth"
-            style={{ WebkitOverflowScrolling: 'touch' }}
-          >
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`shrink-0 px-4 py-1.5 rounded-full font-bold transition-all whitespace-nowrap text-xs ${
-                  selectedCategory.toUpperCase() === cat.toUpperCase()
-                    ? 'bg-[#0e525b] text-white shadow-xs'
-                    : 'bg-white border border-slate-200/90 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          {/* Category Pills Filter Ribbon */}
+          <div className="w-full min-w-0 max-w-full">
+            <div
+              onWheel={(e) => {
+                if (e.deltaY !== 0) {
+                  e.currentTarget.scrollLeft += e.deltaY;
+                }
+              }}
+              className="flex items-center gap-2 overflow-x-auto py-1 px-0.5 text-xs select-none no-scrollbar touch-pan-x scroll-smooth flex-nowrap"
+              style={{ WebkitOverflowScrolling: 'touch' }}
+            >
+              {categories.map((cat) => {
+                const isActive = selectedCategory.toUpperCase() === cat.toUpperCase();
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`shrink-0 h-9 px-4 rounded-full font-extrabold text-xs inline-flex items-center justify-center whitespace-nowrap transition-all border active:scale-95 shadow-2xs ${
+                      isActive
+                        ? 'bg-[#0e525b] text-white border-[#0e525b] shadow-xs ring-2 ring-[#0e525b]/20'
+                        : 'bg-white text-slate-700 border-slate-200/90 hover:bg-slate-50 hover:border-slate-300'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Fast-Moving Catalog Banner & Toggle */}

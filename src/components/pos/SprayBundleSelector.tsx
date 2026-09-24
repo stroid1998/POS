@@ -112,25 +112,29 @@ export const SprayBundleSelector: React.FC<SprayBundleSelectorProps> = ({
 
       {/* Stage Filter Pills Strip (Full width, scrollable, smooth) */}
       <div
-        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs touch-pan-x"
+        className="w-full flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs touch-pan-x flex-nowrap"
         onWheel={(e) => {
           if (e.deltaY !== 0) e.currentTarget.scrollLeft += e.deltaY;
         }}
+        style={{ WebkitOverflowScrolling: 'touch' }}
       >
-        {stages.map((stg) => (
-          <button
-            key={stg}
-            type="button"
-            onClick={() => setSelectedStageFilter(stg)}
-            className={`px-3 py-1 rounded-xl font-bold transition-all whitespace-nowrap shrink-0 text-xs ${
-              selectedStageFilter === stg
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            {stg}
-          </button>
-        ))}
+        {stages.map((stg) => {
+          const isActive = selectedStageFilter.toLowerCase() === stg.toLowerCase();
+          return (
+            <button
+              key={stg}
+              type="button"
+              onClick={() => setSelectedStageFilter(stg)}
+              className={`h-8 px-3.5 rounded-xl font-extrabold transition-all whitespace-nowrap shrink-0 text-xs inline-flex items-center justify-center border active:scale-95 ${
+                isActive
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                  : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/80'
+              }`}
+            >
+              {stg}
+            </button>
+          );
+        })}
       </div>
 
       {/* Grid of Spray Bundles */}

@@ -80,6 +80,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [isOwnerOverrideApproved, setIsOwnerOverrideApproved] = useState<boolean>(false);
   const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState<boolean>(false);
 
+  // Toggleable / Switchable state for Discounts & Extra Expenses
+  const [isExtrasOpen, setIsExtrasOpen] = useState<boolean>(discountValue > 0 || additionalCharges > 0);
+
   // Customer search picker modal state
   const [showCustomerPicker, setShowCustomerPicker] = useState<boolean>(false);
   const [customerSearchQuery, setCustomerSearchQuery] = useState<string>('');
@@ -119,7 +122,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const tenderedNum = parseFloat(cashTendered) || 0;
   const changeAmount = Math.max(0, tenderedNum - netAmount);
 
-  // Khata over-limit calculations
+  // Khata calculations
   const khataBalanceBefore = selectedCustomer?.current_balance || 0;
   const khataLimit = selectedCustomer?.credit_limit || 0;
   const khataAmountForThisSale = netAmount;
@@ -128,6 +131,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handleQuickCash = (amt: number) => {
     setCashTendered(amt.toString());
+  };
+
+  const handleClearExtras = () => {
+    setDiscount('flat', 0);
+    setAdditionalCharges(0, 'Labour / Freight');
   };
 
   const executeCommit = async () => {
@@ -274,7 +282,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   return (
     <>
       {/* ============================================================ */}
-      {/* MOBILE CHECKOUT SCREEN (5-STEP ORDERED FLOW)                  */}
+      {/* MOBILE CHECKOUT SCREEN                                       */}
+      {/* Order: 1. Customer -> 2. Products -> 3. Total Amount         */}
+      {/*        -> 4. Switchable Extras -> 5. Payment Options         */}
       {/* ============================================================ */}
       <div className="fixed inset-0 z-50 bg-[#f0f5f7] md:hidden flex flex-col overflow-hidden animate-in fade-in">
         {/* Top App Bar */}
@@ -299,7 +309,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Content Container Following User's Exact 5-Step Order */}
+        {/* Scrollable Content Container */}
         <div className="flex-1 overflow-y-auto p-3.5 space-y-3 pb-24">
 
           {/* ------------------------------------------------------------ */}
@@ -382,15 +392,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   2
                 </span>
                 <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                  Products in Bill ({items.length})
+                  Purchased Products ({items.length})
                 </span>
               </div>
               <span className="text-[11px] font-bold text-slate-500">
-                GST-Inclusive Rates
+                GST-Inclusive
               </span>
             </div>
 
-            <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 pr-0.5 space-y-1">
+            <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 pr-0.5 space-y-1">
               {items.map((cartItem) => {
                 const { product, quantity, unit_price, total_amount } = cartItem;
                 return (
@@ -411,189 +421,26 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
 
           {/* ------------------------------------------------------------ */}
-          {/* STEP 3: EXTRA EXPENSES & DISCOUNT                            */}
-          {/* ------------------------------------------------------------ */}
-          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-2xs space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
-                3
-              </span>
-              <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                Discount & Extra Charges
-              </span>
-            </div>
-
-            {/* Bill Discount Row */}
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-700 flex items-center gap-1.5">
-                  <Percent className="w-3.5 h-3.5 text-teal-700" />
-                  <span>Bill Discount:</span>
-                </span>
-                <span className="font-mono font-bold text-emerald-700">
-                  {discountAmount > 0 ? `-${formatINR(discountAmount)}` : '₹0'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {/* Type Switcher */}
-                <div className="flex bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setDiscount('flat', discountValue)}
-                    className={`px-2.5 py-1 rounded text-xs font-extrabold transition-colors ${
-                      discountType === 'flat' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
-                    }`}
-                  >
-                    ₹ Flat
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDiscount('percentage', discountValue)}
-                    className={`px-2.5 py-1 rounded text-xs font-extrabold transition-colors ${
-                      discountType === 'percentage' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
-                    }`}
-                  >
-                    %
-                  </button>
-                </div>
-
-                {/* Input */}
-                <input
-                  type="number"
-                  min="0"
-                  value={discountValue === 0 ? '' : discountValue}
-                  onChange={(e) => setDiscount(discountType, parseFloat(e.target.value) || 0)}
-                  placeholder="0"
-                  className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-right text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0e525b]"
-                />
-              </div>
-
-              {/* Quick Percentage Chips */}
-              <div className="flex gap-1.5">
-                {[0, 2, 5, 10].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => setDiscount('percentage', pct)}
-                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                      discountType === 'percentage' && discountValue === pct
-                        ? 'bg-teal-700 text-white border-teal-700'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {pct === 0 ? 'Clear' : `${pct}%`}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Additional Charges (Labour / Freight / Loading) Row */}
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-700 flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5 text-teal-700" />
-                  <span>Additional Charges (Labour/Freight):</span>
-                </span>
-                <span className="font-mono font-bold text-slate-800">
-                  {additionalCharges > 0 ? `+${formatINR(additionalCharges)}` : '₹0'}
-                </span>
-              </div>
-
-              {/* Quick Preset Labels */}
-              <div className="flex gap-1.5">
-                {chargePresets.map((lbl) => (
-                  <button
-                    key={lbl}
-                    type="button"
-                    onClick={() => setAdditionalCharges(additionalCharges, lbl)}
-                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                      additionalChargesLabel.toLowerCase().includes(lbl.toLowerCase())
-                        ? 'bg-teal-700 text-white border-teal-700'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-
-              {/* Custom Label & Amount Inputs */}
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={additionalChargesLabel}
-                  onChange={(e) => setAdditionalCharges(additionalCharges, e.target.value)}
-                  placeholder="Charge Label (e.g. Labour)"
-                  className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0e525b]"
-                />
-                <div className="relative w-28">
-                  <span className="absolute left-2.5 top-1 text-xs font-bold text-slate-400">₹</span>
-                  <input
-                    type="number"
-                    min="0"
-                    value={additionalCharges === 0 ? '' : additionalCharges}
-                    onChange={(e) => setAdditionalCharges(parseFloat(e.target.value) || 0, additionalChargesLabel)}
-                    placeholder="0"
-                    className="w-full pl-6 pr-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-right text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0e525b]"
-                  />
-                </div>
-              </div>
-
-              {/* Quick Amount Pills */}
-              <div className="flex gap-1.5">
-                {[0, 50, 100, 200, 500].map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setAdditionalCharges(amt, additionalChargesLabel || 'Labour')}
-                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
-                      additionalCharges === amt
-                        ? 'bg-teal-700 text-white border-teal-700'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {amt === 0 ? '₹0' : `+₹${amt}`}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Round off Toggle */}
-            <div className="flex items-center justify-between text-xs pt-1 px-1">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isRoundOff}
-                  onChange={toggleRoundOff}
-                  className="w-3.5 h-3.5 rounded text-teal-600 border-slate-300 focus:ring-teal-500"
-                />
-                <span className="text-[11px] font-semibold text-slate-600">Round off to nearest ₹1</span>
-              </label>
-              {isRoundOff && roundOffAmount !== 0 && (
-                <span className="font-mono text-[11px] text-slate-500 font-bold">
-                  {roundOffAmount > 0 ? `+${formatINR(roundOffAmount)}` : `-${formatINR(Math.abs(roundOffAmount))}`}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* ------------------------------------------------------------ */}
-          {/* STEP 4: TOTAL PAYABLE AMOUNT                                 */}
+          {/* STEP 3: TOTAL PAYABLE AMOUNT (Directly after products!)      */}
           {/* ------------------------------------------------------------ */}
           <div className="bg-white rounded-2xl p-4 border border-[#e2edf0] shadow-sm space-y-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
-                4
-              </span>
-              <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                Total Payable Amount
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                  3
+                </span>
+                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                  Total Payable Amount
+                </span>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-slate-400">
+                {items.length} items
               </span>
             </div>
 
             <div className="space-y-1.5 text-xs text-slate-600">
               <div className="flex justify-between">
-                <span>Items Subtotal ({items.length} items)</span>
+                <span>Items Subtotal</span>
                 <span className="font-mono font-bold text-slate-800">{formatINR(subtotal)}</span>
               </div>
 
@@ -636,6 +483,221 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
 
           {/* ------------------------------------------------------------ */}
+          {/* STEP 4: DISCOUNTS & EXTRA CHARGES (EASILY SWITCHED ON/OFF)   */}
+          {/* ------------------------------------------------------------ */}
+          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                  4
+                </span>
+                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                  Discounts & Expenses
+                </span>
+              </div>
+
+              {/* Intuitive ON / OFF Toggle Switch */}
+              <div className="flex items-center gap-2">
+                {(discountValue > 0 || additionalCharges > 0) && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    Active
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsExtrasOpen(!isExtrasOpen)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    isExtrasOpen ? 'bg-[#0e525b]' : 'bg-slate-300'
+                  }`}
+                  role="switch"
+                  aria-checked={isExtrasOpen}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                      isExtrasOpen ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {/* Collapsed Status Helper */}
+            {!isExtrasOpen && (
+              <div className="flex items-center justify-between text-xs text-slate-500 pt-0.5">
+                <span className="text-[11px]">Toggle switch ON to apply bill discount, labour or freight.</span>
+                {(discountValue > 0 || additionalCharges > 0) && (
+                  <button
+                    type="button"
+                    onClick={handleClearExtras}
+                    className="text-[10px] font-bold text-rose-600 hover:underline"
+                  >
+                    Clear Active
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Expanded Controls when Switched ON */}
+            {isExtrasOpen && (
+              <div className="space-y-3 pt-1 border-t border-slate-100 animate-in fade-in duration-150">
+                {/* Bill Discount Sub-section */}
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                      <Percent className="w-3.5 h-3.5 text-teal-700" />
+                      <span>Bill Discount:</span>
+                    </span>
+                    <span className="font-mono font-bold text-emerald-700">
+                      {discountAmount > 0 ? `-${formatINR(discountAmount)}` : '₹0'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {/* Type Switcher */}
+                    <div className="flex bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setDiscount('flat', discountValue)}
+                        className={`px-2.5 py-1 rounded text-xs font-extrabold transition-colors ${
+                          discountType === 'flat' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        ₹ Flat
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDiscount('percentage', discountValue)}
+                        className={`px-2.5 py-1 rounded text-xs font-extrabold transition-colors ${
+                          discountType === 'percentage' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        %
+                      </button>
+                    </div>
+
+                    {/* Input */}
+                    <input
+                      type="number"
+                      min="0"
+                      value={discountValue === 0 ? '' : discountValue}
+                      onChange={(e) => setDiscount(discountType, parseFloat(e.target.value) || 0)}
+                      placeholder="0"
+                      className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-right text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0e525b]"
+                    />
+                  </div>
+
+                  {/* Quick Percentage Chips */}
+                  <div className="flex gap-1.5">
+                    {[0, 2, 5, 10].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setDiscount('percentage', pct)}
+                        className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                          discountType === 'percentage' && discountValue === pct
+                            ? 'bg-teal-700 text-white border-teal-700'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {pct === 0 ? 'Clear' : `${pct}%`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Additional Charges (Labour / Freight) Sub-section */}
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                      <Truck className="w-3.5 h-3.5 text-teal-700" />
+                      <span>Additional Charges (Labour/Freight):</span>
+                    </span>
+                    <span className="font-mono font-bold text-slate-800">
+                      {additionalCharges > 0 ? `+${formatINR(additionalCharges)}` : '₹0'}
+                    </span>
+                  </div>
+
+                  {/* Quick Preset Labels */}
+                  <div className="flex gap-1.5">
+                    {chargePresets.map((lbl) => (
+                      <button
+                        key={lbl}
+                        type="button"
+                        onClick={() => setAdditionalCharges(additionalCharges, lbl)}
+                        className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                          additionalChargesLabel.toLowerCase().includes(lbl.toLowerCase())
+                            ? 'bg-teal-700 text-white border-teal-700'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Custom Label & Amount Inputs */}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={additionalChargesLabel}
+                      onChange={(e) => setAdditionalCharges(additionalCharges, e.target.value)}
+                      placeholder="Charge Label (e.g. Labour)"
+                      className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0e525b]"
+                    />
+                    <div className="relative w-28">
+                      <span className="absolute left-2.5 top-1 text-xs font-bold text-slate-400">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={additionalCharges === 0 ? '' : additionalCharges}
+                        onChange={(e) => setAdditionalCharges(parseFloat(e.target.value) || 0, additionalChargesLabel)}
+                        placeholder="0"
+                        className="w-full pl-6 pr-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-right text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0e525b]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quick Amount Pills */}
+                  <div className="flex gap-1.5">
+                    {[0, 50, 100, 200, 500].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => setAdditionalCharges(amt, additionalChargesLabel || 'Labour')}
+                        className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                          additionalCharges === amt
+                            ? 'bg-teal-700 text-white border-teal-700'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {amt === 0 ? '₹0' : `+₹${amt}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Round off Toggle */}
+                <div className="flex items-center justify-between text-xs pt-1 px-1">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isRoundOff}
+                      onChange={toggleRoundOff}
+                      className="w-3.5 h-3.5 rounded text-teal-600 border-slate-300 focus:ring-teal-500"
+                    />
+                    <span className="text-[11px] font-semibold text-slate-600">Round off to nearest ₹1</span>
+                  </label>
+                  {isRoundOff && roundOffAmount !== 0 && (
+                    <span className="font-mono text-[11px] text-slate-500 font-bold">
+                      {roundOffAmount > 0 ? `+${formatINR(roundOffAmount)}` : `-${formatINR(Math.abs(roundOffAmount))}`}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ------------------------------------------------------------ */}
           {/* STEP 5: PAYMENT OPTIONS                                      */}
           {/* ------------------------------------------------------------ */}
           <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-2xs space-y-3">
@@ -648,7 +710,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </span>
             </div>
 
-            {/* Exactly 3 Payment Modes: Cash, UPI, Khata (NO Split) */}
+            {/* Strictly 3 Payment Modes: Cash, UPI, Khata (NO Split) */}
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
@@ -846,7 +908,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       </div>
 
       {/* ============================================================ */}
-      {/* DESKTOP CHECKOUT MODAL (5-STEP ORDERED FLOW)                  */}
+      {/* DESKTOP CHECKOUT MODAL                                       */}
+      {/* Order: 1. Customer -> 2. Products -> 3. Total Amount         */}
+      {/*        -> 4. Switchable Extras -> 5. Payment Options         */}
       {/* ============================================================ */}
       <div className="fixed inset-0 z-50 hidden md:flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
         <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
@@ -868,7 +932,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </button>
           </div>
 
-          {/* Desktop Body Following Exact 5-Step Order */}
+          {/* Desktop Body Following Requested Flow */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
 
             {/* STEP 1: CUSTOMER DETAILS */}
@@ -945,7 +1009,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <span className="text-xs text-slate-500 font-medium">All MRPs GST-inclusive</span>
               </div>
 
-              <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 bg-white rounded-xl border border-slate-200 p-2 space-y-1">
+              <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 bg-white rounded-xl border border-slate-200 p-2 space-y-1">
                 {items.map((cartItem) => {
                   const { product, quantity, unit_price, total_amount } = cartItem;
                   return (
@@ -963,137 +1027,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </div>
             </div>
 
-            {/* STEP 3: EXTRA EXPENSES & DISCOUNT */}
-            <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
-                  3
-                </span>
-                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                  Discount & Extra Charges
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                {/* Discount */}
-                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-700 flex items-center gap-1.5">
-                      <Percent className="w-3.5 h-3.5 text-teal-700" />
-                      <span>Bill Discount:</span>
-                    </span>
-                    <span className="font-mono font-bold text-emerald-700">
-                      {discountAmount > 0 ? `-${formatINR(discountAmount)}` : '₹0'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <div className="flex bg-slate-100 rounded-lg p-0.5 border border-slate-200">
-                      <button
-                        type="button"
-                        onClick={() => setDiscount('flat', discountValue)}
-                        className={`px-2 py-0.5 rounded text-xs font-bold ${
-                          discountType === 'flat' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
-                        }`}
-                      >
-                        ₹
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDiscount('percentage', discountValue)}
-                        className={`px-2 py-0.5 rounded text-xs font-bold ${
-                          discountType === 'percentage' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
-                        }`}
-                      >
-                        %
-                      </button>
-                    </div>
-                    <input
-                      type="number"
-                      min="0"
-                      value={discountValue === 0 ? '' : discountValue}
-                      onChange={(e) => setDiscount(discountType, parseFloat(e.target.value) || 0)}
-                      placeholder="0"
-                      className="flex-1 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-right"
-                    />
-                  </div>
-
-                  <div className="flex gap-1">
-                    {[0, 2, 5, 10].map((pct) => (
-                      <button
-                        key={pct}
-                        type="button"
-                        onClick={() => setDiscount('percentage', pct)}
-                        className={`flex-1 py-1 rounded text-[10px] font-bold border transition-colors ${
-                          discountType === 'percentage' && discountValue === pct
-                            ? 'bg-teal-700 text-white border-teal-700'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {pct === 0 ? 'Clear' : `${pct}%`}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Additional Charges */}
-                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-700 flex items-center gap-1.5">
-                      <Truck className="w-3.5 h-3.5 text-teal-700" />
-                      <span>Labour / Freight:</span>
-                    </span>
-                    <span className="font-mono font-bold text-slate-800">
-                      {additionalCharges > 0 ? `+${formatINR(additionalCharges)}` : '₹0'}
-                    </span>
-                  </div>
-
-                  <div className="flex gap-1.5">
-                    <input
-                      type="text"
-                      value={additionalChargesLabel}
-                      onChange={(e) => setAdditionalCharges(additionalCharges, e.target.value)}
-                      placeholder="Labour / Freight"
-                      className="flex-1 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium"
-                    />
-                    <div className="relative w-24">
-                      <span className="absolute left-2 top-1 text-xs text-slate-400">₹</span>
-                      <input
-                        type="number"
-                        min="0"
-                        value={additionalCharges === 0 ? '' : additionalCharges}
-                        onChange={(e) => setAdditionalCharges(parseFloat(e.target.value) || 0, additionalChargesLabel)}
-                        placeholder="0"
-                        className="w-full pl-5 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-right"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex gap-1">
-                    {[0, 50, 100, 200].map((amt) => (
-                      <button
-                        key={amt}
-                        type="button"
-                        onClick={() => setAdditionalCharges(amt, additionalChargesLabel || 'Labour')}
-                        className={`flex-1 py-1 rounded text-[10px] font-bold border transition-colors ${
-                          additionalCharges === amt
-                            ? 'bg-teal-700 text-white border-teal-700'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {amt === 0 ? '₹0' : `+₹${amt}`}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* STEP 4: TOTAL PAYABLE SUMMARY */}
+            {/* STEP 3: TOTAL PAYABLE AMOUNT (Comes BEFORE Expense/Discount) */}
             <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-2.5">
               <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
-                  4
+                  3
                 </span>
                 <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
                   Total Payable Amount
@@ -1130,6 +1068,166 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <span className="text-2xl font-black text-[#0e525b] font-mono">{formatINR(netAmount)}</span>
                 </div>
               </div>
+            </div>
+
+            {/* STEP 4: DISCOUNTS & EXPENSES (EASILY SWITCHED ON/OFF) */}
+            <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                    4
+                  </span>
+                  <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                    Discounts & Extra Expenses
+                  </span>
+                </div>
+
+                {/* ON / OFF Switch */}
+                <div className="flex items-center gap-2">
+                  {(discountValue > 0 || additionalCharges > 0) && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      Active
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsExtrasOpen(!isExtrasOpen)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                      isExtrasOpen ? 'bg-[#0e525b]' : 'bg-slate-300'
+                    }`}
+                    role="switch"
+                    aria-checked={isExtrasOpen}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                        isExtrasOpen ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {!isExtrasOpen && (
+                <p className="text-xs text-slate-500">
+                  Click the toggle switch to add bill discount, labour, loading, or freight charges.
+                </p>
+              )}
+
+              {isExtrasOpen && (
+                <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-200 animate-in fade-in duration-150">
+                  {/* Discount */}
+                  <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                        <Percent className="w-3.5 h-3.5 text-teal-700" />
+                        <span>Bill Discount:</span>
+                      </span>
+                      <span className="font-mono font-bold text-emerald-700">
+                        {discountAmount > 0 ? `-${formatINR(discountAmount)}` : '₹0'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => setDiscount('flat', discountValue)}
+                          className={`px-2 py-0.5 rounded text-xs font-bold ${
+                            discountType === 'flat' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
+                          }`}
+                        >
+                          ₹
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDiscount('percentage', discountValue)}
+                          className={`px-2 py-0.5 rounded text-xs font-bold ${
+                            discountType === 'percentage' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
+                          }`}
+                        >
+                          %
+                        </button>
+                      </div>
+                      <input
+                        type="number"
+                        min="0"
+                        value={discountValue === 0 ? '' : discountValue}
+                        onChange={(e) => setDiscount(discountType, parseFloat(e.target.value) || 0)}
+                        placeholder="0"
+                        className="flex-1 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-right"
+                      />
+                    </div>
+
+                    <div className="flex gap-1">
+                      {[0, 2, 5, 10].map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => setDiscount('percentage', pct)}
+                          className={`flex-1 py-1 rounded text-[10px] font-bold border transition-colors ${
+                            discountType === 'percentage' && discountValue === pct
+                              ? 'bg-teal-700 text-white border-teal-700'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {pct === 0 ? 'Clear' : `${pct}%`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Additional Charges */}
+                  <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                        <Truck className="w-3.5 h-3.5 text-teal-700" />
+                        <span>Labour / Freight:</span>
+                      </span>
+                      <span className="font-mono font-bold text-slate-800">
+                        {additionalCharges > 0 ? `+${formatINR(additionalCharges)}` : '₹0'}
+                      </span>
+                    </div>
+
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={additionalChargesLabel}
+                        onChange={(e) => setAdditionalCharges(additionalCharges, e.target.value)}
+                        placeholder="Labour / Freight"
+                        className="flex-1 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium"
+                      />
+                      <div className="relative w-24">
+                        <span className="absolute left-2 top-1 text-xs text-slate-400">₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={additionalCharges === 0 ? '' : additionalCharges}
+                          onChange={(e) => setAdditionalCharges(parseFloat(e.target.value) || 0, additionalChargesLabel)}
+                          placeholder="0"
+                          className="w-full pl-5 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-right"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex gap-1">
+                      {[0, 50, 100, 200].map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setAdditionalCharges(amt, additionalChargesLabel || 'Labour')}
+                          className={`flex-1 py-1 rounded text-[10px] font-bold border transition-colors ${
+                            additionalCharges === amt
+                              ? 'bg-teal-700 text-white border-teal-700'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {amt === 0 ? '₹0' : `+₹${amt}`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* STEP 5: PAYMENT MODE SELECTOR (Cash, UPI, Khata) */}
