@@ -9,6 +9,17 @@
   }
 }
 
+/* Custom scrollbar utilities */
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
 /* Thermal Receipt Print Styles for 58mm and 80mm paper */
 @media print {
   body {
