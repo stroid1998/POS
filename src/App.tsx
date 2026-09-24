@@ -7,6 +7,7 @@ import { ManagerRoute } from './components/auth/ManagerRoute';
 import { StaffRoute } from './components/auth/StaffRoute';
 import { AppLayout } from './components/layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
+import { HomePage } from './pages/HomePage';
 import { PosPage } from './pages/PosPage';
 import { LedgerPage } from './pages/LedgerPage';
 import { ProductsPage } from './pages/ProductsPage';
@@ -33,7 +34,7 @@ export const App: React.FC = () => {
               </ProtectedRoute>
             }
           >
-            <Route index element={<Navigate to="/pos" replace />} />
+            <Route index element={<HomePage />} />
             
             {/* Staff & Cashier Routes */}
             <Route

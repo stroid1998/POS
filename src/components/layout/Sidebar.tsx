@@ -19,6 +19,12 @@ export const Sidebar: React.FC = () => {
 
   const navigation = [
     {
+      name: 'Store Home',
+      to: '/',
+      icon: Store,
+      description: 'Analytics & Launch POS',
+    },
+    {
       name: 'Cashier POS',
       to: '/pos',
       icon: ShoppingCart,

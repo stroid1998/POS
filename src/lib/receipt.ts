@@ -70,7 +70,13 @@ export function generateWhatsAppReceiptUrl(sale: CompletedSale): string {
   if (order.discount_amount > 0) {
     text += `Discount: -${formatINR(order.discount_amount)}\n`;
   }
+  if (order.additional_charges && order.additional_charges > 0) {
+    text += `${order.additional_charges_label || 'Additional Charges'}: +${formatINR(order.additional_charges)}\n`;
+  }
   text += `GST Included: ${formatINR(order.tax_amount)}\n`;
+  if (order.round_off_amount && Math.abs(order.round_off_amount) > 0.001) {
+    text += `Round Off: ${order.round_off_amount > 0 ? `+${formatINR(order.round_off_amount)}` : `-${formatINR(Math.abs(order.round_off_amount))}`}\n`;
+  }
   text += `*NET AMOUNT: ${formatINR(order.net_amount)}*\n`;
 
   if (order.payment_mode === 'KHATA' && khataBalanceAfter !== undefined) {

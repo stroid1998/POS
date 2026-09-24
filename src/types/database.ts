@@ -87,6 +87,9 @@ export interface Order {
   items?: OrderItem[];
   notes?: string | null;
   created_at?: string;
+  additional_charges?: number;
+  additional_charges_label?: string;
+  round_off_amount?: number;
 }
 
 export interface OrderItem {

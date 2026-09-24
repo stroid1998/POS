@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Search,
   Camera,
@@ -11,6 +12,12 @@ import {
   Calculator,
   ChevronUp,
   ArrowRight,
+  LogOut,
+  ArrowDownLeft,
+  RotateCcw,
+  UserPlus,
+  Store,
+  Clock,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { ProductCard } from '../components/pos/ProductCard';
@@ -25,6 +32,9 @@ import { AgriDoctorDrawer } from '../components/pos/AgriDoctorDrawer';
 import { SprayBundleSelector } from '../components/pos/SprayBundleSelector';
 import { RecentSalesDrawer } from '../components/pos/RecentSalesDrawer';
 import { ShiftCloseModal } from '../components/pos/ShiftCloseModal';
+import { InPosSettlementModal } from '../components/pos/InPosSettlementModal';
+import { InPosReturnModal } from '../components/pos/InPosReturnModal';
+import { QuickCustomerModal } from '../components/pos/QuickCustomerModal';
 import { Toast } from '../components/ui/Toast';
 import {
   searchLocalProducts,
@@ -40,6 +50,7 @@ import { useCartStore } from '../store/useCartStore';
 import { formatINR } from '../lib/utils';
 
 export const PosPage: React.FC = () => {
+  const navigate = useNavigate();
   const cartItemCount = useCartStore((state) => state.getItemCount());
   const cartNetAmount = useCartStore((state) => state.getNetAmount());
   const [isMobileCartOpen, setIsMobileCartOpen] = useState<boolean>(false);
@@ -59,7 +70,30 @@ export const PosPage: React.FC = () => {
   const [isAgriDoctorOpen, setIsAgriDoctorOpen] = useState<boolean>(false);
   const [isRecentSalesOpen, setIsRecentSalesOpen] = useState<boolean>(false);
   const [isShiftCloseOpen, setIsShiftCloseOpen] = useState<boolean>(false);
+  const [isSettlementModalOpen, setIsSettlementModalOpen] = useState<boolean>(false);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState<boolean>(false);
+  const [isQuickCustomerModalOpen, setIsQuickCustomerModalOpen] = useState<boolean>(false);
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
+
+  // Live IST Clock
+  const [currentTime, setCurrentTime] = useState<string>('');
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      setCurrentTime(
+        now.toLocaleTimeString('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true,
+        })
+      );
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Toast state
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'warning' } | null>(null);
@@ -195,9 +229,115 @@ export const PosPage: React.FC = () => {
   const activeAdvisory = advisories[0] || null;
 
   return (
-    <div className="h-[calc(100vh-6rem)] flex flex-col lg:flex-row gap-5">
-      {/* Left Column: Product Catalog & Quick Search */}
-      <div className="flex-1 flex flex-col min-w-0 space-y-3.5">
+    <div className="fixed inset-0 z-50 bg-[#f0f5f7] flex flex-col overflow-hidden select-none">
+      {/* Top Dedicated POS Header with Exit POS and Quick In-POS Operations */}
+      <header className="bg-slate-900 text-white px-3 sm:px-4 py-2 border-b border-slate-800 flex items-center justify-between shadow-md shrink-0 z-30">
+        {/* Left: Exit POS & Brand info */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-md shadow-rose-900/30 active:scale-95 transition-all"
+            title="Exit POS Terminal and return to Main App"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Exit POS</span>
+          </button>
+
+          <div className="hidden sm:flex items-center gap-2 border-l border-slate-700 pl-3">
+            <div className="w-6 h-6 rounded-lg bg-emerald-600 flex items-center justify-center font-black text-white text-xs">
+              <Store className="w-3.5 h-3.5" />
+            </div>
+            <div>
+              <span className="font-extrabold text-xs text-white tracking-wide">KANWAR POS TERMINAL</span>
+              <span className="text-[10px] text-emerald-400 font-mono ml-2">Theog Hub</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Center: In-POS Operations Action Toolbar (Recent Bills, Receive Khata, Sale Return, + Customer) */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Recent Bills (Ctrl + H) */}
+          <button
+            type="button"
+            onClick={() => setIsRecentSalesOpen(true)}
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            title="View today's bills, reprint receipt, or void (Ctrl + H)"
+          >
+            <History className="w-3.5 h-3.5 text-slate-300" />
+            <span className="hidden md:inline">Recent Bills</span>
+          </button>
+
+          {/* Receive Payment / Khata Settlement */}
+          <button
+            type="button"
+            onClick={() => setIsSettlementModalOpen(true)}
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            title="Receive Khata payment from customer"
+          >
+            <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden sm:inline">Receive Payment</span>
+          </button>
+
+          {/* Sales Return & Restock */}
+          <button
+            type="button"
+            onClick={() => setIsReturnModalOpen(true)}
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-700/60 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            title="Process item return, refund & restock"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">Return</span>
+          </button>
+
+          {/* Inline New Customer */}
+          <button
+            type="button"
+            onClick={() => setIsQuickCustomerModalOpen(true)}
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-teal-950/80 hover:bg-teal-900 border border-teal-700/60 text-teal-200 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            title="Register new customer right in POS"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-teal-400" />
+            <span className="hidden md:inline">+ Customer</span>
+          </button>
+
+          {/* Drawer / Shift Snapshot */}
+          <button
+            type="button"
+            onClick={() => setIsShiftCloseOpen(true)}
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            title="Day-End Cash Drawer & Shift Close"
+          >
+            <Calculator className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden lg:inline">Shift</span>
+          </button>
+        </div>
+
+        {/* Right: Tools & Live Clock */}
+        <div className="flex items-center gap-2">
+          {/* Agri-Doctor (Ctrl + D) */}
+          <button
+            type="button"
+            onClick={() => setIsAgriDoctorOpen(true)}
+            className="hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-900/60 border border-emerald-700/50 text-emerald-300 text-xs font-bold hover:bg-emerald-800/60"
+            title="Agri-Doctor Compendium (Ctrl + D)"
+          >
+            <FlaskConical className="w-3.5 h-3.5" />
+            <span>Doctor</span>
+          </button>
+
+          {/* Live IST Clock */}
+          <div className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">
+            <Clock className="w-3 h-3 text-slate-400" />
+            <span>{currentTime}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Terminal Workspace (Split Left Catalog + Right Cart) */}
+      <div className="flex-1 flex flex-col lg:flex-row gap-4 p-3 sm:p-4 overflow-hidden">
+        {/* Left Column: Product Catalog & Quick Search */}
+        <div className="flex-1 flex flex-col min-w-0 space-y-3.5">
         {/* Active University Advisory Banner (Dr. Y.S. Parmar UHF Nauni) */}
         {activeAdvisory && (
           <div
@@ -420,6 +560,7 @@ export const PosPage: React.FC = () => {
       <div className="hidden lg:block w-full lg:w-96 shrink-0 h-full">
         <CartPanel onCheckout={handleProceedToPayment} />
       </div>
+    </div>
 
       {/* Mobile Floating Cart Pill Bar matching Screen 1 */}
       {cartItemCount > 0 && (
@@ -548,6 +689,32 @@ export const PosPage: React.FC = () => {
         onClose={() => setIsAgriDoctorOpen(false)}
         onAdvisoryPinned={(newAdv) => {
           setAdvisories((prev) => [newAdv, ...prev.filter((a) => a.id !== newAdv.id)]);
+        }}
+      />
+
+      {/* In-POS Khata Settlement Modal */}
+      <InPosSettlementModal
+        isOpen={isSettlementModalOpen}
+        onClose={() => setIsSettlementModalOpen(false)}
+      />
+
+      {/* In-POS Sales Return & Restock Modal */}
+      <InPosReturnModal
+        isOpen={isReturnModalOpen}
+        onClose={() => setIsReturnModalOpen(false)}
+        onReturnCompleted={() => {
+          loadCatalog();
+          setToast({ type: 'success', message: 'Return recorded and stock restored' });
+        }}
+      />
+
+      {/* Inline New Customer Registration Modal */}
+      <QuickCustomerModal
+        isOpen={isQuickCustomerModalOpen}
+        onClose={() => setIsQuickCustomerModalOpen(false)}
+        onCustomerCreated={(newCust) => {
+          setCustomers((prev) => [newCust, ...prev]);
+          setToast({ type: 'success', message: `Customer ${newCust.name} created & selected` });
         }}
       />
 

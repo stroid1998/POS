@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Settings,
   Shield,
+  Store,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -25,6 +26,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const links = [
+    {
+      name: 'Store Dashboard (Home)',
+      to: '/',
+      icon: Store,
+      badge: 'Home',
+    },
     {
       name: 'Invoice / POS Terminal',
       to: '/pos',

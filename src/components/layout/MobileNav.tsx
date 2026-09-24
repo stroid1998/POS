@@ -10,9 +10,9 @@ interface MobileNavProps {
 export const MobileNav: React.FC<MobileNavProps> = ({ onOpenTransactionHub }) => {
   return (
     <nav className="md:hidden fixed bottom-3 left-3 right-3 max-w-sm mx-auto h-16 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-full shadow-xl shadow-slate-900/10 flex items-center justify-between px-3 z-40">
-      {/* 1. POS / Home */}
+      {/* 1. Store Home */}
       <NavLink
-        to="/pos"
+        to="/"
         className={({ isActive }) =>
           cn(
             'flex flex-col items-center justify-center py-1 px-3 rounded-full transition-all',

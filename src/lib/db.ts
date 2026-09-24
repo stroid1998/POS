@@ -8,6 +8,7 @@ import {
   Supplier,
   PurchaseBill,
   ShiftReport,
+  PaymentMode,
 } from '../types/database';
 
 export interface SyncQueueItem {
@@ -398,4 +399,175 @@ export async function saveLocalPurchaseBill(bill: PurchaseBill): Promise<string>
   }
 
   return billWithTime.id;
+}
+
+/**
+ * Fast inline customer creation with local Dexie persistence and sync queue
+ */
+export async function createLocalCustomer(
+  customerData: Omit<Customer, 'id' | 'created_at' | 'updated_at' | 'is_active'>
+): Promise<Customer> {
+  const now = new Date().toISOString();
+  const id = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 'cust-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+
+  const newCustomer: Customer = {
+    id,
+    ...customerData,
+    is_active: true,
+    created_at: now,
+    updated_at: now,
+  };
+
+  await db.customers.put(newCustomer);
+
+  // Enqueue for Supabase sync
+  await db.sync_queue.add({
+    client_order_id: id,
+    endpoint: 'save_bundle' as any, // generic sync endpoint handler
+    payload: {
+      action: 'UPSERT_CUSTOMER',
+      customer: newCustomer,
+    },
+    status: 'pending',
+    retry_count: 0,
+    created_at: now,
+  });
+
+  return newCustomer;
+}
+
+/**
+ * Record payment collection against customer's Khata Udhar balance
+ */
+export async function recordKhataSettlement(
+  customerId: string,
+  amount: number,
+  paymentMode: PaymentMode,
+  notes?: string,
+  cashierId?: string | null
+): Promise<{ success: boolean; newBalance: number; customer: Customer }> {
+  const customer = await db.customers.get(customerId);
+  if (!customer) {
+    throw new Error('Customer account not found in local database');
+  }
+
+  const now = new Date().toISOString();
+  const newBalance = Math.max(0, (customer.current_balance || 0) - amount);
+
+  // Update customer balance in Dexie
+  await db.customers.update(customerId, {
+    current_balance: newBalance,
+    updated_at: now,
+  });
+
+  const settlementId = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 'settle-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+
+  // Enqueue settlement payload
+  await db.sync_queue.add({
+    client_order_id: settlementId,
+    endpoint: 'khata_settlement',
+    payload: {
+      settlement_id: settlementId,
+      customer_id: customerId,
+      amount,
+      payment_mode: paymentMode,
+      notes: notes || 'Khata Cash/UPI Settlement in POS',
+      cashier_id: cashierId || null,
+      created_at: now,
+    },
+    status: 'pending',
+    retry_count: 0,
+    created_at: now,
+  });
+
+  const updatedCustomer = { ...customer, current_balance: newBalance, updated_at: now };
+  return { success: true, newBalance, customer: updatedCustomer };
+}
+
+/**
+ * Process Item Return / Refund with inventory restocking
+ */
+export async function recordItemReturn(
+  items: { product_id: string; product_name: string; batch_no: string; quantity: number; unit_price: number; total_amount: number }[],
+  refundMode: PaymentMode,
+  customerId?: string | null,
+  reason?: string
+): Promise<{ success: boolean; returnOrderId: string }> {
+  const now = new Date().toISOString();
+  const returnOrderId = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 'ret-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+
+  let totalRefund = 0;
+
+  // 1. Restock returned items in Dexie
+  for (const item of items) {
+    totalRefund += item.total_amount;
+    const prod = await db.products.get(item.product_id);
+    if (prod) {
+      await db.products.update(item.product_id, {
+        current_stock: prod.current_stock + item.quantity,
+        updated_at: now,
+      });
+    }
+  }
+
+  // 2. If Khata refund, deduct from customer outstanding balance
+  if (refundMode === 'KHATA' && customerId) {
+    const cust = await db.customers.get(customerId);
+    if (cust) {
+      const updatedBal = Math.max(0, (cust.current_balance || 0) - totalRefund);
+      await db.customers.update(customerId, {
+        current_balance: updatedBal,
+        updated_at: now,
+      });
+    }
+  }
+
+  // 3. Save as return order record
+  const returnOrder: Order = {
+    id: returnOrderId,
+    client_order_id: returnOrderId,
+    customer_id: customerId || null,
+    subtotal: -totalRefund,
+    discount_amount: 0,
+    tax_amount: 0,
+    net_amount: -totalRefund,
+    payment_mode: refundMode,
+    status: 'VOIDED',
+    notes: `Sales Return: ${reason || 'Customer returned items'}. Restocked to inventory.`,
+    items: items.map((it) => ({
+      id: 'ret-item-' + Math.random().toString(36).substring(2, 7),
+      order_id: returnOrderId,
+      product_id: it.product_id,
+      product_name: it.product_name,
+      batch_no: it.batch_no,
+      quantity: it.quantity,
+      unit_price: it.unit_price,
+      tax_rate: 0,
+      total_amount: it.total_amount,
+    })),
+    created_at: now,
+  };
+
+  await db.orders.put(returnOrder);
+
+  // 4. Enqueue return payload for cloud sync
+  await db.sync_queue.add({
+    client_order_id: returnOrderId,
+    endpoint: 'process_offline_order',
+    payload: {
+      action: 'SALES_RETURN',
+      return_order: returnOrder,
+    },
+    status: 'pending',
+    retry_count: 0,
+    created_at: now,
+  });
+
+  return { success: true, returnOrderId };
 }

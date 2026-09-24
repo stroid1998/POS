@@ -20,6 +20,9 @@ export interface CartState {
   pricingTier: PricingTier;
   discountType: 'percentage' | 'flat';
   discountValue: number;
+  additionalCharges: number;
+  additionalChargesLabel: string;
+  isRoundOff: boolean;
   errorMessage: string | null;
 
   // Actions
@@ -31,6 +34,8 @@ export interface CartState {
   setItemCustomPrice: (productId: string, customPrice: number) => void;
   resetItemPrice: (productId: string) => void;
   setDiscount: (type: 'percentage' | 'flat', value: number) => void;
+  setAdditionalCharges: (amount: number, label?: string) => void;
+  toggleRoundOff: () => void;
   clearCart: () => void;
   clearError: () => void;
 
@@ -38,6 +43,8 @@ export interface CartState {
   getSubtotal: () => number;
   getDiscountAmount: () => number;
   getTaxAmount: () => number;
+  getUnroundedTotal: () => number;
+  getRoundOffAmount: () => number;
   getNetAmount: () => number;
   getItemCount: () => number;
 }
@@ -81,6 +88,9 @@ export const useCartStore = create<CartState>((set, get) => ({
   pricingTier: 'CASH',
   discountType: 'flat',
   discountValue: 0,
+  additionalCharges: 0,
+  additionalChargesLabel: 'Delivery / Freight',
+  isRoundOff: true,
   errorMessage: null,
 
   addItem: (product: Product, quantityToAdd: number = 1) => {
@@ -330,6 +340,18 @@ export const useCartStore = create<CartState>((set, get) => ({
     set({ discountType: type, discountValue: cleanValue });
   },
 
+  setAdditionalCharges: (amount: number, label?: string) => {
+    const cleanAmount = Math.max(0, isNaN(amount) ? 0 : amount);
+    set({
+      additionalCharges: cleanAmount,
+      additionalChargesLabel: label || 'Delivery / Freight',
+    });
+  },
+
+  toggleRoundOff: () => {
+    set((state) => ({ isRoundOff: !state.isRoundOff }));
+  },
+
   clearCart: () => {
     set({
       items: [],
@@ -337,6 +359,9 @@ export const useCartStore = create<CartState>((set, get) => ({
       pricingTier: 'CASH',
       discountType: 'flat',
       discountValue: 0,
+      additionalCharges: 0,
+      additionalChargesLabel: 'Delivery / Freight',
+      isRoundOff: true,
       errorMessage: null,
     });
   },
@@ -370,11 +395,26 @@ export const useCartStore = create<CartState>((set, get) => ({
     }, 0);
   },
 
-  getNetAmount: () => {
+  getUnroundedTotal: () => {
     const subtotal = get().getSubtotal();
     const discount = get().getDiscountAmount();
     const tax = get().getTaxAmount();
-    return Math.max(0, subtotal - discount + tax);
+    const additional = get().additionalCharges || 0;
+    return Math.max(0, subtotal - discount + tax + additional);
+  },
+
+  getRoundOffAmount: () => {
+    const { isRoundOff } = get();
+    if (!isRoundOff) return 0;
+    const unrounded = get().getUnroundedTotal();
+    const rounded = Math.round(unrounded);
+    return rounded - unrounded;
+  },
+
+  getNetAmount: () => {
+    const { isRoundOff } = get();
+    const unrounded = get().getUnroundedTotal();
+    return isRoundOff ? Math.round(unrounded) : unrounded;
   },
 
   getItemCount: () => {

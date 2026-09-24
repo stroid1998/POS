@@ -14,6 +14,7 @@ import {
   Calendar,
   Plus,
   Search,
+  UserPlus,
 } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { useAuth } from '../../context/AuthContext';
@@ -24,6 +25,7 @@ import { generateClientOrderId, generateInvoiceNumber, CompletedSale } from '../
 import { PaymentMode, Order, Customer } from '../../types/database';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 import { OwnerPinModal } from './OwnerPinModal';
+import { QuickCustomerModal } from '../pos/QuickCustomerModal';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -43,6 +45,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const discountType = useCartStore((state) => state.discountType);
   const discountValue = useCartStore((state) => state.discountValue);
   const setDiscount = useCartStore((state) => state.setDiscount);
+  const additionalCharges = useCartStore((state) => state.additionalCharges);
+  const additionalChargesLabel = useCartStore((state) => state.additionalChargesLabel);
+  const isRoundOff = useCartStore((state) => state.isRoundOff);
+  const getRoundOffAmount = useCartStore((state) => state.getRoundOffAmount);
   const getSubtotal = useCartStore((state) => state.getSubtotal);
   const getDiscountAmount = useCartStore((state) => state.getDiscountAmount);
   const getTaxAmount = useCartStore((state) => state.getTaxAmount);
@@ -52,6 +58,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const subtotal = getSubtotal();
   const discountAmount = getDiscountAmount();
   const taxAmount = getTaxAmount();
+  const roundOffAmount = getRoundOffAmount();
   const netAmount = getNetAmount();
 
   const [previewInvoiceNo] = useState(() => generateInvoiceNumber());
@@ -64,9 +71,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('CASH');
   const [cashTendered, setCashTendered] = useState<string>(Math.ceil(netAmount).toString());
   const [upiQrDataUrl, setUpiQrDataUrl] = useState<string>('');
+  const [showUpiQr, setShowUpiQr] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isOwnerPinModalOpen, setIsOwnerPinModalOpen] = useState<boolean>(false);
   const [isOwnerOverrideApproved, setIsOwnerOverrideApproved] = useState<boolean>(false);
+  const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState<boolean>(false);
 
   // Mobile customer picker & discount sheet state
   const [showCustomerPicker, setShowCustomerPicker] = useState<boolean>(false);
@@ -148,6 +157,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         tax_amount: taxAmount,
         net_amount: netAmount,
         payment_mode: paymentMode,
+        additional_charges: additionalCharges,
+        additional_charges_label: additionalChargesLabel,
+        round_off_amount: roundOffAmount,
         status: 'COMPLETED',
         notes: isOwnerOverrideApproved ? 'Owner Credit Override Authorized' : null,
         items: items.map((i) => ({
@@ -197,6 +209,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         tax_amount: taxAmount,
         net_amount: netAmount,
         payment_mode: paymentMode,
+        additional_charges: additionalCharges,
+        additional_charges_label: additionalChargesLabel,
+        round_off_amount: roundOffAmount,
         notes: orderRecord.notes,
         created_at: orderRecord.created_at,
         items: items.map((i) => ({
@@ -460,14 +475,37 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             )}
 
             {paymentMode === 'UPI' && (
-              <div className="pt-2 flex flex-col items-center justify-center p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
-                {upiQrDataUrl ? (
-                  <img src={upiQrDataUrl} alt="UPI QR Code" className="w-40 h-40 rounded-lg shadow-sm border border-white" />
-                ) : (
-                  <div className="w-40 h-40 bg-slate-200 animate-pulse rounded-lg flex items-center justify-center text-slate-400">Loading QR...</div>
+              <div className="pt-2 space-y-2">
+                <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
+                    <QrCode className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-extrabold text-xs text-sky-950">Instant UPI Payment Selected</p>
+                    <p className="text-[10px] text-sky-700">Tendered via PhonePe, GPay, Paytm or Soundbox</p>
+                  </div>
+                </div>
+
+                <div className="text-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowUpiQr(!showUpiQr)}
+                    className="text-[11px] font-bold text-[#0e525b] hover:underline"
+                  >
+                    {showUpiQr ? '▲ Hide Screen QR Code' : '▼ Display QR Code for Customer'}
+                  </button>
+                </div>
+
+                {showUpiQr && (
+                  <div className="flex flex-col items-center justify-center p-3 bg-white rounded-xl border border-slate-200 text-center animate-in fade-in space-y-1">
+                    {upiQrDataUrl ? (
+                      <img src={upiQrDataUrl} alt="UPI QR Code" className="w-36 h-36 rounded-lg shadow-sm" />
+                    ) : (
+                      <div className="w-36 h-36 bg-slate-100 flex items-center justify-center text-slate-400 text-xs">Loading QR...</div>
+                    )}
+                    <p className="text-[10px] text-slate-500 font-mono">VPA: {merchantVpa}</p>
+                  </div>
                 )}
-                <p className="text-xs font-bold text-slate-700 mt-2">Scan & Pay {formatINR(netAmount)}</p>
-                <p className="text-[11px] text-slate-500 font-mono">VPA: {merchantVpa}</p>
               </div>
             )}
 
@@ -563,13 +601,27 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <span>-{formatINR(discountAmount)}</span>
               </div>
             )}
+            {additionalCharges > 0 && (
+              <div className="flex justify-between text-slate-600 font-medium">
+                <span>{additionalChargesLabel || 'Additional Charges'}</span>
+                <span className="font-semibold">+{formatINR(additionalCharges)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-slate-600">
               <span>Tax (GST)</span>
               <span className="font-semibold">{formatINR(taxAmount)}</span>
             </div>
+            {isRoundOff && roundOffAmount !== 0 && (
+              <div className="flex justify-between text-slate-500 text-[11px]">
+                <span>Round Off</span>
+                <span className="font-mono">
+                  {roundOffAmount > 0 ? `+${formatINR(roundOffAmount)}` : `-${formatINR(Math.abs(roundOffAmount))}`}
+                </span>
+              </div>
+            )}
             <div className="pt-2 border-t border-slate-100 flex justify-between items-baseline">
-              <span className="text-sm font-bold text-slate-800">Total Amount</span>
-              <span className="text-xl font-black text-[#0e525b]">{formatINR(netAmount)}</span>
+              <span className="text-sm font-bold text-slate-800">Total Payable</span>
+              <span className="text-xl font-black text-[#0e525b] font-mono">{formatINR(netAmount)}</span>
             </div>
           </div>
         </div>
@@ -632,6 +684,18 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </div>
 
               <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setIsQuickCustomerOpen(true)}
+                  className="w-full text-left p-3 rounded-xl border border-teal-200 bg-teal-50/80 hover:bg-teal-100 flex items-center justify-between text-[#0e525b] font-bold text-xs"
+                >
+                  <div className="flex items-center gap-2">
+                    <UserPlus className="w-4 h-4 text-[#0e525b]" />
+                    <span>+ Add New Customer / Orchardist</span>
+                  </div>
+                  <span className="text-[10px] bg-white px-2 py-0.5 rounded border border-teal-200 font-bold">New</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -922,26 +986,44 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
           {/* 2. UPI MODE */}
           {paymentMode === 'UPI' && (
-            <div className="flex flex-col items-center text-center space-y-3 py-2">
-              <div className="p-3 bg-white border-2 border-slate-200 rounded-2xl shadow-sm">
-                {upiQrDataUrl ? (
-                  <img src={upiQrDataUrl} alt="UPI QR Code" className="w-48 h-48 mx-auto" />
-                ) : (
-                  <div className="w-48 h-48 flex items-center justify-center text-slate-400">
-                    Generating UPI QR...
+            <div className="space-y-4 py-2">
+              <div className="p-4 bg-sky-50 border border-sky-200 rounded-2xl flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                    <QrCode className="w-5 h-5" />
                   </div>
-                )}
+                  <div>
+                    <h4 className="font-extrabold text-sm text-sky-950">Instant UPI Payment Selected</h4>
+                    <p className="text-xs text-sky-800">
+                      Customer can pay via GPay, PhonePe, Paytm, BHIM, or Counter Soundbox.
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="font-mono text-base font-black text-sky-900">{formatINR(netAmount)}</span>
+                </div>
               </div>
 
-              <div className="space-y-0.5">
-                <p className="font-extrabold text-sm text-slate-900">
-                  Scan & Pay {formatINR(netAmount)}
-                </p>
-                <p className="text-xs text-slate-500 font-mono">{merchantVpa}</p>
-                <p className="text-[11px] text-emerald-700 font-semibold">
-                  Google Pay • PhonePe • Paytm • BHIM
-                </p>
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => setShowUpiQr(!showUpiQr)}
+                  className="text-xs font-bold text-teal-800 hover:text-teal-950 underline"
+                >
+                  {showUpiQr ? '▲ Hide On-Screen Dynamic QR' : '▼ Display On-Screen QR Code for Customer'}
+                </button>
               </div>
+
+              {showUpiQr && (
+                <div className="flex flex-col items-center justify-center p-4 bg-white border border-slate-200 rounded-2xl shadow-sm text-center animate-in fade-in space-y-2">
+                  {upiQrDataUrl ? (
+                    <img src={upiQrDataUrl} alt="UPI QR Code" className="w-44 h-44 mx-auto rounded-lg shadow-xs" />
+                  ) : (
+                    <div className="w-44 h-44 flex items-center justify-center text-slate-400 text-xs">Loading QR...</div>
+                  )}
+                  <p className="text-xs font-mono text-slate-500">VPA: {merchantVpa}</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -1094,6 +1176,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           billAmount={khataAmountForThisSale}
         />
       )}
+
+      {/* Inline Quick Customer Modal */}
+      <QuickCustomerModal
+        isOpen={isQuickCustomerOpen}
+        onClose={() => setIsQuickCustomerOpen(false)}
+        onCustomerCreated={(c) => {
+          setSelectedCustomer(c);
+          setShowCustomerPicker(false);
+        }}
+      />
     </>
   );
 };

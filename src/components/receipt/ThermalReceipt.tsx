@@ -92,6 +92,22 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({ sale, paperWidth
           <span>{formatINR(order.tax_amount / 2)}</span>
         </div>
 
+        {order.additional_charges && order.additional_charges > 0 ? (
+          <div className="flex justify-between font-bold">
+            <span>{(order.additional_charges_label || 'ADDITIONAL CHARGES').toUpperCase()}:</span>
+            <span>+{formatINR(order.additional_charges)}</span>
+          </div>
+        ) : null}
+
+        {order.round_off_amount && Math.abs(order.round_off_amount) > 0.001 ? (
+          <div className="flex justify-between text-[9px] text-gray-700">
+            <span>ROUND OFF:</span>
+            <span>
+              {order.round_off_amount > 0 ? `+${formatINR(order.round_off_amount)}` : `-${formatINR(Math.abs(order.round_off_amount))}`}
+            </span>
+          </div>
+        ) : null}
+
         <div className="flex justify-between font-black text-sm pt-1 border-t border-black">
           <span>NET PAYABLE:</span>
           <span>{formatINR(order.net_amount)}</span>
