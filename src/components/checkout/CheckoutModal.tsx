@@ -4,17 +4,17 @@ import {
   Banknote,
   QrCode,
   BookOpen,
-  Split,
   X,
   CheckCircle2,
   AlertTriangle,
   User,
   ShieldCheck,
   ArrowLeft,
-  Calendar,
-  Plus,
   Search,
   UserPlus,
+  Truck,
+  Percent,
+  ShoppingBag,
 } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { useAuth } from '../../context/AuthContext';
@@ -47,7 +47,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const setDiscount = useCartStore((state) => state.setDiscount);
   const additionalCharges = useCartStore((state) => state.additionalCharges);
   const additionalChargesLabel = useCartStore((state) => state.additionalChargesLabel);
+  const setAdditionalCharges = useCartStore((state) => state.setAdditionalCharges);
   const isRoundOff = useCartStore((state) => state.isRoundOff);
+  const toggleRoundOff = useCartStore((state) => state.toggleRoundOff);
   const getRoundOffAmount = useCartStore((state) => state.getRoundOffAmount);
   const getSubtotal = useCartStore((state) => state.getSubtotal);
   const getDiscountAmount = useCartStore((state) => state.getDiscountAmount);
@@ -68,6 +70,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     year: 'numeric',
   }).replace(/\//g, '-');
 
+  // Payment Mode: strictly CASH | UPI | KHATA (No Split)
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('CASH');
   const [cashTendered, setCashTendered] = useState<string>(Math.ceil(netAmount).toString());
   const [upiQrDataUrl, setUpiQrDataUrl] = useState<string>('');
@@ -77,21 +80,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [isOwnerOverrideApproved, setIsOwnerOverrideApproved] = useState<boolean>(false);
   const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState<boolean>(false);
 
-  // Mobile customer picker & discount sheet state
+  // Customer search picker modal state
   const [showCustomerPicker, setShowCustomerPicker] = useState<boolean>(false);
   const [customerSearchQuery, setCustomerSearchQuery] = useState<string>('');
   const [customerSearchResults, setCustomerSearchResults] = useState<Customer[]>([]);
-  const [showDiscountSheet, setShowDiscountSheet] = useState<boolean>(false);
-  const [tempDiscountVal, setTempDiscountVal] = useState<string>(discountValue.toString());
-  const [tempDiscountType, setTempDiscountType] = useState<'percentage' | 'flat'>(discountType);
-
-  // Split mode state
-  const [splitCashAmount, setSplitCashAmount] = useState<string>('0');
-  const [splitSecondaryMode, setSplitSecondaryMode] = useState<'UPI' | 'KHATA'>('UPI');
 
   const merchantVpa = 'kanwar.enterprises@upi';
 
-  // Customer search for mobile customer picker
+  // Customer search for customer picker
   useEffect(() => {
     if (showCustomerPicker) {
       searchLocalCustomers(customerSearchQuery).then((results) => {
@@ -100,15 +96,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   }, [showCustomerPicker, customerSearchQuery]);
 
+  // Keep cash tendered in sync when netAmount changes if it matched previous ceil
+  useEffect(() => {
+    setCashTendered(Math.ceil(netAmount).toString());
+  }, [netAmount]);
+
   // Generate dynamic UPI QR Code
   useEffect(() => {
-    if (paymentMode === 'UPI' || (paymentMode === 'SPLIT' && splitSecondaryMode === 'UPI')) {
-      const upiAmount =
-        paymentMode === 'SPLIT'
-          ? Math.max(0, netAmount - (parseFloat(splitCashAmount) || 0))
-          : netAmount;
-
-      const upiUrl = `upi://pay?pa=${merchantVpa}&pn=Kanwar%20Enterprises&am=${upiAmount.toFixed(
+    if (paymentMode === 'UPI') {
+      const upiUrl = `upi://pay?pa=${merchantVpa}&pn=Kanwar%20Enterprises&am=${netAmount.toFixed(
         2
       )}&cu=INR&tn=Invoice%20${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -116,7 +112,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         .then((url) => setUpiQrDataUrl(url))
         .catch((err) => console.error('Error generating UPI QR code:', err));
     }
-  }, [paymentMode, splitSecondaryMode, splitCashAmount, netAmount]);
+  }, [paymentMode, netAmount]);
 
   if (!isOpen) return null;
 
@@ -126,11 +122,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Khata over-limit calculations
   const khataBalanceBefore = selectedCustomer?.current_balance || 0;
   const khataLimit = selectedCustomer?.credit_limit || 0;
-  const khataAmountForThisSale =
-    paymentMode === 'SPLIT' && splitSecondaryMode === 'KHATA'
-      ? Math.max(0, netAmount - (parseFloat(splitCashAmount) || 0))
-      : netAmount;
-
+  const khataAmountForThisSale = netAmount;
   const khataBalanceAfter = khataBalanceBefore + khataAmountForThisSale;
   const isKhataOverLimit = selectedCustomer && khataBalanceAfter > khataLimit;
 
@@ -189,7 +181,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       }
 
       // 2. If Khata payment, update customer's balance in Dexie
-      if ((paymentMode === 'KHATA' || (paymentMode === 'SPLIT' && splitSecondaryMode === 'KHATA')) && selectedCustomer) {
+      if (paymentMode === 'KHATA' && selectedCustomer) {
         await db.customers.update(selectedCustomer.id, {
           current_balance: khataBalanceAfter,
           updated_at: new Date().toISOString(),
@@ -199,7 +191,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       // 3. Save order record to local Dexie orders table for instant reprint & shift reconciliation
       await db.orders.put(orderRecord);
 
-      // 3. Prepare full payload for Supabase process_offline_order RPC
+      // 4. Prepare full payload for Supabase process_offline_order RPC
       const payload = {
         client_order_id: clientOrderId,
         cashier_id: cashierId,
@@ -224,17 +216,17 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         })),
       };
 
-      // 4. Enqueue into Dexie sync_queue
+      // 5. Enqueue into Dexie sync_queue
       await enqueueOfflineOrder(clientOrderId, payload);
 
-      // 5. Trigger background synchronization optimistically
+      // 6. Trigger background synchronization optimistically
       syncEngine.replayQueue().catch((err) => console.warn('Background sync deferred:', err));
 
-      // 6. Sound & Haptic confirmation
+      // 7. Sound & Haptic confirmation
       playBeep(2000, 150);
       triggerHaptic(100);
 
-      // 7. Clear cart & emit completed sale object
+      // 8. Clear cart & emit completed sale object
       const completedSale: CompletedSale = {
         order: orderRecord,
         items: items.map((i) => ({
@@ -268,11 +260,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handleConfirmPayment = () => {
     // Check if Khata requires owner approval
-    if (
-      (paymentMode === 'KHATA' || (paymentMode === 'SPLIT' && splitSecondaryMode === 'KHATA')) &&
-      isKhataOverLimit &&
-      !isOwnerOverrideApproved
-    ) {
+    if (paymentMode === 'KHATA' && isKhataOverLimit && !isOwnerOverrideApproved) {
       setIsOwnerPinModalOpen(true);
       return;
     }
@@ -280,124 +268,395 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     executeCommit();
   };
 
+  // Helper presets for Additional Charges
+  const chargePresets = ['Labour', 'Freight', 'Loading', 'Delivery'];
+
   return (
     <>
       {/* ============================================================ */}
-      {/* MOBILE CONFIRM SALE SCREEN (Screen 3 - md:hidden)             */}
+      {/* MOBILE CHECKOUT SCREEN (5-STEP ORDERED FLOW)                  */}
       {/* ============================================================ */}
       <div className="fixed inset-0 z-50 bg-[#f0f5f7] md:hidden flex flex-col overflow-hidden animate-in fade-in">
         {/* Top App Bar */}
-        <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md px-4 py-3.5 border-b border-[#e2edf0] flex items-center justify-between shadow-xs">
+        <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md px-4 py-3 border-b border-[#e2edf0] flex items-center justify-between shadow-2xs shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-2.5 text-slate-800 font-bold text-base hover:text-teal-900 transition-colors"
+            className="flex items-center gap-2 text-slate-800 font-extrabold text-sm hover:text-teal-900 transition-colors"
           >
-            <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-700">
+            <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 active:scale-95">
               <ArrowLeft className="w-4 h-4" />
             </div>
-            <span>Confirm Sale</span>
+            <span>Checkout</span>
           </button>
-          <span className="text-xs font-semibold px-2.5 py-1 bg-teal-50 text-teal-800 rounded-full border border-teal-200/60">
-            {items.length} {items.length === 1 ? 'Item' : 'Items'}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+              {previewInvoiceNo}
+            </span>
+            <span className="text-xs font-bold px-2 py-0.5 bg-teal-50 text-[#0e525b] rounded-full border border-teal-200">
+              {items.length} {items.length === 1 ? 'Item' : 'Items'}
+            </span>
+          </div>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 pb-24">
-          {/* Invoice No & Date row */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-sm">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Invoice No</p>
-              <p className="text-sm font-extrabold text-[#0e525b] mt-0.5 font-mono">{previewInvoiceNo}</p>
-            </div>
-            <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-sm flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Invoice Date</p>
-                <p className="text-sm font-extrabold text-slate-800 mt-0.5">{todayDateStr}</p>
-              </div>
-              <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-700 shrink-0">
-                <Calendar className="w-4 h-4" />
-              </div>
-            </div>
-          </div>
+        {/* Scrollable Content Container Following User's Exact 5-Step Order */}
+        <div className="flex-1 overflow-y-auto p-3.5 space-y-3 pb-24">
 
-          {/* Customer Card */}
-          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-sm flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-full bg-[#0e525b]/10 border border-[#0e525b]/20 text-[#0e525b] flex items-center justify-center font-bold text-sm shrink-0">
-                {selectedCustomer ? (
-                  selectedCustomer.name.charAt(0).toUpperCase()
-                ) : (
-                  <User className="w-5 h-5 text-[#0e525b]" />
-                )}
+          {/* ------------------------------------------------------------ */}
+          {/* STEP 1: CUSTOMER DETAILS                                     */}
+          {/* ------------------------------------------------------------ */}
+          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-2xs space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                  1
+                </span>
+                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                  Customer Details
+                </span>
               </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Customer</p>
-                <p className="text-sm font-bold text-slate-900 truncate">
-                  {selectedCustomer ? selectedCustomer.name : 'Walk-in Orchardist'}
-                </p>
-                <p className="text-[11px] text-slate-500 truncate">
-                  {selectedCustomer
-                    ? `${selectedCustomer.phone} • ${selectedCustomer.village || 'Theog'}`
-                    : 'Standard Cash Sale'}
-                </p>
-                {selectedCustomer && (
-                  <p className="text-[10px] text-teal-700 font-semibold mt-0.5">
-                    Khata Bal: {formatINR(selectedCustomer.current_balance)} / Limit: {formatINR(selectedCustomer.credit_limit)}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowCustomerPicker(true)}
+                  className="px-2.5 py-1 rounded-lg border border-teal-600/30 text-[#0e525b] font-bold text-[11px] bg-teal-50 hover:bg-teal-100 active:scale-95 transition-all"
+                >
+                  {selectedCustomer ? 'Change' : 'Select'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsQuickCustomerOpen(true)}
+                  className="px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold text-[11px] flex items-center gap-1 active:scale-95 transition-all"
+                >
+                  <UserPlus className="w-3 h-3" />
+                  <span>+ New</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-[#0e525b]/10 border border-[#0e525b]/20 text-[#0e525b] flex items-center justify-center font-bold text-xs shrink-0">
+                  {selectedCustomer ? (
+                    selectedCustomer.name.charAt(0).toUpperCase()
+                  ) : (
+                    <User className="w-4 h-4 text-[#0e525b]" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {selectedCustomer ? selectedCustomer.name : 'Walk-in Orchardist'}
                   </p>
-                )}
+                  <p className="text-[11px] text-slate-500 truncate">
+                    {selectedCustomer
+                      ? `${selectedCustomer.phone} • ${selectedCustomer.village || 'Theog'}`
+                      : 'Standard Cash Sale (No Khata)'}
+                  </p>
+                  {selectedCustomer && (
+                    <p className="text-[10px] text-teal-800 font-mono font-bold mt-0.5">
+                      Khata: {formatINR(selectedCustomer.current_balance)} • Limit: {formatINR(selectedCustomer.credit_limit)}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {selectedCustomer && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomer(null)}
+                  className="text-[10px] font-bold text-slate-400 hover:text-rose-600 px-1 py-0.5 rounded"
+                  title="Switch to Walk-in customer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* ------------------------------------------------------------ */}
+          {/* STEP 2: PRODUCTS LIST                                        */}
+          {/* ------------------------------------------------------------ */}
+          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-2xs space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                  2
+                </span>
+                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                  Products in Bill ({items.length})
+                </span>
+              </div>
+              <span className="text-[11px] font-bold text-slate-500">
+                GST-Inclusive Rates
+              </span>
+            </div>
+
+            <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 pr-0.5 space-y-1">
+              {items.map((cartItem) => {
+                const { product, quantity, unit_price, total_amount } = cartItem;
+                return (
+                  <div key={product.id} className="py-2 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-extrabold text-slate-800 truncate">{product.name}</p>
+                      <p className="text-[10px] text-slate-500 font-mono">
+                        {quantity} {product.unit_measure} × {formatINR(unit_price)}
+                      </p>
+                    </div>
+                    <div className="font-mono font-black text-slate-900 shrink-0 text-right">
+                      {formatINR(total_amount)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ------------------------------------------------------------ */}
+          {/* STEP 3: EXTRA EXPENSES & DISCOUNT                            */}
+          {/* ------------------------------------------------------------ */}
+          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-2xs space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                3
+              </span>
+              <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                Discount & Extra Charges
+              </span>
+            </div>
+
+            {/* Bill Discount Row */}
+            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                  <Percent className="w-3.5 h-3.5 text-teal-700" />
+                  <span>Bill Discount:</span>
+                </span>
+                <span className="font-mono font-bold text-emerald-700">
+                  {discountAmount > 0 ? `-${formatINR(discountAmount)}` : '₹0'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {/* Type Switcher */}
+                <div className="flex bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setDiscount('flat', discountValue)}
+                    className={`px-2.5 py-1 rounded text-xs font-extrabold transition-colors ${
+                      discountType === 'flat' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
+                    }`}
+                  >
+                    ₹ Flat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDiscount('percentage', discountValue)}
+                    className={`px-2.5 py-1 rounded text-xs font-extrabold transition-colors ${
+                      discountType === 'percentage' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
+                    }`}
+                  >
+                    %
+                  </button>
+                </div>
+
+                {/* Input */}
+                <input
+                  type="number"
+                  min="0"
+                  value={discountValue === 0 ? '' : discountValue}
+                  onChange={(e) => setDiscount(discountType, parseFloat(e.target.value) || 0)}
+                  placeholder="0"
+                  className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-right text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0e525b]"
+                />
+              </div>
+
+              {/* Quick Percentage Chips */}
+              <div className="flex gap-1.5">
+                {[0, 2, 5, 10].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => setDiscount('percentage', pct)}
+                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                      discountType === 'percentage' && discountValue === pct
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {pct === 0 ? 'Clear' : `${pct}%`}
+                  </button>
+                ))}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowCustomerPicker(true)}
-              className="px-3 py-1.5 rounded-xl border border-teal-600/30 text-[#0e525b] font-bold text-xs bg-teal-50 hover:bg-teal-100 transition-colors shrink-0"
-            >
-              Change
-            </button>
-          </div>
 
-          {/* Action Chips: + Add Discount, Taxes */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
-            <button
-              type="button"
-              onClick={() => {
-                setTempDiscountVal(discountValue.toString());
-                setTempDiscountType(discountType);
-                setShowDiscountSheet(true);
-              }}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 transition-all shrink-0 ${
-                discountValue > 0
-                  ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
-                  : 'bg-white text-slate-700 border-[#e2edf0] hover:border-teal-300'
-              }`}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>
-                {discountValue > 0
-                  ? `Discount: ${discountType === 'percentage' ? `${discountValue}%` : formatINR(discountValue)}`
-                  : 'Add Discount'}
-              </span>
-            </button>
+            {/* Additional Charges (Labour / Freight / Loading) Row */}
+            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                  <Truck className="w-3.5 h-3.5 text-teal-700" />
+                  <span>Additional Charges (Labour/Freight):</span>
+                </span>
+                <span className="font-mono font-bold text-slate-800">
+                  {additionalCharges > 0 ? `+${formatINR(additionalCharges)}` : '₹0'}
+                </span>
+              </div>
 
-            <div className="px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-[#e2edf0] flex items-center gap-1.5 shrink-0 shadow-xs">
-              <span className="text-slate-500 font-normal">GST Included:</span>
-              <span className="font-bold text-slate-800">{formatINR(taxAmount)}</span>
+              {/* Quick Preset Labels */}
+              <div className="flex gap-1.5">
+                {chargePresets.map((lbl) => (
+                  <button
+                    key={lbl}
+                    type="button"
+                    onClick={() => setAdditionalCharges(additionalCharges, lbl)}
+                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                      additionalChargesLabel.toLowerCase().includes(lbl.toLowerCase())
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+
+              {/* Custom Label & Amount Inputs */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={additionalChargesLabel}
+                  onChange={(e) => setAdditionalCharges(additionalCharges, e.target.value)}
+                  placeholder="Charge Label (e.g. Labour)"
+                  className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0e525b]"
+                />
+                <div className="relative w-28">
+                  <span className="absolute left-2.5 top-1 text-xs font-bold text-slate-400">₹</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={additionalCharges === 0 ? '' : additionalCharges}
+                    onChange={(e) => setAdditionalCharges(parseFloat(e.target.value) || 0, additionalChargesLabel)}
+                    placeholder="0"
+                    className="w-full pl-6 pr-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-right text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#0e525b]"
+                  />
+                </div>
+              </div>
+
+              {/* Quick Amount Pills */}
+              <div className="flex gap-1.5">
+                {[0, 50, 100, 200, 500].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setAdditionalCharges(amt, additionalChargesLabel || 'Labour')}
+                    className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                      additionalCharges === amt
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {amt === 0 ? '₹0' : `+₹${amt}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Round off Toggle */}
+            <div className="flex items-center justify-between text-xs pt-1 px-1">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isRoundOff}
+                  onChange={toggleRoundOff}
+                  className="w-3.5 h-3.5 rounded text-teal-600 border-slate-300 focus:ring-teal-500"
+                />
+                <span className="text-[11px] font-semibold text-slate-600">Round off to nearest ₹1</span>
+              </label>
+              {isRoundOff && roundOffAmount !== 0 && (
+                <span className="font-mono text-[11px] text-slate-500 font-bold">
+                  {roundOffAmount > 0 ? `+${formatINR(roundOffAmount)}` : `-${formatINR(Math.abs(roundOffAmount))}`}
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Payment Mode Selector */}
-          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-sm space-y-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Payment Mode</p>
-            <div className="grid grid-cols-4 gap-2">
+          {/* ------------------------------------------------------------ */}
+          {/* STEP 4: TOTAL PAYABLE AMOUNT                                 */}
+          {/* ------------------------------------------------------------ */}
+          <div className="bg-white rounded-2xl p-4 border border-[#e2edf0] shadow-sm space-y-2.5">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                4
+              </span>
+              <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                Total Payable Amount
+              </span>
+            </div>
+
+            <div className="space-y-1.5 text-xs text-slate-600">
+              <div className="flex justify-between">
+                <span>Items Subtotal ({items.length} items)</span>
+                <span className="font-mono font-bold text-slate-800">{formatINR(subtotal)}</span>
+              </div>
+
+              {discountAmount > 0 && (
+                <div className="flex justify-between text-emerald-700 font-bold">
+                  <span>Discount</span>
+                  <span className="font-mono">-{formatINR(discountAmount)}</span>
+                </div>
+              )}
+
+              {additionalCharges > 0 && (
+                <div className="flex justify-between text-slate-700 font-bold">
+                  <span>{additionalChargesLabel || 'Additional Charges'}</span>
+                  <span className="font-mono">+{formatINR(additionalCharges)}</span>
+                </div>
+              )}
+
+              {isRoundOff && roundOffAmount !== 0 && (
+                <div className="flex justify-between text-slate-500 text-[11px]">
+                  <span>Round Off</span>
+                  <span className="font-mono">
+                    {roundOffAmount > 0 ? `+${formatINR(roundOffAmount)}` : `-${formatINR(Math.abs(roundOffAmount))}`}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Prominent Grand Total Banner */}
+            <div className="p-3.5 rounded-xl bg-teal-900 text-white flex items-center justify-between shadow-sm">
+              <div>
+                <span className="text-[10px] font-bold text-teal-200 uppercase tracking-wider block">
+                  Grand Net Amount
+                </span>
+                <span className="text-xs text-teal-100 font-medium">All Taxes Included</span>
+              </div>
+              <span className="text-2xl font-black font-mono tracking-tight text-white">
+                {formatINR(netAmount)}
+              </span>
+            </div>
+          </div>
+
+          {/* ------------------------------------------------------------ */}
+          {/* STEP 5: PAYMENT OPTIONS                                      */}
+          {/* ------------------------------------------------------------ */}
+          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-2xs space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                5
+              </span>
+              <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                Select Payment Mode
+              </span>
+            </div>
+
+            {/* Exactly 3 Payment Modes: Cash, UPI, Khata (NO Split) */}
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setPaymentMode('CASH')}
-                className={`py-2 px-1 rounded-xl text-xs font-bold flex flex-col items-center gap-1 border transition-all ${
+                className={`py-2.5 px-1 rounded-xl text-xs font-extrabold flex flex-col items-center gap-1 border transition-all ${
                   paymentMode === 'CASH'
                     ? 'bg-[#0e525b] text-white border-[#0e525b] shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-[#e2edf0]'
+                    : 'bg-slate-50 text-slate-700 border-[#e2edf0] hover:bg-slate-100'
                 }`}
               >
                 <Banknote className="w-4 h-4" />
@@ -407,75 +666,80 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPaymentMode('UPI')}
-                className={`py-2 px-1 rounded-xl text-xs font-bold flex flex-col items-center gap-1 border transition-all ${
+                className={`py-2.5 px-1 rounded-xl text-xs font-extrabold flex flex-col items-center gap-1 border transition-all ${
                   paymentMode === 'UPI'
                     ? 'bg-[#0e525b] text-white border-[#0e525b] shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-[#e2edf0]'
+                    : 'bg-slate-50 text-slate-700 border-[#e2edf0] hover:bg-slate-100'
                 }`}
               >
                 <QrCode className="w-4 h-4" />
-                <span>UPI</span>
+                <span>UPI QR</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setPaymentMode('KHATA')}
-                className={`py-2 px-1 rounded-xl text-xs font-bold flex flex-col items-center gap-1 border transition-all ${
+                className={`py-2.5 px-1 rounded-xl text-xs font-extrabold flex flex-col items-center gap-1 border transition-all ${
                   paymentMode === 'KHATA'
-                    ? 'bg-[#0e525b] text-white border-[#0e525b] shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-[#e2edf0]'
+                    ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-[#e2edf0] hover:bg-slate-100'
                 }`}
               >
                 <BookOpen className="w-4 h-4" />
-                <span>Khata</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaymentMode('SPLIT')}
-                className={`py-2 px-1 rounded-xl text-xs font-bold flex flex-col items-center gap-1 border transition-all ${
-                  paymentMode === 'SPLIT'
-                    ? 'bg-[#0e525b] text-white border-[#0e525b] shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-[#e2edf0]'
-                }`}
-              >
-                <Split className="w-4 h-4" />
-                <span>Split</span>
+                <span>Khata (Udhar)</span>
               </button>
             </div>
 
+            {/* CASH MODE CONTROLS */}
             {paymentMode === 'CASH' && (
-              <div className="space-y-3 pt-2">
+              <div className="space-y-2.5 pt-1">
                 <div>
-                  <label className="text-xs font-bold text-slate-600 block mb-1">Cash Tendered</label>
-                  <input
-                    type="number"
-                    value={cashTendered}
-                    onChange={(e) => setCashTendered(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 font-bold font-mono text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0e525b]"
-                  />
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                    Cash Tendered by Customer
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-sm">₹</span>
+                    <input
+                      type="number"
+                      value={cashTendered}
+                      onChange={(e) => setCashTendered(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-7 pr-3 py-2 font-bold font-mono text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0e525b]"
+                    />
+                  </div>
                 </div>
+
                 <div className="flex gap-1.5 flex-wrap">
-                  {[Math.ceil(netAmount), Math.ceil(netAmount / 100) * 100, Math.ceil(netAmount / 500) * 500].map((amt, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => handleQuickCash(amt)}
-                      className="px-2.5 py-1 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg"
-                    >
-                      ₹{amt}
-                    </button>
-                  ))}
+                  {[
+                    Math.ceil(netAmount),
+                    Math.ceil(netAmount / 100) * 100,
+                    Math.ceil(netAmount / 500) * 500,
+                    2000,
+                  ]
+                    .filter((amt, idx, arr) => arr.indexOf(amt) === idx && amt >= netAmount)
+                    .map((amt, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleQuickCash(amt)}
+                        className="px-2.5 py-1 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg active:scale-95"
+                      >
+                        ₹{amt}
+                      </button>
+                    ))}
                 </div>
-                <div className="p-3 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center justify-between">
+
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
                   <span className="text-xs font-bold text-emerald-800">Change Due:</span>
-                  <span className="text-sm font-black text-emerald-700">{formatINR(changeAmount)}</span>
+                  <span className="text-base font-black text-emerald-700 font-mono">
+                    {formatINR(changeAmount)}
+                  </span>
                 </div>
               </div>
             )}
 
+            {/* UPI MODE CONTROLS */}
             {paymentMode === 'UPI' && (
-              <div className="pt-2 space-y-2">
+              <div className="space-y-2.5 pt-1">
                 <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
                     <QrCode className="w-4 h-4" />
@@ -486,11 +750,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 </div>
 
-                <div className="text-center pt-1">
+                <div className="text-center pt-0.5">
                   <button
                     type="button"
                     onClick={() => setShowUpiQr(!showUpiQr)}
-                    className="text-[11px] font-bold text-[#0e525b] hover:underline"
+                    className="text-xs font-bold text-[#0e525b] hover:underline"
                   >
                     {showUpiQr ? '▲ Hide Screen QR Code' : '▼ Display QR Code for Customer'}
                   </button>
@@ -501,7 +765,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     {upiQrDataUrl ? (
                       <img src={upiQrDataUrl} alt="UPI QR Code" className="w-36 h-36 rounded-lg shadow-sm" />
                     ) : (
-                      <div className="w-36 h-36 bg-slate-100 flex items-center justify-center text-slate-400 text-xs">Loading QR...</div>
+                      <div className="w-36 h-36 bg-slate-100 flex items-center justify-center text-slate-400 text-xs">
+                        Loading QR...
+                      </div>
                     )}
                     <p className="text-[10px] text-slate-500 font-mono">VPA: {merchantVpa}</p>
                   </div>
@@ -509,15 +775,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </div>
             )}
 
+            {/* KHATA MODE CONTROLS */}
             {paymentMode === 'KHATA' && (
-              <div className="space-y-2 pt-2">
+              <div className="space-y-2.5 pt-1">
                 {!selectedCustomer ? (
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 font-bold flex items-center justify-between">
-                    <span>Please select an Orchardist first</span>
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 font-bold flex items-center justify-between">
+                    <span>Please link an Orchardist first</span>
                     <button
                       type="button"
                       onClick={() => setShowCustomerPicker(true)}
-                      className="px-2.5 py-1 bg-amber-600 text-white rounded-lg text-xs"
+                      className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs"
                     >
                       Select
                     </button>
@@ -526,112 +793,37 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 text-xs">
                     <div className="flex justify-between text-slate-600">
                       <span>Current Khata Balance:</span>
-                      <span className="font-bold">{formatINR(khataBalanceBefore)}</span>
+                      <span className="font-mono font-bold">{formatINR(khataBalanceBefore)}</span>
                     </div>
                     <div className="flex justify-between text-slate-600">
                       <span>Credit Sanctioned:</span>
-                      <span className="font-bold">{formatINR(khataLimit)}</span>
+                      <span className="font-mono font-bold">{formatINR(khataLimit)}</span>
                     </div>
-                    <div className="flex justify-between text-teal-800 font-bold border-t border-slate-200 pt-1.5">
+                    <div className="flex justify-between text-teal-800 font-bold border-t border-slate-200 pt-1.5 text-sm">
                       <span>Projected Balance:</span>
-                      <span>{formatINR(khataBalanceAfter)}</span>
+                      <span className="font-mono text-amber-700">{formatINR(khataBalanceAfter)}</span>
                     </div>
                     {isKhataOverLimit && (
-                      <div className="p-2 bg-amber-100 text-amber-900 font-bold rounded-lg text-[11px] mt-2">
-                        Exceeds credit limit by {formatINR(khataBalanceAfter - khataLimit)}. Owner PIN required.
+                      <div className="p-2.5 bg-amber-100 text-amber-950 font-bold rounded-lg text-[11px] mt-2 flex items-start gap-1.5">
+                        <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                        <span>
+                          Exceeds credit limit by {formatINR(khataBalanceAfter - khataLimit)}. Owner PIN required.
+                        </span>
                       </div>
                     )}
                   </div>
                 )}
               </div>
             )}
-
-            {paymentMode === 'SPLIT' && (
-              <div className="space-y-3 pt-2 text-xs">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Cash Tendered</label>
-                  <input
-                    type="number"
-                    value={splitCashAmount}
-                    onChange={(e) => setSplitCashAmount(e.target.value)}
-                    placeholder="0"
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Balance Mode</label>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSplitSecondaryMode('UPI')}
-                      className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${
-                        splitSecondaryMode === 'UPI'
-                          ? 'bg-[#0e525b] text-white border-[#0e525b]'
-                          : 'bg-white border-slate-300 text-slate-700'
-                      }`}
-                    >
-                      UPI ({formatINR(Math.max(0, netAmount - (parseFloat(splitCashAmount) || 0)))})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSplitSecondaryMode('KHATA')}
-                      className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${
-                        splitSecondaryMode === 'KHATA'
-                          ? 'bg-amber-600 text-white border-amber-600'
-                          : 'bg-white border-slate-300 text-slate-700'
-                      }`}
-                    >
-                      Khata ({formatINR(Math.max(0, netAmount - (parseFloat(splitCashAmount) || 0)))})
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Bill Summary */}
-          <div className="bg-white rounded-2xl p-4 border border-[#e2edf0] shadow-sm space-y-2 text-xs">
-            <div className="flex justify-between text-slate-600">
-              <span>Subtotal ({items.length} {items.length === 1 ? 'item' : 'items'})</span>
-              <span className="font-semibold">{formatINR(subtotal)}</span>
-            </div>
-            {discountAmount > 0 && (
-              <div className="flex justify-between text-emerald-600 font-semibold">
-                <span>Discount</span>
-                <span>-{formatINR(discountAmount)}</span>
-              </div>
-            )}
-            {additionalCharges > 0 && (
-              <div className="flex justify-between text-slate-600 font-medium">
-                <span>{additionalChargesLabel || 'Additional Charges'}</span>
-                <span className="font-semibold">+{formatINR(additionalCharges)}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-slate-600">
-              <span>Tax (GST)</span>
-              <span className="font-semibold">{formatINR(taxAmount)}</span>
-            </div>
-            {isRoundOff && roundOffAmount !== 0 && (
-              <div className="flex justify-between text-slate-500 text-[11px]">
-                <span>Round Off</span>
-                <span className="font-mono">
-                  {roundOffAmount > 0 ? `+${formatINR(roundOffAmount)}` : `-${formatINR(Math.abs(roundOffAmount))}`}
-                </span>
-              </div>
-            )}
-            <div className="pt-2 border-t border-slate-100 flex justify-between items-baseline">
-              <span className="text-sm font-bold text-slate-800">Total Payable</span>
-              <span className="text-xl font-black text-[#0e525b] font-mono">{formatINR(netAmount)}</span>
-            </div>
           </div>
         </div>
 
         {/* Sticky Action Footer */}
-        <div className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md p-3.5 border-t border-[#e2edf0] flex items-center gap-3">
+        <div className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md p-3.5 border-t border-[#e2edf0] flex items-center gap-3 shrink-0 shadow-lg">
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-50 active:scale-95 transition-all"
+            className="px-4 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-50 active:scale-95 transition-all"
           >
             Cancel
           </button>
@@ -639,528 +831,615 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             type="button"
             disabled={isProcessing || (paymentMode === 'KHATA' && !selectedCustomer)}
             onClick={handleConfirmPayment}
-            className="flex-1 py-3 px-4 rounded-xl bg-[#0e525b] hover:bg-[#093c43] disabled:opacity-50 text-white font-bold text-sm shadow-md shadow-teal-950/20 flex items-center justify-center gap-2 active:scale-95 transition-all"
+            className="flex-1 py-3 px-4 rounded-xl bg-[#0e525b] hover:bg-[#093c43] disabled:opacity-50 text-white font-extrabold text-sm shadow-md shadow-teal-950/20 flex items-center justify-center gap-2 active:scale-95 transition-all"
           >
             {isProcessing ? (
               <span>Saving Order...</span>
             ) : (
               <>
                 <span>Complete Sale</span>
-                <span>({formatINR(netAmount)})</span>
+                <span>• {formatINR(netAmount)}</span>
               </>
             )}
           </button>
         </div>
+      </div>
 
-        {/* Mobile Customer Picker Sheet */}
-        {showCustomerPicker && (
-          <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in">
-            <div className="bg-white rounded-t-3xl max-h-[85vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200">
-              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                  <h4 className="font-bold text-slate-900 text-base">Select Orchardist</h4>
-                  <p className="text-xs text-slate-500">Pick customer for invoice & khata balance</p>
+      {/* ============================================================ */}
+      {/* DESKTOP CHECKOUT MODAL (5-STEP ORDERED FLOW)                  */}
+      {/* ============================================================ */}
+      <div className="fixed inset-0 z-50 hidden md:flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
+        <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+          {/* Header */}
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-[#0e525b] text-white flex items-center justify-center font-bold">
+                <ShoppingBag className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900">Checkout & Bill Payment</h3>
+                <p className="text-xs text-slate-500 font-mono">
+                  Invoice <strong className="text-slate-800">{previewInvoiceNo}</strong> • Date: {todayDateStr}
+                </p>
+              </div>
+            </div>
+            <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Desktop Body Following Exact 5-Step Order */}
+          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+
+            {/* STEP 1: CUSTOMER DETAILS */}
+            <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                    1
+                  </span>
+                  <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                    Customer Details
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCustomerPicker(false)}
-                  className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowCustomerPicker(true)}
+                    className="px-3 py-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
+                  >
+                    {selectedCustomer ? 'Change Orchardist' : 'Select Orchardist'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsQuickCustomerOpen(true)}
+                    className="px-3 py-1 rounded-xl bg-[#0e525b] hover:bg-[#093c43] text-white text-xs font-bold flex items-center gap-1 transition-colors"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>+ New Customer</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="p-3 border-b border-slate-100">
-                <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={customerSearchQuery}
-                    onChange={(e) => setCustomerSearchQuery(e.target.value)}
-                    placeholder="Search by name, phone or village..."
-                    className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0e525b]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setIsQuickCustomerOpen(true)}
-                  className="w-full text-left p-3 rounded-xl border border-teal-200 bg-teal-50/80 hover:bg-teal-100 flex items-center justify-between text-[#0e525b] font-bold text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <UserPlus className="w-4 h-4 text-[#0e525b]" />
-                    <span>+ Add New Customer / Orchardist</span>
+              <div className="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#0e525b]/10 text-[#0e525b] flex items-center justify-center font-bold text-sm">
+                    {selectedCustomer ? selectedCustomer.name.charAt(0).toUpperCase() : <User className="w-5 h-5" />}
                   </div>
-                  <span className="text-[10px] bg-white px-2 py-0.5 rounded border border-teal-200 font-bold">New</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCustomer(null);
-                    setShowCustomerPicker(false);
-                  }}
-                  className="w-full text-left p-3 rounded-xl border border-dashed border-slate-300 hover:bg-slate-50 flex items-center justify-between"
-                >
                   <div>
-                    <p className="font-bold text-xs text-slate-800">Walk-in / Cash Orchardist</p>
-                    <p className="text-[11px] text-slate-500">Standard counter customer without Khata ledger</p>
+                    <h4 className="font-extrabold text-sm text-slate-900">
+                      {selectedCustomer ? selectedCustomer.name : 'Walk-in Orchardist (Cash Sale)'}
+                    </h4>
+                    <p className="text-xs text-slate-500 font-mono">
+                      {selectedCustomer
+                        ? `${selectedCustomer.phone} • Village: ${selectedCustomer.village || 'Theog'}`
+                        : 'Standard counter customer'}
+                    </p>
                   </div>
-                  {!selectedCustomer && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  )}
-                </button>
+                </div>
 
-                {customerSearchResults.map((c) => {
-                  const isSelected = selectedCustomer?.id === c.id;
+                {selectedCustomer && (
+                  <div className="text-right">
+                    <p className="text-xs font-mono text-slate-600">
+                      Khata Bal: <strong className="text-amber-700">{formatINR(selectedCustomer.current_balance)}</strong>
+                    </p>
+                    <p className="text-[11px] text-slate-400 font-mono">
+                      Limit: {formatINR(selectedCustomer.credit_limit)}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* STEP 2: PRODUCTS LIST */}
+            <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                    2
+                  </span>
+                  <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                    Purchased Products ({items.length})
+                  </span>
+                </div>
+                <span className="text-xs text-slate-500 font-medium">All MRPs GST-inclusive</span>
+              </div>
+
+              <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 bg-white rounded-xl border border-slate-200 p-2 space-y-1">
+                {items.map((cartItem) => {
+                  const { product, quantity, unit_price, total_amount } = cartItem;
                   return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedCustomer(c);
-                        setShowCustomerPicker(false);
-                      }}
-                      className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between ${
-                        isSelected
-                          ? 'border-[#0e525b] bg-teal-50/50'
-                          : 'border-slate-200 hover:border-teal-200 bg-white'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs text-slate-900 truncate">{c.name}</span>
-                          {c.village && (
-                            <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">
-                              {c.village}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{c.phone}</p>
+                    <div key={product.id} className="py-2 px-1 flex items-center justify-between text-xs">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-bold text-slate-900">{product.name}</span>
+                        <span className="text-slate-500 font-mono ml-2">
+                          ({quantity} {product.unit_measure} × {formatINR(unit_price)})
+                        </span>
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-xs font-bold text-slate-800">Bal: {formatINR(c.current_balance)}</p>
-                        <p className="text-[10px] text-slate-400">Limit: {formatINR(c.credit_limit)}</p>
-                      </div>
-                    </button>
+                      <span className="font-mono font-black text-slate-900">{formatINR(total_amount)}</span>
+                    </div>
                   );
                 })}
               </div>
             </div>
+
+            {/* STEP 3: EXTRA EXPENSES & DISCOUNT */}
+            <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                  3
+                </span>
+                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                  Discount & Extra Charges
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {/* Discount */}
+                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                      <Percent className="w-3.5 h-3.5 text-teal-700" />
+                      <span>Bill Discount:</span>
+                    </span>
+                    <span className="font-mono font-bold text-emerald-700">
+                      {discountAmount > 0 ? `-${formatINR(discountAmount)}` : '₹0'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => setDiscount('flat', discountValue)}
+                        className={`px-2 py-0.5 rounded text-xs font-bold ${
+                          discountType === 'flat' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        ₹
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDiscount('percentage', discountValue)}
+                        className={`px-2 py-0.5 rounded text-xs font-bold ${
+                          discountType === 'percentage' ? 'bg-[#0e525b] text-white' : 'text-slate-600'
+                        }`}
+                      >
+                        %
+                      </button>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      value={discountValue === 0 ? '' : discountValue}
+                      onChange={(e) => setDiscount(discountType, parseFloat(e.target.value) || 0)}
+                      placeholder="0"
+                      className="flex-1 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-right"
+                    />
+                  </div>
+
+                  <div className="flex gap-1">
+                    {[0, 2, 5, 10].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setDiscount('percentage', pct)}
+                        className={`flex-1 py-1 rounded text-[10px] font-bold border transition-colors ${
+                          discountType === 'percentage' && discountValue === pct
+                            ? 'bg-teal-700 text-white border-teal-700'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {pct === 0 ? 'Clear' : `${pct}%`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Additional Charges */}
+                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                      <Truck className="w-3.5 h-3.5 text-teal-700" />
+                      <span>Labour / Freight:</span>
+                    </span>
+                    <span className="font-mono font-bold text-slate-800">
+                      {additionalCharges > 0 ? `+${formatINR(additionalCharges)}` : '₹0'}
+                    </span>
+                  </div>
+
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={additionalChargesLabel}
+                      onChange={(e) => setAdditionalCharges(additionalCharges, e.target.value)}
+                      placeholder="Labour / Freight"
+                      className="flex-1 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium"
+                    />
+                    <div className="relative w-24">
+                      <span className="absolute left-2 top-1 text-xs text-slate-400">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={additionalCharges === 0 ? '' : additionalCharges}
+                        onChange={(e) => setAdditionalCharges(parseFloat(e.target.value) || 0, additionalChargesLabel)}
+                        placeholder="0"
+                        className="w-full pl-5 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-right"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-1">
+                    {[0, 50, 100, 200].map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => setAdditionalCharges(amt, additionalChargesLabel || 'Labour')}
+                        className={`flex-1 py-1 rounded text-[10px] font-bold border transition-colors ${
+                          additionalCharges === amt
+                            ? 'bg-teal-700 text-white border-teal-700'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {amt === 0 ? '₹0' : `+₹${amt}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* STEP 4: TOTAL PAYABLE SUMMARY */}
+            <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                  4
+                </span>
+                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                  Total Payable Amount
+                </span>
+              </div>
+
+              <div className="space-y-1 text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-200">
+                <div className="flex justify-between">
+                  <span>Subtotal ({items.length} items)</span>
+                  <span className="font-mono font-bold text-slate-900">{formatINR(subtotal)}</span>
+                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-bold">
+                    <span>Discount</span>
+                    <span className="font-mono">-{formatINR(discountAmount)}</span>
+                  </div>
+                )}
+                {additionalCharges > 0 && (
+                  <div className="flex justify-between text-slate-700 font-bold">
+                    <span>{additionalChargesLabel || 'Additional Charges'}</span>
+                    <span className="font-mono">+{formatINR(additionalCharges)}</span>
+                  </div>
+                )}
+                {isRoundOff && roundOffAmount !== 0 && (
+                  <div className="flex justify-between text-slate-500 text-[11px]">
+                    <span>Round Off</span>
+                    <span className="font-mono">
+                      {roundOffAmount > 0 ? `+${formatINR(roundOffAmount)}` : `-${formatINR(Math.abs(roundOffAmount))}`}
+                    </span>
+                  </div>
+                )}
+                <div className="pt-2 border-t border-slate-100 flex justify-between items-baseline">
+                  <span className="text-sm font-extrabold text-slate-900">Grand Total Payable</span>
+                  <span className="text-2xl font-black text-[#0e525b] font-mono">{formatINR(netAmount)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* STEP 5: PAYMENT MODE SELECTOR (Cash, UPI, Khata) */}
+            <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#0e525b] text-white text-[11px] font-black flex items-center justify-center">
+                  5
+                </span>
+                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                  Select Payment Mode
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMode('CASH')}
+                  className={`p-3 rounded-xl font-extrabold text-xs flex flex-col items-center gap-1.5 transition-all ${
+                    paymentMode === 'CASH'
+                      ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-700/30'
+                      : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <Banknote className="w-4 h-4" />
+                  <span>Cash Payment</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentMode('UPI')}
+                  className={`p-3 rounded-xl font-extrabold text-xs flex flex-col items-center gap-1.5 transition-all ${
+                    paymentMode === 'UPI'
+                      ? 'bg-sky-600 text-white shadow-sm shadow-sky-700/30'
+                      : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>UPI Dynamic QR</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentMode('KHATA')}
+                  className={`p-3 rounded-xl font-extrabold text-xs flex flex-col items-center gap-1.5 transition-all ${
+                    paymentMode === 'KHATA'
+                      ? 'bg-amber-600 text-white shadow-sm shadow-amber-700/30'
+                      : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <BookOpen className="w-4 h-4" />
+                  <span>Khata Ledger (Credit)</span>
+                </button>
+              </div>
+
+              {/* Desktop Cash Mode */}
+              {paymentMode === 'CASH' && (
+                <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-3">
+                  <div className="flex items-center gap-4">
+                    <div className="flex-1">
+                      <label className="text-xs font-bold text-slate-700 block mb-1">
+                        Cash Tendered (₹)
+                      </label>
+                      <input
+                        type="number"
+                        value={cashTendered}
+                        onChange={(e) => setCashTendered(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-base font-mono font-black"
+                      />
+                    </div>
+                    <div className="flex-1 p-3 bg-emerald-50 rounded-xl border border-emerald-200">
+                      <p className="text-xs text-emerald-800 font-semibold">Change to Return:</p>
+                      <p className="text-xl font-black font-mono text-emerald-700">{formatINR(changeAmount)}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    {[
+                      Math.ceil(netAmount),
+                      500,
+                      1000,
+                      2000,
+                      Math.ceil(netAmount / 500) * 500,
+                    ]
+                      .filter((amt, idx, arr) => arr.indexOf(amt) === idx && amt >= netAmount)
+                      .map((amt, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => handleQuickCash(amt)}
+                          className="px-3 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg text-xs font-bold text-slate-700"
+                        >
+                          ₹{amt}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Desktop UPI Mode */}
+              {paymentMode === 'UPI' && (
+                <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="font-extrabold text-sm text-sky-950">Dynamic UPI QR Ready</h4>
+                      <p className="text-xs text-sky-800">Scan using PhonePe, GPay, Paytm, BHIM</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowUpiQr(!showUpiQr)}
+                      className="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 font-bold text-xs"
+                    >
+                      {showUpiQr ? 'Hide QR' : 'Show QR on Screen'}
+                    </button>
+                  </div>
+
+                  {showUpiQr && (
+                    <div className="text-center p-3 border border-slate-200 rounded-xl bg-slate-50">
+                      {upiQrDataUrl ? (
+                        <img src={upiQrDataUrl} alt="UPI QR" className="w-40 h-40 mx-auto rounded-lg shadow-sm" />
+                      ) : (
+                        <div className="w-40 h-40 mx-auto flex items-center justify-center text-xs text-slate-400">Loading QR...</div>
+                      )}
+                      <p className="text-xs font-mono text-slate-500 mt-1">VPA: {merchantVpa}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Desktop Khata Mode */}
+              {paymentMode === 'KHATA' && (
+                <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-3">
+                  {!selectedCustomer ? (
+                    <div className="text-center py-4 space-y-2">
+                      <User className="w-8 h-8 text-amber-600 mx-auto" />
+                      <p className="text-xs font-bold text-amber-900">Please select an orchardist to book Khata debt.</p>
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomerPicker(true)}
+                        className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold"
+                      >
+                        Select Orchardist
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 text-xs">
+                      <div className="flex justify-between text-slate-600">
+                        <span>Current Khata Balance:</span>
+                        <span className="font-mono font-bold">{formatINR(khataBalanceBefore)}</span>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <span>Sanctioned Credit Limit:</span>
+                        <span className="font-mono font-bold">{formatINR(khataLimit)}</span>
+                      </div>
+                      <div className="flex justify-between font-bold text-sm pt-1 border-t border-slate-100 text-slate-900">
+                        <span>Projected Balance After Bill:</span>
+                        <span className="font-mono text-amber-700">{formatINR(khataBalanceAfter)}</span>
+                      </div>
+                      {isKhataOverLimit && (
+                        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+                          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <span>
+                            Purchase exceeds limit by {formatINR(khataBalanceAfter - khataLimit)}. Owner PIN will be required.
+                          </span>
+                        </div>
+                      )}
+                      {isOwnerOverrideApproved && (
+                        <div className="p-2 bg-emerald-50 text-emerald-800 font-bold rounded-lg text-xs flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                          <span>Owner PIN Override Authorized</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        )}
 
-        {/* Mobile Discount Sheet */}
-        {showDiscountSheet && (
-          <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in">
-            <div className="bg-white rounded-t-3xl p-5 space-y-4 animate-in slide-in-from-bottom duration-200">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h4 className="font-bold text-slate-900 text-sm">Add Bill Discount</h4>
-                <button
-                  type="button"
-                  onClick={() => setShowDiscountSheet(false)}
-                  className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-600"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+          {/* Modal Footer */}
+          <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs transition-colors"
+            >
+              Cancel
+            </button>
 
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTempDiscountType('percentage')}
-                  className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-colors ${
-                    tempDiscountType === 'percentage'
-                      ? 'bg-[#0e525b] text-white border-[#0e525b]'
-                      : 'bg-slate-50 text-slate-700 border-slate-200'
-                  }`}
-                >
-                  Percentage (%)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTempDiscountType('flat')}
-                  className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-colors ${
-                    tempDiscountType === 'flat'
-                      ? 'bg-[#0e525b] text-white border-[#0e525b]'
-                      : 'bg-slate-50 text-slate-700 border-slate-200'
-                  }`}
-                >
-                  Flat Amount (₹)
-                </button>
-              </div>
+            <button
+              type="button"
+              disabled={isProcessing || (paymentMode === 'KHATA' && !selectedCustomer)}
+              onClick={handleConfirmPayment}
+              className="px-6 py-2.5 rounded-xl bg-[#0e525b] hover:bg-[#093c43] disabled:opacity-50 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-teal-950/20 flex items-center gap-2 transition-all"
+            >
+              {isProcessing ? (
+                <span>Saving Order...</span>
+              ) : (
+                <>
+                  <span>Complete Sale ({formatINR(netAmount)})</span>
+                  <CheckCircle2 className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
 
+      {/* ============================================================ */}
+      {/* CUSTOMER PICKER MODAL (SHARED MOBILE / DESKTOP)              */}
+      {/* ============================================================ */}
+      {showCustomerPicker && (
+        <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex flex-col justify-end md:justify-center md:items-center p-0 md:p-4 animate-in fade-in">
+          <div className="bg-white rounded-t-3xl md:rounded-2xl w-full md:max-w-md max-h-[85vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom md:zoom-in-95 duration-200">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div>
+                <h4 className="font-extrabold text-slate-900 text-sm">Select Orchardist</h4>
+                <p className="text-xs text-slate-500">Pick customer for invoice & Khata ledger</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCustomerPicker(false)}
+                className="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 flex items-center justify-center text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 border-b border-slate-100">
+              <div className="relative">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
-                  type="number"
-                  value={tempDiscountVal}
-                  onChange={(e) => setTempDiscountVal(e.target.value)}
-                  placeholder="0"
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 font-bold font-mono text-base focus:outline-none focus:ring-2 focus:ring-[#0e525b]"
+                  type="text"
+                  value={customerSearchQuery}
+                  onChange={(e) => setCustomerSearchQuery(e.target.value)}
+                  placeholder="Search by name, phone or village..."
+                  className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0e525b]"
+                  autoFocus
                 />
               </div>
+            </div>
 
-              <div className="flex gap-2">
-                {[0, 2, 5, 10].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => {
-                      setTempDiscountType('percentage');
-                      setTempDiscountVal(pct.toString());
-                    }}
-                    className="flex-1 py-1.5 text-xs font-semibold bg-slate-100 rounded-lg hover:bg-slate-200"
-                  >
-                    {pct}%
-                  </button>
-                ))}
-              </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCustomerPicker(false);
+                  setIsQuickCustomerOpen(true);
+                }}
+                className="w-full text-left p-3 rounded-xl border border-teal-200 bg-teal-50/80 hover:bg-teal-100 flex items-center justify-between text-[#0e525b] font-bold text-xs"
+              >
+                <div className="flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-[#0e525b]" />
+                  <span>+ Add New Customer / Orchardist</span>
+                </div>
+                <span className="text-[10px] bg-white px-2 py-0.5 rounded border border-teal-200 font-bold">New</span>
+              </button>
 
               <button
                 type="button"
                 onClick={() => {
-                  const val = parseFloat(tempDiscountVal) || 0;
-                  setDiscount(tempDiscountType, val);
-                  setShowDiscountSheet(false);
+                  setSelectedCustomer(null);
+                  setShowCustomerPicker(false);
                 }}
-                className="w-full py-3 bg-[#0e525b] text-white rounded-xl font-bold text-xs"
+                className="w-full text-left p-3 rounded-xl border border-dashed border-slate-300 hover:bg-slate-50 flex items-center justify-between"
               >
-                Apply Discount
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ============================================================ */}
-      {/* DESKTOP CHECKOUT MODAL (Preserved for md: and larger)         */}
-      {/* ============================================================ */}
-      <div className="fixed inset-0 z-50 hidden md:flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
-        <div className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-          {/* Header */}
-          <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div>
-            <h3 className="font-extrabold text-base text-slate-900">Checkout & Payment</h3>
-            <p className="text-xs text-slate-500 font-mono">
-              Net Payable: <strong className="text-emerald-700 text-sm">{formatINR(netAmount)}</strong>
-            </p>
-          </div>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Payment Mode Selector Tabs */}
-        <div className="p-3 border-b border-slate-200 grid grid-cols-4 gap-2 bg-slate-100/70">
-          <button
-            type="button"
-            onClick={() => setPaymentMode('CASH')}
-            className={`p-2.5 rounded-xl font-bold text-xs flex flex-col items-center gap-1 transition-all ${
-              paymentMode === 'CASH'
-                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-700/30'
-                : 'bg-white text-slate-700 hover:bg-slate-200/80'
-            }`}
-          >
-            <Banknote className="w-4 h-4" />
-            <span>Cash</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPaymentMode('UPI')}
-            className={`p-2.5 rounded-xl font-bold text-xs flex flex-col items-center gap-1 transition-all ${
-              paymentMode === 'UPI'
-                ? 'bg-sky-600 text-white shadow-sm shadow-sky-700/30'
-                : 'bg-white text-slate-700 hover:bg-slate-200/80'
-            }`}
-          >
-            <QrCode className="w-4 h-4" />
-            <span>UPI QR</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPaymentMode('KHATA')}
-            className={`p-2.5 rounded-xl font-bold text-xs flex flex-col items-center gap-1 transition-all ${
-              paymentMode === 'KHATA'
-                ? 'bg-amber-600 text-white shadow-sm shadow-amber-700/30'
-                : 'bg-white text-slate-700 hover:bg-slate-200/80'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>Khata (Udhar)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPaymentMode('SPLIT')}
-            className={`p-2.5 rounded-xl font-bold text-xs flex flex-col items-center gap-1 transition-all ${
-              paymentMode === 'SPLIT'
-                ? 'bg-purple-600 text-white shadow-sm shadow-purple-700/30'
-                : 'bg-white text-slate-700 hover:bg-slate-200/80'
-            }`}
-          >
-            <Split className="w-4 h-4" />
-            <span>Split Pay</span>
-          </button>
-        </div>
-
-        {/* Payment Mode Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {/* 1. CASH MODE */}
-          {paymentMode === 'CASH' && (
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Cash Tendered by Customer
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-2.5 text-slate-400 font-bold text-base">₹</span>
-                  <input
-                    type="number"
-                    value={cashTendered}
-                    onChange={(e) => setCashTendered(e.target.value)}
-                    autoFocus
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-8 pr-4 py-2.5 text-lg font-mono font-black text-slate-900 focus:outline-none focus:border-emerald-600 focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              {/* Quick Cash Suggestions */}
-              <div className="flex flex-wrap gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => handleQuickCash(Math.ceil(netAmount))}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700"
-                >
-                  Exact ({formatINR(Math.ceil(netAmount), false)})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickCash(500)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700"
-                >
-                  ₹500
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickCash(1000)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700"
-                >
-                  ₹1,000
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickCash(2000)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700"
-                >
-                  ₹2,000
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickCash(Math.ceil(netAmount / 500) * 500)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700"
-                >
-                  Round 500 ({formatINR(Math.ceil(netAmount / 500) * 500, false)})
-                </button>
-              </div>
-
-              {/* Change calculation */}
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-slate-500 font-medium">Change to Return:</p>
-                  <p className="text-2xl font-black font-mono text-emerald-700">
-                    {formatINR(changeAmount)}
-                  </p>
+                  <p className="font-bold text-xs text-slate-800">Walk-in / Cash Orchardist</p>
+                  <p className="text-[11px] text-slate-500">Standard counter customer without Khata ledger</p>
                 </div>
-                {tenderedNum < netAmount && (
-                  <span className="text-xs text-rose-600 font-bold bg-rose-50 px-2 py-1 rounded">
-                    Underpaid by {formatINR(netAmount - tenderedNum)}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
+                {!selectedCustomer && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+              </button>
 
-          {/* 2. UPI MODE */}
-          {paymentMode === 'UPI' && (
-            <div className="space-y-4 py-2">
-              <div className="p-4 bg-sky-50 border border-sky-200 rounded-2xl flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                    <QrCode className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-extrabold text-sm text-sky-950">Instant UPI Payment Selected</h4>
-                    <p className="text-xs text-sky-800">
-                      Customer can pay via GPay, PhonePe, Paytm, BHIM, or Counter Soundbox.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="font-mono text-base font-black text-sky-900">{formatINR(netAmount)}</span>
-                </div>
-              </div>
-
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => setShowUpiQr(!showUpiQr)}
-                  className="text-xs font-bold text-teal-800 hover:text-teal-950 underline"
-                >
-                  {showUpiQr ? '▲ Hide On-Screen Dynamic QR' : '▼ Display On-Screen QR Code for Customer'}
-                </button>
-              </div>
-
-              {showUpiQr && (
-                <div className="flex flex-col items-center justify-center p-4 bg-white border border-slate-200 rounded-2xl shadow-sm text-center animate-in fade-in space-y-2">
-                  {upiQrDataUrl ? (
-                    <img src={upiQrDataUrl} alt="UPI QR Code" className="w-44 h-44 mx-auto rounded-lg shadow-xs" />
-                  ) : (
-                    <div className="w-44 h-44 flex items-center justify-center text-slate-400 text-xs">Loading QR...</div>
-                  )}
-                  <p className="text-xs font-mono text-slate-500">VPA: {merchantVpa}</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* 3. KHATA MODE */}
-          {paymentMode === 'KHATA' && (
-            <div className="space-y-4">
-              {!selectedCustomer ? (
-                <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-center space-y-2">
-                  <User className="w-8 h-8 text-amber-600 mx-auto" />
-                  <p className="text-xs font-bold text-amber-900">Customer Required for Khata Sale</p>
-                  <p className="text-xs text-amber-800">
-                    Please select or register an orchardist account to record this debt transaction.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
-                    <div className="flex justify-between font-bold text-slate-900 text-sm">
-                      <span>{selectedCustomer.name}</span>
-                      <span className="text-emerald-700">{selectedCustomer.village}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>Current Udhar:</span>
-                      <span className="font-mono">{formatINR(khataBalanceBefore)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>This Bill:</span>
-                      <span className="font-mono font-bold text-slate-900">+{formatINR(netAmount)}</span>
-                    </div>
-                    <div className="flex justify-between font-bold text-slate-900 pt-1.5 border-t border-slate-200 text-sm">
-                      <span>New Balance After Bill:</span>
-                      <span className="font-mono text-amber-700">{formatINR(khataBalanceAfter)}</span>
-                    </div>
-                    <div className="flex justify-between text-[11px] text-slate-500 pt-1">
-                      <span>Credit Limit:</span>
-                      <span className="font-mono">{formatINR(khataLimit)}</span>
-                    </div>
-                  </div>
-
-                  {isKhataOverLimit && (
-                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-bold">Credit Limit Breached</p>
-                        <p className="text-[11px] text-amber-800">
-                          This purchase exceeds sanctioned limit by {formatINR(khataBalanceAfter - khataLimit)}.
-                          Owner PIN authorization will be required upon submission.
-                        </p>
+              {customerSearchResults.map((c) => {
+                const isSelected = selectedCustomer?.id === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCustomer(c);
+                      setShowCustomerPicker(false);
+                    }}
+                    className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between ${
+                      isSelected
+                        ? 'border-[#0e525b] bg-teal-50/50'
+                        : 'border-slate-200 hover:border-teal-200 bg-white'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-slate-900 truncate">{c.name}</span>
+                        {c.village && (
+                          <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">
+                            {c.village}
+                          </span>
+                        )}
                       </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5 font-mono">{c.phone}</p>
                     </div>
-                  )}
-
-                  {isOwnerOverrideApproved && (
-                    <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-xs text-emerald-800 font-bold">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                      <span>Owner PIN Override Authorized</span>
+                    <div className="text-right shrink-0">
+                      <p className="text-xs font-mono font-bold text-slate-800">Bal: {formatINR(c.current_balance)}</p>
+                      <p className="text-[10px] text-slate-400 font-mono">Limit: {formatINR(c.credit_limit)}</p>
                     </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* 4. SPLIT MODE */}
-          {paymentMode === 'SPLIT' && (
-            <div className="space-y-4 text-xs">
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700 uppercase">Part 1: Cash Tendered</label>
-                <input
-                  type="number"
-                  value={splitCashAmount}
-                  onChange={(e) => setSplitCashAmount(e.target.value)}
-                  placeholder="Cash amount..."
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-sm"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700 uppercase">Part 2: Balance Payment Mode</label>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSplitSecondaryMode('UPI')}
-                    className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${
-                      splitSecondaryMode === 'UPI'
-                        ? 'bg-sky-600 text-white border-sky-600'
-                        : 'bg-white border-slate-300 text-slate-700'
-                    }`}
-                  >
-                    UPI QR ({formatINR(Math.max(0, netAmount - (parseFloat(splitCashAmount) || 0)))})
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSplitSecondaryMode('KHATA')}
-                    className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${
-                      splitSecondaryMode === 'KHATA'
-                        ? 'bg-amber-600 text-white border-amber-600'
-                        : 'bg-white border-slate-300 text-slate-700'
-                    }`}
-                  >
-                    Khata Udhar ({formatINR(Math.max(0, netAmount - (parseFloat(splitCashAmount) || 0)))})
-                  </button>
-                </div>
-              </div>
+                );
+              })}
             </div>
-          )}
+          </div>
         </div>
-
-        {/* Modal Footer */}
-        <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-semibold text-xs transition-colors"
-          >
-            Cancel
-          </button>
-
-          <button
-            type="button"
-            disabled={isProcessing || (paymentMode === 'KHATA' && !selectedCustomer)}
-            onClick={handleConfirmPayment}
-            className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 active:scale-95 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-2 transition-all"
-          >
-            {isProcessing ? (
-              <span>Saving Order...</span>
-            ) : (
-              <>
-                <span>Complete Sale ({formatINR(netAmount)})</span>
-                <CheckCircle2 className="w-4 h-4" />
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </div>
+      )}
 
       {/* Owner PIN Override Modal */}
       {selectedCustomer && (
@@ -1189,4 +1468,3 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     </>
   );
 };
-

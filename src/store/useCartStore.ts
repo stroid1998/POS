@@ -73,11 +73,12 @@ export function determineUnitPrice(
 }
 
 function calculateItemAmounts(unitPrice: number, quantity: number, gstRate: number) {
-  const lineSubtotal = unitPrice * quantity;
-  const lineTax = (lineSubtotal * (gstRate || 0)) / 100;
-  const lineTotal = lineSubtotal + lineTax;
+  // Retail prices are GST-inclusive MRP
+  const lineTotal = Math.round(unitPrice * quantity * 100) / 100;
+  // Back-calculated internal GST component for accounting
+  const lineTax = gstRate > 0 ? lineTotal - lineTotal / (1 + gstRate / 100) : 0;
   return {
-    tax_amount: lineTax,
+    tax_amount: Math.round(lineTax * 100) / 100,
     total_amount: lineTotal,
   };
 }
@@ -384,23 +385,16 @@ export const useCartStore = create<CartState>((set, get) => ({
 
   getTaxAmount: () => {
     const { items } = get();
-    const subtotal = get().getSubtotal();
-    const discount = get().getDiscountAmount();
-    const discountRatio = subtotal > 0 ? (subtotal - discount) / subtotal : 1;
-
-    // Distribute discount proportionally across tax categories
-    return items.reduce((sum, item) => {
-      const lineTax = (item.unit_price * item.quantity * (item.tax_rate / 100)) * discountRatio;
-      return sum + lineTax;
-    }, 0);
+    // Back-calculated internal GST component from inclusive rates
+    return items.reduce((sum, item) => sum + (item.tax_amount || 0), 0);
   },
 
   getUnroundedTotal: () => {
     const subtotal = get().getSubtotal();
     const discount = get().getDiscountAmount();
-    const tax = get().getTaxAmount();
     const additional = get().additionalCharges || 0;
-    return Math.max(0, subtotal - discount + tax + additional);
+    // Subtotal is already tax-inclusive; do NOT add tax on top!
+    return Math.max(0, subtotal - discount + additional);
   },
 
   getRoundOffAmount: () => {

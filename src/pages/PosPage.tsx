@@ -20,8 +20,6 @@ import {
   Clock,
   User,
   Zap,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { ProductCard } from '../components/pos/ProductCard';
@@ -89,12 +87,6 @@ export const PosPage: React.FC = () => {
 
   // Mobile tools ribbon scroll ref & handler
   const mobileToolsRef = React.useRef<HTMLDivElement>(null);
-  const scrollMobileTools = (direction: 'left' | 'right') => {
-    if (mobileToolsRef.current) {
-      const scrollAmount = direction === 'left' ? -180 : 180;
-      mobileToolsRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-    }
-  };
   const handleToolsWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     if (e.deltaY !== 0) {
       e.currentTarget.scrollLeft += e.deltaY;
@@ -389,115 +381,90 @@ export const PosPage: React.FC = () => {
       </header>
 
       {/* Mobile Dedicated Horizontal Scrollable Quick Tools Ribbon */}
-      <div className="md:hidden bg-white border-b border-slate-200/90 px-2 py-2 flex items-center gap-1.5 shrink-0 z-20 shadow-xs">
-        {/* Scroll Left Button */}
+      <div
+        ref={mobileToolsRef}
+        onWheel={handleToolsWheel}
+        className="md:hidden bg-white border-b border-slate-200/90 px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 z-20 shadow-xs touch-pan-x scroll-smooth"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+      >
+        {/* Scan Barcode */}
         <button
           type="button"
-          onClick={() => scrollMobileTools('left')}
-          className="w-7 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 active:scale-95 transition-all"
-          title="Scroll tools left"
-          aria-label="Scroll tools left"
+          onClick={() => setIsCameraModalOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <Camera className="w-4 h-4 text-emerald-700" />
+          <span>Scan Barcode</span>
         </button>
 
-        {/* Scrollable Tools Strip */}
-        <div
-          ref={mobileToolsRef}
-          onWheel={handleToolsWheel}
-          className="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 touch-pan-x scroll-smooth"
-          style={{ WebkitOverflowScrolling: 'touch' }}
-        >
-          {/* Scan Barcode */}
-          <button
-            type="button"
-            onClick={() => setIsCameraModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors"
-          >
-            <Camera className="w-4 h-4 text-emerald-700" />
-            <span>Scan Barcode</span>
-          </button>
-
-          {/* Voice Bill */}
-          <button
-            type="button"
-            onClick={() => setIsVoiceModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors"
-          >
-            <Mic className="w-4 h-4 text-rose-600" />
-            <span>Voice Bill</span>
-          </button>
-
-          {/* Agri-Doctor */}
-          <button
-            type="button"
-            onClick={() => setIsAgriDoctorOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#0e525b] font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors"
-          >
-            <FlaskConical className="w-4 h-4 text-teal-700" />
-            <span>Agri-Doctor</span>
-          </button>
-
-          {/* Recent Bills */}
-          <button
-            type="button"
-            onClick={() => setIsRecentSalesOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors"
-          >
-            <History className="w-4 h-4 text-slate-700" />
-            <span>Recent Bills</span>
-          </button>
-
-          {/* Receive Khata */}
-          <button
-            type="button"
-            onClick={() => setIsSettlementModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 text-white font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors"
-          >
-            <ArrowDownLeft className="w-4 h-4 text-emerald-100" />
-            <span>Receive Khata</span>
-          </button>
-
-          {/* Sale Return */}
-          <button
-            type="button"
-            onClick={() => setIsReturnModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors"
-          >
-            <RotateCcw className="w-4 h-4 text-amber-700" />
-            <span>Sale Return</span>
-          </button>
-
-          {/* + Customer */}
-          <button
-            type="button"
-            onClick={() => setIsQuickCustomerModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors"
-          >
-            <UserPlus className="w-4 h-4 text-sky-700" />
-            <span>+ Customer</span>
-          </button>
-
-          {/* Shift Close */}
-          <button
-            type="button"
-            onClick={() => setIsShiftCloseOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 border border-slate-700 text-white font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors"
-          >
-            <Calculator className="w-4 h-4 text-amber-400" />
-            <span>Shift Close</span>
-          </button>
-        </div>
-
-        {/* Scroll Right Button */}
+        {/* Voice Bill */}
         <button
           type="button"
-          onClick={() => scrollMobileTools('right')}
-          className="w-7 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 active:scale-95 transition-all"
-          title="Scroll tools right"
-          aria-label="Scroll tools right"
+          onClick={() => setIsVoiceModalOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
         >
-          <ChevronRight className="w-4 h-4" />
+          <Mic className="w-4 h-4 text-rose-600" />
+          <span>Voice Bill</span>
+        </button>
+
+        {/* Agri-Doctor */}
+        <button
+          type="button"
+          onClick={() => setIsAgriDoctorOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#0e525b] font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
+        >
+          <FlaskConical className="w-4 h-4 text-teal-700" />
+          <span>Agri-Doctor</span>
+        </button>
+
+        {/* Recent Bills */}
+        <button
+          type="button"
+          onClick={() => setIsRecentSalesOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
+        >
+          <History className="w-4 h-4 text-slate-700" />
+          <span>Recent Bills</span>
+        </button>
+
+        {/* Receive Khata */}
+        <button
+          type="button"
+          onClick={() => setIsSettlementModalOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 text-white font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
+        >
+          <ArrowDownLeft className="w-4 h-4 text-emerald-100" />
+          <span>Receive Khata</span>
+        </button>
+
+        {/* Sale Return */}
+        <button
+          type="button"
+          onClick={() => setIsReturnModalOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
+        >
+          <RotateCcw className="w-4 h-4 text-amber-700" />
+          <span>Sale Return</span>
+        </button>
+
+        {/* + Customer */}
+        <button
+          type="button"
+          onClick={() => setIsQuickCustomerModalOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
+        >
+          <UserPlus className="w-4 h-4 text-sky-700" />
+          <span>+ Customer</span>
+        </button>
+
+        {/* Shift Close */}
+        <button
+          type="button"
+          onClick={() => setIsShiftCloseOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 border border-slate-700 text-white font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
+        >
+          <Calculator className="w-4 h-4 text-amber-400" />
+          <span>Shift Close</span>
         </button>
       </div>
 
@@ -786,12 +753,21 @@ export const PosPage: React.FC = () => {
           />
 
           {/* Category Pills Filter matching Screen 1 */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs select-none no-scrollbar">
+          <div
+            onWheel={(e) => {
+              if (e.deltaY !== 0) {
+                e.currentTarget.scrollLeft += e.deltaY;
+              }
+            }}
+            className="flex items-center gap-2 overflow-x-auto pb-1 text-xs select-none no-scrollbar touch-pan-x scroll-smooth"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
             {categories.map((cat) => (
               <button
                 key={cat}
+                type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-1.5 rounded-full font-bold transition-all whitespace-nowrap text-xs ${
+                className={`shrink-0 px-4 py-1.5 rounded-full font-bold transition-all whitespace-nowrap text-xs ${
                   selectedCategory.toUpperCase() === cat.toUpperCase()
                     ? 'bg-[#0e525b] text-white shadow-xs'
                     : 'bg-white border border-slate-200/90 text-slate-600 hover:bg-slate-50'

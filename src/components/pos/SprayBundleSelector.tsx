@@ -88,46 +88,49 @@ export const SprayBundleSelector: React.FC<SprayBundleSelectorProps> = ({
 
   return (
     <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs space-y-2.5">
-      {/* Top Bar: Title & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-black text-slate-900 tracking-tight">
-          <Sparkles className="w-4 h-4 text-amber-500" />
-          <span>1-Click Apple Spray Calendar Combos</span>
-          <span className="bg-emerald-50 text-emerald-800 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border border-emerald-200">
-            {bundles.length} Presets
+      {/* Top Bar: Title & + Custom Recipe Action */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-black text-slate-900 tracking-tight min-w-0">
+          <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+          <span className="truncate">Apple Spray Recipes</span>
+          <span className="bg-emerald-50 text-emerald-800 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+            {bundles.length}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {/* Stage Filter Pills */}
-          <div className="flex items-center gap-1 overflow-x-auto text-[11px]">
-            {stages.map((stg) => (
-              <button
-                key={stg}
-                type="button"
-                onClick={() => setSelectedStageFilter(stg)}
-                className={`px-2.5 py-1 rounded-lg font-bold transition-all whitespace-nowrap ${
-                  selectedStageFilter === stg
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {stg}
-              </button>
-            ))}
-          </div>
+        {/* Create New Combo Button */}
+        <button
+          type="button"
+          onClick={handleOpenCreateNew}
+          className="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition-all shrink-0"
+          title="Create a new custom spray recipe variation"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>+ Custom Recipe</span>
+        </button>
+      </div>
 
-          {/* Create New Combo Button */}
+      {/* Stage Filter Pills Strip (Full width, scrollable, smooth) */}
+      <div
+        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs touch-pan-x"
+        onWheel={(e) => {
+          if (e.deltaY !== 0) e.currentTarget.scrollLeft += e.deltaY;
+        }}
+      >
+        {stages.map((stg) => (
           <button
+            key={stg}
             type="button"
-            onClick={handleOpenCreateNew}
-            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition-all"
-            title="Create a new custom spray recipe variation"
+            onClick={() => setSelectedStageFilter(stg)}
+            className={`px-3 py-1 rounded-xl font-bold transition-all whitespace-nowrap shrink-0 text-xs ${
+              selectedStageFilter === stg
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>+ New Recipe</span>
+            {stg}
           </button>
-        </div>
+        ))}
       </div>
 
       {/* Grid of Spray Bundles */}

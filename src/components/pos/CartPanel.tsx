@@ -46,7 +46,6 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
 
   const getSubtotal = useCartStore((state) => state.getSubtotal);
   const getDiscountAmount = useCartStore((state) => state.getDiscountAmount);
-  const getTaxAmount = useCartStore((state) => state.getTaxAmount);
   const getRoundOffAmount = useCartStore((state) => state.getRoundOffAmount);
   const getNetAmount = useCartStore((state) => state.getNetAmount);
   const getItemCount = useCartStore((state) => state.getItemCount);
@@ -76,7 +75,6 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
 
   const subtotal = getSubtotal();
   const discountAmount = getDiscountAmount();
-  const taxAmount = getTaxAmount();
   const netAmount = getNetAmount();
   const itemCount = getItemCount();
 
@@ -332,10 +330,6 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
                 <span className="font-mono">+ {formatINR(additionalCharges)}</span>
               </div>
             )}
-            <div className="flex justify-between text-slate-500 text-[11px]">
-              <span>Estimated GST</span>
-              <span className="font-mono">{formatINR(taxAmount)}</span>
-            </div>
             {isRoundOff && getRoundOffAmount() !== 0 && (
               <div className="flex justify-between text-slate-500 text-[11px]">
                 <span>Round Off</span>
