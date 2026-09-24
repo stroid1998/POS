@@ -4,12 +4,15 @@ import {
   Lock,
   PieChart,
   AlertTriangle,
+  FileText,
+  CheckCircle2,
+  Calendar,
 } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { formatINR } from '../lib/utils';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { db } from '../lib/db';
-import { Customer, Product } from '../types/database';
+import { Customer, Product, Order } from '../types/database';
 
 interface ProductMarginItem {
   id: string;
@@ -27,6 +30,7 @@ interface ProductMarginItem {
 export const AuditPage: React.FC = () => {
   const [margins, setMargins] = useState<ProductMarginItem[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Reconciliation states
@@ -42,20 +46,37 @@ export const AuditPage: React.FC = () => {
         const custs = await db.customers.toArray();
         setCustomers(custs);
 
-        // 2. Fetch Orders from Dexie sync_queue & local
-        const queuedOrders = await db.sync_queue.toArray();
+        // 2. Fetch Orders from Dexie local and sync_queue
+        const localOrders = await db.orders.toArray();
+        setOrders(localOrders.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')));
+
         let cash = 0;
         let upi = 0;
         let khata = 0;
 
-        queuedOrders.forEach((q) => {
-          if (q.payload) {
-            const amt = q.payload.net_amount || 0;
-            if (q.payload.payment_mode === 'CASH') cash += amt;
-            else if (q.payload.payment_mode === 'UPI') upi += amt;
-            else if (q.payload.payment_mode === 'KHATA') khata += amt;
+        localOrders.forEach((o) => {
+          const amt = o.net_amount || 0;
+          if (o.payment_mode === 'CASH') cash += amt;
+          else if (o.payment_mode === 'UPI') upi += amt;
+          else if (o.payment_mode === 'KHATA') khata += amt;
+          else if (o.payment_mode === 'SPLIT') {
+            cash += amt * 0.5;
+            upi += amt * 0.5;
           }
         });
+
+        if (localOrders.length === 0) {
+          const queuedOrders = await db.sync_queue.toArray();
+          queuedOrders.forEach((q) => {
+            if (q.payload) {
+              const amt = q.payload.net_amount || 0;
+              if (q.payload.payment_mode === 'CASH') cash += amt;
+              else if (q.payload.payment_mode === 'UPI') upi += amt;
+              else if (q.payload.payment_mode === 'KHATA') khata += amt;
+            }
+          });
+        }
+
         setCashTotal(cash);
         setUpiTotal(upi);
         setKhataTotal(khata);
@@ -140,28 +161,156 @@ export const AuditPage: React.FC = () => {
 
   const highRiskCustomers = customers.filter((c) => c.current_balance >= c.credit_limit * 0.8);
 
+  const totalSales = cashTotal + upiTotal + khataTotal;
+  const receivedAmount = cashTotal + upiTotal;
+  const unpaidAmount = khataTotal;
+  const totalEntries = orders.length;
+
   return (
     <div className="space-y-6">
-      {/* Top Banner with Strict Security Badge */}
-      <div className="bg-slate-900 rounded-2xl p-6 text-white border border-slate-800 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-6 h-6 text-amber-400" />
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight">Owner Audit & Margins</h1>
-            <Badge variant="warning" className="bg-amber-500/20 text-amber-300 border-amber-500/30 font-mono text-[10px]">
-              CONFIDENTIAL • OWNER ONLY
-            </Badge>
+      {/* ============================================================ */}
+      {/* MOBILE SALES REPORT VIEW (Screen 6 - md:hidden)              */}
+      {/* ============================================================ */}
+      <div className="md:hidden space-y-4 pb-28">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">Sales Report</h1>
+            <p className="text-xs text-slate-500">POS summary & financial audit</p>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400">
-            Wholesale landed costs, distributor margins, and daily register reconciliation. Strictly gated via Postgres RLS.
-          </p>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#e2edf0] rounded-full text-xs font-bold text-slate-700 shadow-xs">
+            <Calendar className="w-3.5 h-3.5 text-[#0e525b]" />
+            <span>Today</span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700 text-slate-300">
-          <Lock className="w-4 h-4 text-emerald-400" />
-          <span>Postgres RLS Active</span>
+        {/* 2x2 Grid of KPI Cards (Screen 6) */}
+        <div className="grid grid-cols-2 gap-3">
+          {/* Card 1: Entries */}
+          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Entries</span>
+              <div className="w-7 h-7 rounded-xl bg-teal-50 text-[#0e525b] flex items-center justify-center">
+                <FileText className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="text-2xl font-black text-slate-900 font-mono pt-1">
+              {totalEntries}
+            </div>
+            <p className="text-[10px] text-slate-400">Total sale receipts</p>
+          </div>
+
+          {/* Card 2: Total Amount */}
+          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Amount</span>
+              <div className="w-7 h-7 rounded-xl bg-teal-50 text-[#0e525b] flex items-center justify-center">
+                <TrendingUp className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="text-xl font-black text-[#0e525b] font-mono pt-1 truncate">
+              {formatINR(totalSales)}
+            </div>
+            <p className="text-[10px] text-slate-400">Gross billing</p>
+          </div>
+
+          {/* Card 3: Received Amount */}
+          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Received</span>
+              <div className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="text-xl font-black text-emerald-700 font-mono pt-1 truncate">
+              {formatINR(receivedAmount)}
+            </div>
+            <p className="text-[10px] text-emerald-600 font-medium">Cash + UPI paid</p>
+          </div>
+
+          {/* Card 4: Unpaid Amount */}
+          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Unpaid</span>
+              <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                <AlertTriangle className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="text-xl font-black text-amber-700 font-mono pt-1 truncate">
+              {formatINR(unpaidAmount)}
+            </div>
+            <p className="text-[10px] text-amber-600 font-medium">Khata seasonal credit</p>
+          </div>
+        </div>
+
+        {/* Payment Modes Distribution Card */}
+        <div className="bg-white rounded-2xl p-4 border border-[#e2edf0] shadow-xs space-y-3">
+          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Collection Channels</h3>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between items-center">
+              <span className="text-slate-600 font-medium">Cash in Drawer</span>
+              <span className="font-bold text-slate-900 font-mono">{formatINR(cashTotal)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-600 font-medium">UPI Settlement</span>
+              <span className="font-bold text-sky-700 font-mono">{formatINR(upiTotal)}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-600 font-medium">Khata Udhar Issued</span>
+              <span className="font-bold text-amber-700 font-mono">{formatINR(khataTotal)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Recent Audit Entries / Orders */}
+        <div className="space-y-2.5">
+          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Recent Audit Entries</h3>
+          {orders.length === 0 ? (
+            <div className="bg-white rounded-2xl p-6 text-center border border-[#e2edf0] text-slate-400 text-xs">
+              No transactions recorded for audit today.
+            </div>
+          ) : (
+            orders.slice(0, 5).map((o) => (
+              <div key={o.id} className="bg-white rounded-2xl p-3 border border-[#e2edf0] shadow-xs flex items-center justify-between text-xs">
+                <div>
+                  <p className="font-bold text-slate-900">{o.invoice_no || '#INV'}</p>
+                  <p className="text-[11px] text-slate-400 font-mono">
+                    {o.created_at ? new Date(o.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''} • {o.payment_mode}
+                  </p>
+                </div>
+                <span className="font-extrabold text-slate-900 font-mono">
+                  {formatINR(o.net_amount)}
+                </span>
+              </div>
+            ))
+          )}
         </div>
       </div>
+
+      {/* ============================================================ */}
+      {/* DESKTOP AUDIT VIEW (hidden md:block - Preserved 100%)         */}
+      {/* ============================================================ */}
+      <div className="hidden md:block space-y-6">
+        {/* Top Banner with Strict Security Badge */}
+        <div className="bg-slate-900 rounded-2xl p-6 text-white border border-slate-800 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <TrendingUp className="w-6 h-6 text-amber-400" />
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight">Owner Audit & Margins</h1>
+              <Badge variant="warning" className="bg-amber-500/20 text-amber-300 border-amber-500/30 font-mono text-[10px]">
+                CONFIDENTIAL • OWNER ONLY
+              </Badge>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-400">
+              Wholesale landed costs, distributor margins, and daily register reconciliation. Strictly gated via Postgres RLS.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700 text-slate-300">
+            <Lock className="w-4 h-4 text-emerald-400" />
+            <span>Postgres RLS Active</span>
+          </div>
+        </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -299,6 +448,8 @@ export const AuditPage: React.FC = () => {
           </div>
         )}
       </div>
+      </div>
     </div>
   );
 };
+

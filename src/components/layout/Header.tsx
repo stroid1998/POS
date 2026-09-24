@@ -2,10 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useSync } from '../../hooks/useSync';
 import { Badge } from '../ui/Badge';
-import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw } from 'lucide-react';
+import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu } from 'lucide-react';
 import { formatISTDate } from '../../lib/utils';
 
-export const Header: React.FC = () => {
+interface HeaderProps {
+  onOpenDrawer?: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({ onOpenDrawer }) => {
   const { profile, role, isOnline, isDemoMode, signOut, switchDemoRole } = useAuth();
   const { isSyncing, pendingCount, triggerSync } = useSync();
 
@@ -38,12 +42,22 @@ export const Header: React.FC = () => {
   return (
     <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
       {/* Brand & Location */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
+        {onOpenDrawer && (
+          <button
+            type="button"
+            onClick={onOpenDrawer}
+            className="md:hidden w-9 h-9 rounded-2xl bg-[#f0f5f7] border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-200 transition-colors shrink-0 active:scale-95"
+            title="Open Menu"
+          >
+            <Menu className="w-5 h-5 text-slate-700" />
+          </button>
+        )}
         <div className="flex flex-col">
           <div className="flex items-center gap-2">
-            <span className="font-black text-base text-slate-900 tracking-tight">KANWAR ENTERPRISES</span>
-            <span className="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-              Shali Bazar, Theog
+            <span className="font-black text-sm sm:text-base text-slate-900 tracking-tight">KANWAR ENTERPRISES</span>
+            <span className="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded bg-[#e8f3f4] text-[#0e525b]">
+              Theog, Shimla
             </span>
           </div>
           <p className="text-[11px] text-slate-500 hidden sm:block">Agri-Retail POS & Mini-ERP</p>

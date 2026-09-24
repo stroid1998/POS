@@ -19,6 +19,14 @@ export default {
           800: '#166534',
           900: '#14532d',
           950: '#052e16',
+        },
+        brand: {
+          teal: '#0e525b',
+          'teal-dark': '#093c43',
+          'teal-light': '#e8f3f4',
+          'teal-subtle': '#f2f8f9',
+          bg: '#f0f5f7',
+          border: '#e2edf0',
         }
       }
     },

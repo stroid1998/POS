@@ -11,6 +11,10 @@ import {
   Database,
   Save,
   Volume2,
+  ChevronRight,
+  RefreshCw,
+  X,
+  QrCode,
 } from 'lucide-react';
 import { StoreSettings, Product, Customer } from '../types/database';
 import { db } from '../lib/db';
@@ -186,6 +190,24 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
+  const [mobileActiveSetting, setMobileActiveSetting] = useState<'store' | 'tax' | 'upi' | null>(null);
+
+  const toggleSound = () => {
+    const next = !settings.sound_enabled;
+    const updated = { ...settings, sound_enabled: next };
+    setSettings(updated);
+    localStorage.setItem('kanwar_store_settings', JSON.stringify(updated));
+    if (next) playBeep(2200, 100);
+  };
+
+  const togglePaperWidth = () => {
+    const next = settings.default_paper_width === '80mm' ? '58mm' : '80mm';
+    const updated: StoreSettings = { ...settings, default_paper_width: next };
+    setSettings(updated);
+    localStorage.setItem('kanwar_store_settings', JSON.stringify(updated));
+    playBeep(2000, 80);
+  };
+
   const downloadSampleCSV = (type: 'PRODUCTS' | 'CUSTOMERS') => {
     let content = '';
     let filename = '';
@@ -219,8 +241,332 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      {/* ============================================================ */}
+      {/* MOBILE APP SETTINGS VIEW (Screen 8 - md:hidden)              */}
+      {/* ============================================================ */}
+      <div className="md:hidden space-y-4 pb-28">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">App Settings</h1>
+            <p className="text-xs text-slate-500">Configuration & store profile</p>
+          </div>
+          {savedSuccess && (
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+              Saved
+            </span>
+          )}
+        </div>
+
+        {/* Master Hydration banner if triggered */}
+        {masterHydrateSuccess && (
+          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-900 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <p className="font-semibold">{masterHydrateSuccess}</p>
+          </div>
+        )}
+
+        {/* Section 1: Store & Business Profile */}
+        <div className="space-y-1.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Business Profile</p>
+          <div className="bg-white rounded-2xl border border-[#e2edf0] shadow-xs divide-y divide-slate-100 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setMobileActiveSetting('store')}
+              className="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 active:bg-slate-100 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <Store className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">{settings.store_name}</p>
+                  <p className="text-[11px] text-slate-500 truncate">{settings.address}</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileActiveSetting('tax')}
+              className="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 active:bg-slate-100 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <Shield className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">GSTIN & License</p>
+                  <p className="text-[11px] text-slate-500 truncate">{settings.gstin} • {settings.license_no}</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileActiveSetting('upi')}
+              className="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 active:bg-slate-100 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <QrCode className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">UPI Payment VPA</p>
+                  <p className="text-[11px] text-slate-500 font-mono truncate">{settings.upi_vpa}</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+          </div>
+        </div>
+
+        {/* Section 2: Hardware & POS Peripherals */}
+        <div className="space-y-1.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Hardware & Terminals</p>
+          <div className="bg-white rounded-2xl border border-[#e2edf0] shadow-xs divide-y divide-slate-100 overflow-hidden">
+            <div className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <Printer className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Receipt Paper Width</p>
+                  <p className="text-[11px] text-slate-500">Thermal receipt size</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={togglePaperWidth}
+                className="px-3 py-1.5 rounded-xl border border-teal-600/30 text-xs font-bold bg-teal-50 text-[#0e525b] active:scale-95 transition-all"
+              >
+                {settings.default_paper_width}
+              </button>
+            </div>
+
+            <div className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <Volume2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Sound & Haptics</p>
+                  <p className="text-[11px] text-slate-500">Feedback on barcode scans</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={toggleSound}
+                className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 ${
+                  settings.sound_enabled ? 'bg-[#0e525b]' : 'bg-slate-300'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform ${
+                    settings.sound_enabled ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 3: Data & Offline Catalog */}
+        <div className="space-y-1.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Data & Catalog</p>
+          <div className="bg-white rounded-2xl border border-[#e2edf0] shadow-xs divide-y divide-slate-100 overflow-hidden">
+            <button
+              type="button"
+              disabled={isHydratingMaster}
+              onClick={handleForceHydrateMasterCatalog}
+              className="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 active:bg-slate-100 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <RefreshCw className={`w-4 h-4 ${isHydratingMaster ? 'animate-spin' : ''}`} />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Hydrate Master Catalog</p>
+                  <p className="text-[11px] text-slate-500">473 Himachal Agro-Chemicals</p>
+                </div>
+              </div>
+              <span className="text-xs font-bold text-[#0e525b] shrink-0">
+                {isHydratingMaster ? 'Syncing...' : 'Reload'}
+              </span>
+            </button>
+
+            <div className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <Database className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Offline Storage Engine</p>
+                  <p className="text-[11px] text-slate-500">Dexie IndexedDB (Zero latency)</p>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">
+                Active
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 4: System Information */}
+        <div className="space-y-1.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">System Info</p>
+          <div className="bg-white rounded-2xl p-4 border border-[#e2edf0] shadow-xs space-y-2 text-xs">
+            <div className="flex justify-between items-center text-slate-600">
+              <span>App Edition</span>
+              <span className="font-bold text-slate-900">Kanwar POS v2.4 (PWA)</span>
+            </div>
+            <div className="flex justify-between items-center text-slate-600">
+              <span>Primary Terminal</span>
+              <span className="font-bold text-slate-900">Theog Shali Bazar Main Counter</span>
+            </div>
+            <div className="flex justify-between items-center text-slate-600">
+              <span>Timezone</span>
+              <span className="font-bold text-slate-900 font-mono">Asia/Kolkata (IST +05:30)</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Edit Sheet */}
+        {mobileActiveSetting && (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in">
+            <div className="bg-white rounded-t-3xl p-5 space-y-4 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom duration-200">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h4 className="font-bold text-slate-900 text-sm">
+                  {mobileActiveSetting === 'store' && 'Edit Store Profile'}
+                  {mobileActiveSetting === 'tax' && 'Edit Tax & License'}
+                  {mobileActiveSetting === 'upi' && 'Edit UPI Gateway'}
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setMobileActiveSetting(null)}
+                  className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-600"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {mobileActiveSetting === 'store' && (
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Store Name</label>
+                    <input
+                      type="text"
+                      value={settings.store_name}
+                      onChange={(e) => setSettings({ ...settings, store_name: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Tagline</label>
+                    <input
+                      type="text"
+                      value={settings.tagline}
+                      onChange={(e) => setSettings({ ...settings, tagline: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Address</label>
+                    <textarea
+                      rows={2}
+                      value={settings.address}
+                      onChange={(e) => setSettings({ ...settings, address: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Phone</label>
+                    <input
+                      type="text"
+                      value={settings.phone}
+                      onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {mobileActiveSetting === 'tax' && (
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">GSTIN Number</label>
+                    <input
+                      type="text"
+                      value={settings.gstin}
+                      onChange={(e) => setSettings({ ...settings, gstin: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Pesticide / Fertilizer License</label>
+                    <input
+                      type="text"
+                      value={settings.license_no}
+                      onChange={(e) => setSettings({ ...settings, license_no: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Default Credit (Khata) Markup (%)</label>
+                    <input
+                      type="number"
+                      value={settings.default_credit_markup}
+                      onChange={(e) => setSettings({ ...settings, default_credit_markup: parseFloat(e.target.value) || 0 })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {mobileActiveSetting === 'upi' && (
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Merchant UPI VPA ID</label>
+                    <input
+                      type="text"
+                      value={settings.upi_vpa}
+                      onChange={(e) => setSettings({ ...settings, upi_vpa: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Used for generating dynamic QR codes during mobile & counter checkout.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('kanwar_store_settings', JSON.stringify(settings));
+                  setSavedSuccess(true);
+                  playBeep(2200, 150);
+                  triggerHaptic(50);
+                  setMobileActiveSetting(null);
+                  setTimeout(() => setSavedSuccess(false), 3000);
+                }}
+                className="w-full py-3 bg-[#0e525b] hover:bg-[#093c43] text-white rounded-xl font-bold text-xs"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ============================================================ */}
+      {/* DESKTOP SETTINGS VIEW (hidden md:block - Preserved 100%)      */}
+      {/* ============================================================ */}
+      <div className="hidden md:block space-y-6">
+        {/* Header Banner */}
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Settings className="w-6 h-6 text-emerald-700" />
@@ -648,6 +994,8 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
           )}
         </div>
       )}
+      </div>
     </div>
   );
 };
+

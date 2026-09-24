@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   Search,
   Camera,
-  Keyboard,
   Package,
   Mic,
   FlaskConical,
@@ -10,10 +9,13 @@ import {
   X,
   History,
   Calculator,
+  ChevronUp,
+  ArrowRight,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { ProductCard } from '../components/pos/ProductCard';
 import { CartPanel } from '../components/pos/CartPanel';
+import { MobileCartSheet } from '../components/pos/MobileCartSheet';
 import { BarcodeScannerModal } from '../components/scanner/BarcodeScannerModal';
 import { SearchPaletteModal } from '../components/pos/SearchPaletteModal';
 import { CheckoutModal } from '../components/checkout/CheckoutModal';
@@ -34,8 +36,13 @@ import { Product, Customer, UniversityAdvisory } from '../types/database';
 import { CompletedSale } from '../lib/receipt';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { useSync } from '../hooks/useSync';
+import { useCartStore } from '../store/useCartStore';
+import { formatINR } from '../lib/utils';
 
 export const PosPage: React.FC = () => {
+  const cartItemCount = useCartStore((state) => state.getItemCount());
+  const cartNetAmount = useCartStore((state) => state.getNetAmount());
+  const [isMobileCartOpen, setIsMobileCartOpen] = useState<boolean>(false);
   const { isSyncing } = useSync();
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -152,7 +159,19 @@ export const PosPage: React.FC = () => {
     }
   }, [toast]);
 
-  const categories = ['ALL', 'Fungicide', 'Insecticide', 'Miticide', 'Fertilizer', 'Nutrient', 'Tools'];
+  const categories = [
+    'ALL',
+    'Fungicide',
+    'Insecticide',
+    'Seeds',
+    'Fertilizer',
+    'Packaging',
+    'Bio Stimulant',
+    'Tonic',
+    'PGR',
+    'Oils',
+    'Tools',
+  ];
 
   const handleProceedToPayment = () => {
     setIsCheckoutModalOpen(true);
@@ -230,8 +249,39 @@ export const PosPage: React.FC = () => {
           </div>
         )}
 
-        {/* Controls Bar */}
-        <div className="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        {/* Mobile Top Search Bar matching Screen 1 */}
+        <div className="md:hidden flex items-center gap-2">
+          <div
+            onClick={() => setIsSearchPaletteOpen(true)}
+            className="flex-1 bg-white border border-slate-200/90 rounded-full px-4 py-2.5 flex items-center justify-between shadow-xs cursor-pointer active:scale-98 transition-all"
+          >
+            <div className="flex items-center gap-2.5 text-slate-400">
+              <Search className="w-4 h-4 text-[#0e525b]" />
+              <span className="text-xs text-slate-500 font-medium truncate">Search products, chemical salts...</span>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsCameraModalOpen(true);
+              }}
+              className="p-1 rounded-full text-slate-500 hover:text-slate-800"
+            >
+              <Camera className="w-4 h-4 text-slate-600" />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsVoiceModalOpen(true)}
+            className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200/80 flex items-center justify-center text-rose-600 shrink-0 shadow-xs active:scale-95"
+            title="Voice billing"
+          >
+            <Mic className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Desktop Controls Bar */}
+        <div className="hidden md:flex bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-xs flex-wrap items-center justify-between gap-2.5">
           {/* Quick Search Palette Trigger */}
           <div
             onClick={() => setIsSearchPaletteOpen(true)}
@@ -305,20 +355,11 @@ export const PosPage: React.FC = () => {
               variant="primary"
               size="md"
               onClick={() => setIsCameraModalOpen(true)}
-              className="bg-emerald-600 hover:bg-emerald-500 text-xs font-bold gap-1.5 shadow-emerald-700/20"
+              className="bg-[#0e525b] hover:bg-[#093c43] text-xs font-bold gap-1.5 shadow-sm"
             >
               <Camera className="w-4 h-4" />
               <span className="hidden sm:inline">Scan</span>
             </Button>
-
-            {/* Hardware Scanner status pill */}
-            <div
-              title="Hardware USB / Bluetooth Barcode Scanners are continuously listening in the background"
-              className="hidden xl:flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold select-none"
-            >
-              <Keyboard className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-[11px]">Scanner Ready</span>
-            </div>
           </div>
         </div>
 
@@ -333,16 +374,16 @@ export const PosPage: React.FC = () => {
           }
         />
 
-        {/* Category Pills Filter */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs select-none">
+        {/* Category Pills Filter matching Screen 1 */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs select-none no-scrollbar">
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-xl font-bold transition-all whitespace-nowrap ${
+              className={`px-4 py-1.5 rounded-full font-bold transition-all whitespace-nowrap text-xs ${
                 selectedCategory.toUpperCase() === cat.toUpperCase()
-                  ? 'bg-emerald-700 text-white shadow-xs shadow-emerald-800/30'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#0e525b] text-white shadow-xs'
+                  : 'bg-white border border-slate-200/90 text-slate-600 hover:bg-slate-50'
               }`}
             >
               {cat}
@@ -350,15 +391,15 @@ export const PosPage: React.FC = () => {
           ))}
         </div>
 
-        {/* Product Cards Grid */}
-        <div className="flex-1 overflow-y-auto pr-1">
+        {/* Product Cards Grid: 2-column on mobile, 3-column on desktop */}
+        <div className="flex-1 overflow-y-auto pr-1 pb-28 md:pb-2">
           {loading ? (
             <div className="py-20 text-center space-y-2">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent mx-auto" />
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0e525b] border-t-transparent mx-auto" />
               <p className="text-xs text-slate-400">Loading catalog from local IndexedDB...</p>
             </div>
           ) : products.length === 0 ? (
-            <div className="py-20 text-center space-y-2 bg-white rounded-2xl border border-slate-200">
+            <div className="py-20 text-center space-y-2 bg-white rounded-3xl border border-slate-200">
               <Package className="w-12 h-12 text-slate-300 mx-auto" />
               <h3 className="text-sm font-bold text-slate-800">No products found</h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -366,7 +407,7 @@ export const PosPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3.5">
               {products.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
@@ -375,10 +416,50 @@ export const PosPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Right Column: Checkout Cart Panel */}
-      <div className="w-full lg:w-96 shrink-0 h-full">
+      {/* Right Column: Checkout Cart Panel (Desktop only) */}
+      <div className="hidden lg:block w-full lg:w-96 shrink-0 h-full">
         <CartPanel onCheckout={handleProceedToPayment} />
       </div>
+
+      {/* Mobile Floating Cart Pill Bar matching Screen 1 */}
+      {cartItemCount > 0 && (
+        <div className="lg:hidden fixed bottom-20 left-3 right-3 max-w-sm mx-auto bg-[#0e525b] text-white rounded-2xl shadow-xl px-4 py-3 flex items-center justify-between z-30 animate-in slide-in-from-bottom duration-200">
+          <button
+            type="button"
+            onClick={() => setIsMobileCartOpen(true)}
+            className="flex items-center gap-2 text-left"
+          >
+            <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
+              <ChevronUp className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <span className="font-extrabold text-xs">
+                {cartItemCount} {cartItemCount === 1 ? 'Item' : 'Items'}
+              </span>
+              <span className="mx-1.5 opacity-60">•</span>
+              <span className="font-mono font-black text-sm">
+                {formatINR(cartNetAmount)}
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleProceedToPayment}
+            className="bg-white text-[#0e525b] font-extrabold text-xs px-3.5 py-1.5 rounded-xl shadow-xs hover:bg-slate-50 active:scale-95 transition-all flex items-center gap-1"
+          >
+            <span>Next</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Mobile Expandable Cart Sheet matching Screen 2 */}
+      <MobileCartSheet
+        isOpen={isMobileCartOpen}
+        onClose={() => setIsMobileCartOpen(false)}
+        onProceedToCheckout={handleProceedToPayment}
+      />
 
       {/* Modals & Drawers */}
       <BarcodeScannerModal

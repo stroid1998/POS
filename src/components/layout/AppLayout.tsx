@@ -1,23 +1,27 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { MobileNav } from './MobileNav';
+import { NavDrawer } from './NavDrawer';
+import { TransactionHubModal } from '../pos/TransactionHubModal';
 import { useAuth } from '../../context/AuthContext';
 import { WifiOff, AlertTriangle } from 'lucide-react';
 
 export const AppLayout: React.FC = () => {
   const { isOnline, isDemoMode } = useAuth();
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isTransactionHubOpen, setIsTransactionHubOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#f0f5f7] flex flex-col md:flex-row font-sans">
       {/* Desktop Navigation Sidebar */}
       <Sidebar />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen pb-16 md:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen pb-20 md:pb-0">
         {/* Top Header */}
-        <Header />
+        <Header onOpenDrawer={() => setIsDrawerOpen(true)} />
 
         {/* Offline Warning Banner (Non-intrusive notification) */}
         {!isOnline && (
@@ -47,13 +51,22 @@ export const AppLayout: React.FC = () => {
         )}
 
         {/* Page Content */}
-        <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-4 md:p-6 max-w-7xl w-full mx-auto">
           <Outlet />
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <MobileNav />
+      {/* Mobile Floating Bottom Navigation Dock */}
+      <MobileNav onOpenTransactionHub={() => setIsTransactionHubOpen(true)} />
+
+      {/* Mobile Slide-Over Navigation Drawer */}
+      <NavDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+
+      {/* Mobile Transaction Quick Action Hub Modal */}
+      <TransactionHubModal
+        isOpen={isTransactionHubOpen}
+        onClose={() => setIsTransactionHubOpen(false)}
+      />
     </div>
   );
 };

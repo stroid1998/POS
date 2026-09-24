@@ -12,13 +12,15 @@ import {
   X,
   CheckCircle2,
   Building2,
+  Calendar,
+  Printer,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
 import { useSync } from '../hooks/useSync';
 import { searchLocalCustomers, db } from '../lib/db';
-import { Customer } from '../types/database';
+import { Customer, Order } from '../types/database';
 import { formatINR } from '../lib/utils';
 import { CustomerStatementModal } from '../components/ledger/CustomerStatementModal';
 import { SettlementModal } from '../components/ledger/SettlementModal';
@@ -48,6 +50,13 @@ export const LedgerPage: React.FC = () => {
   const [newArhtiyaName, setNewArhtiyaName] = useState('');
   const [isSubmittingCustomer, setIsSubmittingCustomer] = useState(false);
 
+  // Mobile Transactions & Order states
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [mobileTab, setMobileTab] = useState<'transactions' | 'khata'>('transactions');
+  const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY'>('ALL');
+  const [orderSearchQuery, setOrderSearchQuery] = useState('');
+  const [selectedOrderForView, setSelectedOrderForView] = useState<Order | null>(null);
+
   const loadCustomers = async () => {
     try {
       const results = await searchLocalCustomers(searchQuery);
@@ -59,8 +68,18 @@ export const LedgerPage: React.FC = () => {
     }
   };
 
+  const loadOrders = async () => {
+    try {
+      const allOrders = await db.orders.toArray();
+      setOrders(allOrders.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')));
+    } catch (err) {
+      console.warn('Error loading orders from Dexie:', err);
+    }
+  };
+
   useEffect(() => {
     loadCustomers();
+    loadOrders();
   }, [searchQuery, isSyncing]);
 
   const handleCreateCustomer = async (e: React.FormEvent) => {
@@ -112,48 +131,303 @@ export const LedgerPage: React.FC = () => {
   const totalOutstandingCredit = customers.reduce((sum, c) => sum + (c.current_balance || 0), 0);
   const totalCreditLimit = customers.reduce((sum, c) => sum + (c.credit_limit || 0), 0);
 
+  const filteredOrders = orders.filter((o) => {
+    const cust = o.customer_id ? customers.find((c) => c.id === o.customer_id) : null;
+    const custName = cust?.name || 'Walk-in Orchardist';
+    const matchesSearch =
+      !orderSearchQuery ||
+      custName.toLowerCase().includes(orderSearchQuery.toLowerCase()) ||
+      (o.invoice_no && String(o.invoice_no).toLowerCase().includes(orderSearchQuery.toLowerCase())) ||
+      (o.payment_mode && o.payment_mode.toLowerCase().includes(orderSearchQuery.toLowerCase()));
+
+    if (!matchesSearch) return false;
+
+    if (dateFilter === 'TODAY') {
+      const todayStr = new Date().toISOString().split('T')[0];
+      return o.created_at?.startsWith(todayStr);
+    }
+    return true;
+  });
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <BookOpen className="w-6 h-6 text-emerald-700" />
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Orchardist Khata Ledger
-            </h1>
-            <Badge variant="success" className="gap-1 font-mono text-[10px]">
-              <Database className="w-3 h-3" />
-              <span>Dexie Mirrored</span>
-            </Badge>
+      {/* ============================================================ */}
+      {/* MOBILE TRANSACTIONS VIEW (Screen 4 - md:hidden)               */}
+      {/* ============================================================ */}
+      <div className="md:hidden space-y-3.5 pb-28">
+        {/* Top Header & Tab Switcher */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">Transactions</h1>
+            <p className="text-xs text-slate-500">Sales ledger & orchardist records</p>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Seasonal spray credit, orchard limits & Arhtiya post-harvest settlement accounts.
-          </p>
+          <div className="flex bg-[#e2edf0] p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setMobileTab('transactions')}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                mobileTab === 'transactions'
+                  ? 'bg-white text-[#0e525b] shadow-xs'
+                  : 'text-slate-600'
+              }`}
+            >
+              Orders
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab('khata')}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                mobileTab === 'khata'
+                  ? 'bg-white text-[#0e525b] shadow-xs'
+                  : 'text-slate-600'
+              }`}
+            >
+              Khata
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsMandiReportOpen(true)}
-            className="gap-2 border-slate-300 hover:bg-slate-100 text-slate-800"
-          >
-            <Building2 className="w-4 h-4 text-amber-600" />
-            <span>Mandi Arhtiya Report</span>
-          </Button>
+        {/* 1. ORDERS / TRANSACTIONS TAB */}
+        {mobileTab === 'transactions' && (
+          <div className="space-y-3">
+            {/* Pill Search Bar */}
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search transaction..."
+                value={orderSearchQuery}
+                onChange={(e) => setOrderSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#e2edf0] rounded-2xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0e525b] shadow-xs"
+              />
+            </div>
 
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setIsNewCustomerModalOpen(true)}
-            className="gap-2 shadow-emerald-700/20"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>New Orchardist Account</span>
-          </Button>
-        </div>
+            {/* Filter Pill Row (Screen 4: "All Time" with "Change" button) */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-slate-500">Filter:</span>
+                <button
+                  type="button"
+                  onClick={() => setDateFilter(dateFilter === 'ALL' ? 'TODAY' : 'ALL')}
+                  className="px-3 py-1 bg-white border border-[#e2edf0] rounded-full text-xs font-bold text-slate-700 flex items-center gap-1.5 shadow-xs"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-[#0e525b]" />
+                  <span>{dateFilter === 'ALL' ? 'All Time' : 'Today Only'}</span>
+                  <span className="text-[10px] text-[#0e525b] font-extrabold underline ml-1">Change</span>
+                </button>
+              </div>
+              <span className="text-xs font-semibold text-slate-400">{filteredOrders.length} entries</span>
+            </div>
+
+            {/* List of Transaction Cards (Screen 4) */}
+            <div className="space-y-2.5">
+              {filteredOrders.length === 0 ? (
+                <div className="p-8 text-center bg-white rounded-2xl border border-[#e2edf0] space-y-2">
+                  <Receipt className="w-10 h-10 text-slate-300 mx-auto" />
+                  <p className="text-sm font-bold text-slate-700">No transactions found</p>
+                  <p className="text-xs text-slate-400">Complete sales in POS to record transaction entries</p>
+                </div>
+              ) : (
+                filteredOrders.map((order) => {
+                  const cust = order.customer_id ? customers.find((c) => c.id === order.customer_id) : null;
+                  const custName = cust?.name || 'Walk-in Orchardist';
+                  const formattedDate = order.created_at
+                    ? new Date(order.created_at).toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true,
+                      })
+                    : 'Today';
+
+                  const isKhata = order.payment_mode === 'KHATA';
+                  const isPaid = order.payment_mode === 'CASH' || order.payment_mode === 'UPI';
+
+                  return (
+                    <div
+                      key={order.id}
+                      onClick={() => setSelectedOrderForView(order)}
+                      className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs active:scale-[0.99] transition-transform cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 truncate">{custName}</p>
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                            <span className="font-mono text-slate-400">{order.invoice_no || '#INV'}</span>
+                            <span>•</span>
+                            <span>{formattedDate}</span>
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <p className="text-sm font-extrabold text-slate-900 font-mono">
+                            {formatINR(order.net_amount)}
+                          </p>
+                          <span
+                            className={`inline-block px-2 py-0.5 text-[10px] font-bold rounded-full mt-1 ${
+                              isPaid
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : isKhata
+                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                : 'bg-teal-50 text-teal-800 border border-teal-200'
+                            }`}
+                          >
+                            {isPaid ? 'Paid' : isKhata ? 'Khata' : order.payment_mode}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 2. ORCHARDISTS / KHATA TAB */}
+        {mobileTab === 'khata' && (
+          <div className="space-y-3">
+            {/* Search and Add button */}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search orchardist..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#e2edf0] rounded-2xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0e525b] shadow-xs"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsNewCustomerModalOpen(true)}
+                className="p-2.5 bg-[#0e525b] text-white rounded-2xl shadow-xs shrink-0"
+              >
+                <UserPlus className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Exposure KPI Banner */}
+            <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs flex items-center justify-between">
+              <div>
+                <p className="text-[10px] uppercase font-bold text-slate-400">Total Udhar Exposure</p>
+                <p className="text-base font-black text-amber-700 font-mono">{formatINR(totalOutstandingCredit)}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] uppercase font-bold text-slate-400">Registered</p>
+                <p className="text-base font-black text-slate-800 font-mono">{customers.length} Accounts</p>
+              </div>
+            </div>
+
+            {/* Orchardist Cards List */}
+            <div className="space-y-2.5">
+              {customers.length === 0 ? (
+                <div className="p-8 text-center bg-white rounded-2xl border border-[#e2edf0] space-y-2">
+                  <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
+                  <p className="text-sm font-bold text-slate-700">No orchardists found</p>
+                </div>
+              ) : (
+                customers.map((c) => {
+                  return (
+                    <div
+                      key={c.id}
+                      className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-sm text-slate-900">{c.name}</span>
+                            {c.village && (
+                              <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">
+                                {c.village}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                            <Phone className="w-3 h-3 text-slate-400" />
+                            <span>{c.phone}</span>
+                            {c.orchard_name && <span>• {c.orchard_name}</span>}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-sm font-black text-amber-700 font-mono">
+                            {formatINR(c.current_balance)}
+                          </p>
+                          <p className="text-[10px] text-slate-400">Limit: {formatINR(c.credit_limit)}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCustomerForStatement(c)}
+                          className="flex-1 py-1.5 text-xs font-bold border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-700 transition-colors"
+                        >
+                          Statement
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCustomerForSettlement(c)}
+                          className="flex-1 py-1.5 text-xs font-bold bg-teal-50 border border-teal-200 text-[#0e525b] hover:bg-teal-100 rounded-xl transition-colors"
+                        >
+                          Settle Udhar
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* ============================================================ */}
+      {/* DESKTOP VIEW (hidden md:block - Preserved 100%)               */}
+      {/* ============================================================ */}
+      <div className="hidden md:block space-y-6">
+        {/* Header */}
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <BookOpen className="w-6 h-6 text-emerald-700" />
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                Orchardist Khata Ledger
+              </h1>
+              <Badge variant="success" className="gap-1 font-mono text-[10px]">
+                <Database className="w-3 h-3" />
+                <span>Dexie Mirrored</span>
+              </Badge>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Seasonal spray credit, orchard limits & Arhtiya post-harvest settlement accounts.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsMandiReportOpen(true)}
+              className="gap-2 border-slate-300 hover:bg-slate-100 text-slate-800"
+            >
+              <Building2 className="w-4 h-4 text-amber-600" />
+              <span>Mandi Arhtiya Report</span>
+            </Button>
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setIsNewCustomerModalOpen(true)}
+              className="gap-2 shadow-emerald-700/20"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>New Orchardist Account</span>
+            </Button>
+          </div>
+        </div>
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -304,6 +578,98 @@ export const LedgerPage: React.FC = () => {
           <span className="font-mono text-emerald-700 font-semibold">Zero Latency Khata Search</span>
         </div>
       </div>
+      </div>
+
+      {/* Mobile Transaction Detail Modal */}
+      {selectedOrderForView && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+          <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+            <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 className="font-extrabold text-sm text-slate-900">
+                  {selectedOrderForView.invoice_no || 'Receipt'}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {selectedOrderForView.created_at
+                    ? new Date(selectedOrderForView.created_at).toLocaleString('en-IN')
+                    : 'Recent Sale'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOrderForView(null)}
+                className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 flex-1 overflow-y-auto space-y-3 text-xs">
+              <div className="flex justify-between items-center p-2.5 bg-slate-50 rounded-xl">
+                <span className="text-slate-500 font-medium">Payment Mode</span>
+                <span className="font-bold text-slate-800">{selectedOrderForView.payment_mode}</span>
+              </div>
+
+              {selectedOrderForView.items && selectedOrderForView.items.length > 0 && (
+                <div>
+                  <p className="font-bold text-slate-700 uppercase text-[10px] tracking-wider mb-1.5">
+                    Items Billed ({selectedOrderForView.items.length})
+                  </p>
+                  <div className="space-y-1.5 divide-y divide-slate-100">
+                    {selectedOrderForView.items.map((it, idx) => (
+                      <div key={idx} className="pt-1.5 flex justify-between">
+                        <div>
+                          <p className="font-bold text-slate-800">{it.product_name}</p>
+                          <p className="text-[10px] text-slate-400">
+                            {it.quantity} x {formatINR(it.unit_price)}
+                          </p>
+                        </div>
+                        <span className="font-bold text-slate-900 font-mono">
+                          {formatINR(it.total_amount)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-slate-200 space-y-1 text-slate-600">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span>{formatINR(selectedOrderForView.subtotal)}</span>
+                </div>
+                {selectedOrderForView.discount_amount > 0 && (
+                  <div className="flex justify-between text-emerald-600 font-semibold">
+                    <span>Discount</span>
+                    <span>-{formatINR(selectedOrderForView.discount_amount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span>Tax (GST)</span>
+                  <span>{formatINR(selectedOrderForView.tax_amount)}</span>
+                </div>
+                <div className="flex justify-between text-sm font-black text-[#0e525b] pt-1 border-t border-slate-100">
+                  <span>Total Net Paid</span>
+                  <span>{formatINR(selectedOrderForView.net_amount)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-50 border-t border-slate-200 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  window.print();
+                }}
+                className="flex-1 py-2.5 bg-[#0e525b] text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Receipt</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Statement Modal */}
       <CustomerStatementModal

@@ -131,8 +131,66 @@ export const ProductsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Products Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {/* Mobile Inventory Cards View (md:hidden) */}
+      <div className="md:hidden space-y-2.5 pb-28">
+        {loading ? (
+          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-[#e2edf0]">
+            Loading local product inventory...
+          </div>
+        ) : products.length === 0 ? (
+          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-[#e2edf0]">
+            No matching products found.
+          </div>
+        ) : (
+          products.map((p) => {
+            const expiring = isExpiringSoon(p.expiry_date);
+            return (
+              <div
+                key={p.id}
+                className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm text-slate-900 truncate">{p.name}</p>
+                    <p className="text-[11px] text-teal-800 font-medium truncate">
+                      {p.technical_name || p.brand}
+                    </p>
+                  </div>
+                  <span className="text-sm font-extrabold text-[#0e525b] font-mono shrink-0">
+                    {formatINR(p.retail_price)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-100">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                      {p.category}
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-400">{p.batch_no}</span>
+                    {expiring && (
+                      <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-bold border border-amber-200">
+                        Expiring
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="text-right">
+                    <span className="font-bold text-slate-800 font-mono">
+                      {formatQuantityWithUnit(p.current_stock, p.unit_measure)}
+                    </span>
+                    {p.current_stock < 30 && (
+                      <span className="text-[10px] text-amber-600 font-bold ml-1.5">Low Stock</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Products Table (hidden md:block) */}
+      <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
