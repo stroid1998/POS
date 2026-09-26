@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import {
   X,
   Tag,
@@ -30,6 +31,7 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
   onOpenSaleReturn,
 }) => {
   const navigate = useNavigate();
+  const { role } = useAuth();
 
   if (!isOpen) return null;
 
@@ -98,46 +100,49 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
           </div>
         </div>
 
-        {/* Section 2: Purchase Transactions */}
-        <div className="space-y-2">
-          <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-            Purchase Transactions
-          </h4>
-          <div className="grid grid-cols-3 gap-2.5">
-            <button
-              type="button"
-              onClick={() => handleAction('/purchases')}
-              className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
-            >
-              <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-blue-700">
-                <ShoppingBag className="w-4 h-4" />
-              </div>
-              <span className="text-[11px] font-bold text-slate-800">Purchase</span>
-            </button>
+        {/* Section 2: Purchase Transactions (Manager & Owner only) */}
+        {role !== 'staff' && (
+          <div className="space-y-2">
+            <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              Purchase Transactions
+            </h4>
+            <div className="grid grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleAction('/purchases')}
+                className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
+              >
+                <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-blue-700">
+                  <ShoppingBag className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] font-bold text-slate-800">Purchase</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handleAction('/suppliers')}
-              className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
-            >
-              <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-rose-700">
-                <ArrowUpRight className="w-4 h-4" />
-              </div>
-              <span className="text-[11px] font-bold text-slate-800">Payment-Out</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleAction('/suppliers')}
+                className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
+              >
+                <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-rose-700">
+                  <ArrowUpRight className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] font-bold text-slate-800">Payment-Out</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => handleAction('/purchases')}
-              className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
-            >
-              <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-purple-700">
-                <FileMinus className="w-4 h-4" />
-              </div>
-              <span className="text-[11px] font-bold text-slate-800">Dr. Note</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleAction('/purchases')}
+                className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
+              >
+                <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-purple-700">
+                  <FileMinus className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] font-bold text-slate-800">Dr. Note</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
+
 
         {/* Section 3: Other Transactions */}
         <div className="space-y-2">

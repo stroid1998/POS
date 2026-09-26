@@ -54,6 +54,12 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
   const [pinError, setPinError] = useState(false);
   const [isVoiding, setIsVoiding] = useState(false);
 
+  // 24-Hour Edit Authorization modal state
+  const [selectedOrderForEdit, setSelectedOrderForEdit] = useState<Order | null>(null);
+  const [editOwnerPin, setEditOwnerPin] = useState('');
+  const [editPinError, setEditPinError] = useState(false);
+
+
   const loadData = async () => {
     setLoading(true);
     try {
@@ -151,6 +157,36 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
   };
 
   const handleEditOrder = async (order: Order) => {
+    // Check 24-hour limit for cashier/staff
+    const orderTime = new Date(order.created_at || Date.now()).getTime();
+    const diffHours = (Date.now() - orderTime) / (1000 * 60 * 60);
+
+    if (role === 'staff' && diffHours > 24) {
+      // Bill is older than 24 hours -> Cashier requires Manager or Owner PIN
+      setSelectedOrderForEdit(order);
+      setEditOwnerPin('');
+      setEditPinError(false);
+      return;
+    }
+
+    await executeEditOrder(order);
+  };
+
+  const handleAuthorizeEditWithPin = async () => {
+    if (editOwnerPin !== '1968') {
+      setEditPinError(true);
+      return;
+    }
+    if (selectedOrderForEdit) {
+      const order = selectedOrderForEdit;
+      setSelectedOrderForEdit(null);
+      setEditOwnerPin('');
+      setEditPinError(false);
+      await executeEditOrder(order);
+    }
+  };
+
+  const executeEditOrder = async (order: Order) => {
     const isConfirmed = window.confirm(
       `Load Invoice #${order.invoice_no} into POS Cart for editing?\n\nThis will load all products and details into your active cart so you can add, remove, or modify items.\n\nNote: The existing invoice will be marked void/corrected to prevent double-billing.`
     );
@@ -210,6 +246,7 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
       alert('Error loading bill into cart. Please try again.');
     }
   };
+
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
@@ -545,6 +582,88 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
           </div>
         </div>
       )}
+
+      {/* 24-Hour Bill Edit Authorization Modal for Cashiers */}
+      {selectedOrderForEdit && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs animate-in fade-in">
+          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4 animate-in zoom-in-95 border border-slate-100">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                  <ShieldAlert className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-sm text-slate-900">Manager Authorization</h4>
+                  <p className="text-[10px] text-slate-500">Invoice older than 24 hours</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOrderForEdit(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <p className="text-slate-600 leading-relaxed">
+                Invoice <strong>#{selectedOrderForEdit.invoice_no}</strong> was created over 24 hours ago. Cashiers cannot edit aged invoices without Manager or Owner authorization.
+              </p>
+              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 space-y-1">
+                <div className="flex justify-between font-bold">
+                  <span>Bill Amount:</span>
+                  <span className="font-mono">{formatINR(selectedOrderForEdit.net_amount)}</span>
+                </div>
+                <div className="flex justify-between text-[11px] text-amber-800">
+                  <span>Date:</span>
+                  <span>{formatISTDate(selectedOrderForEdit.created_at || new Date().toISOString())}</span>
+                </div>
+              </div>
+
+              <div className="space-y-1 pt-1">
+                <label className="font-bold text-slate-700 uppercase flex items-center justify-between text-[10px]">
+                  <span>Enter Manager / Owner PIN (Default: 1968)</span>
+                  {editPinError && <span className="text-rose-600 font-bold">Incorrect PIN</span>}
+                </label>
+                <input
+                  type="password"
+                  maxLength={6}
+                  placeholder="PIN..."
+                  value={editOwnerPin}
+                  onChange={(e) => {
+                    setEditOwnerPin(e.target.value);
+                    setEditPinError(false);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleAuthorizeEditWithPin();
+                  }}
+                  autoFocus
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-center text-lg font-mono font-black tracking-widest focus:outline-none focus:border-amber-600 focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setSelectedOrderForEdit(null)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleAuthorizeEditWithPin}
+                className="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-md shadow-amber-600/20 active:scale-95 transition-all"
+              >
+                Authorize & Edit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+

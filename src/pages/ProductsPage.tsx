@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Package, Plus, Calendar, ShieldCheck, Search, AlertCircle, Database } from 'lucide-react';
+import { Package, Plus, Search, AlertCircle, Database, Eye } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
@@ -8,14 +8,17 @@ import { useSync } from '../hooks/useSync';
 import { searchLocalProducts } from '../lib/db';
 import { Product } from '../types/database';
 import { formatINR, formatQuantityWithUnit } from '../lib/utils';
+import { ProductDetailModal } from '../components/pos/ProductDetailModal';
 
 export const ProductsPage: React.FC = () => {
   const { role } = useAuth();
   const { isSyncing } = useSync();
   const [products, setProducts] = useState<Product[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [loading, setLoading] = useState(true);
+
 
   // Load products from local Dexie database
   const loadProducts = async () => {
@@ -76,29 +79,6 @@ export const ProductsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Regulatory & FEFO notices */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3.5 flex items-start gap-3">
-          <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-          <div className="space-y-0.5 text-xs">
-            <p className="font-bold text-emerald-950">Insecticides Act (1968) Compliance</p>
-            <p className="text-emerald-800">
-              Batch numbers, manufacturing units & expiry dates are recorded for each stock movement.
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex items-start gap-3">
-          <Calendar className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div className="space-y-0.5 text-xs">
-            <p className="font-bold text-amber-950">First-Expired, First-Out (FEFO) Protocol</p>
-            <p className="text-amber-800">
-              Batches nearing expiry are highlighted so older stock is rotated first during billing.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Search & Category Filter Controls */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -147,26 +127,42 @@ export const ProductsPage: React.FC = () => {
             return (
               <div
                 key={p.id}
-                className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-2"
+                onClick={() => setSelectedProduct(p)}
+                className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-2 cursor-pointer hover:border-teal-400 active:scale-98 transition-all"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm text-slate-900 truncate">{p.name}</p>
-                    <p className="text-[11px] text-teal-800 font-medium truncate">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-extrabold text-sm text-slate-900 truncate">{p.name}</p>
+                    <p className="text-xs text-teal-800 font-bold truncate mt-0.5">
                       {p.technical_name || p.brand}
                     </p>
                   </div>
-                  <span className="text-sm font-extrabold text-[#0e525b] font-mono shrink-0">
+                  <span className="text-sm font-black text-[#0e525b] font-mono shrink-0">
                     {formatINR(p.retail_price)}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-100">
+                {/* Dosage & Pack Size Ribbon */}
+                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                  <span className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
+                    Pack: {p.pack_size} {p.unit_measure}
+                  </span>
+                  {p.dose && (
+                    <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md font-mono">
+                      Dose: {p.dose}
+                    </span>
+                  )}
+                  <span className="text-[10px] font-semibold text-slate-500 font-mono">
+                    Brand: {p.brand}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                       {p.category}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400">{p.batch_no}</span>
+                    <span className="text-[11px] font-mono text-slate-400">Batch: {p.batch_no}</span>
                     {expiring && (
                       <span className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-bold border border-amber-200">
                         Expiring
@@ -174,13 +170,13 @@ export const ProductsPage: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="text-right">
+                  <div className="text-right flex items-center gap-2">
                     <span className="font-bold text-slate-800 font-mono">
                       {formatQuantityWithUnit(p.current_stock, p.unit_measure)}
                     </span>
-                    {p.current_stock < 30 && (
-                      <span className="text-[10px] text-amber-600 font-bold ml-1.5">Low Stock</span>
-                    )}
+                    <span className="text-[10px] font-bold text-[#0e525b] bg-[#e8f3f4] px-1.5 py-0.5 rounded">
+                      Details →
+                    </span>
                   </div>
                 </div>
               </div>
@@ -195,12 +191,12 @@ export const ProductsPage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
               <tr>
-                <th className="py-3 px-4">Product Details</th>
+                <th className="py-3 px-4">Product & Chemical Formulation</th>
                 <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4">Batch No</th>
-                <th className="py-3 px-4">Expiry Date</th>
+                <th className="py-3 px-4">Batch & Expiry</th>
                 <th className="py-3 px-4 text-right">Available Stock</th>
                 <th className="py-3 px-4 text-right">Retail Price</th>
+                <th className="py-3 px-4 text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -220,44 +216,67 @@ export const ProductsPage: React.FC = () => {
                 products.map((p) => {
                   const expiring = isExpiringSoon(p.expiry_date);
                   return (
-                    <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
+                    <tr
+                      key={p.id}
+                      onClick={() => setSelectedProduct(p)}
+                      className="hover:bg-teal-50/30 cursor-pointer transition-colors"
+                    >
                       <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900 text-sm">{p.name}</div>
-                        <div className="text-emerald-700 font-medium text-[11px]">
+                        <div className="font-extrabold text-slate-900 text-sm">{p.name}</div>
+                        <div className="text-teal-800 font-bold text-xs mt-0.5">
                           {p.technical_name || p.brand}
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          SKU: {p.sku} • Barcode: {p.barcode || 'N/A'}
+                        <div className="flex items-center gap-2 mt-1">
+                          {p.dose && (
+                            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded font-mono">
+                              Dose: {p.dose}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-slate-500 font-mono">
+                            Pack: {p.pack_size} {p.unit_measure} • SKU: {p.sku}
+                          </span>
                         </div>
                       </td>
                       <td className="py-3 px-4">
                         <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">
                           {p.category}
                         </span>
+                        <div className="text-[10px] text-slate-400 mt-1">Brand: {p.brand}</div>
                       </td>
                       <td className="py-3 px-4 font-mono font-medium text-slate-700">
-                        {p.batch_no}
-                      </td>
-                      <td className="py-3 px-4 font-mono">
+                        <div>Batch: {p.batch_no}</div>
                         {expiring ? (
-                          <span className="text-amber-600 font-bold flex items-center gap-1">
+                          <span className="text-amber-600 font-bold flex items-center gap-1 text-[11px] mt-0.5">
                             <AlertCircle className="w-3.5 h-3.5" />
-                            {p.expiry_date}
+                            Exp: {p.expiry_date}
                           </span>
                         ) : (
-                          <span className="text-slate-600">{p.expiry_date}</span>
+                          <div className="text-slate-500 text-[11px] mt-0.5">Exp: {p.expiry_date}</div>
                         )}
                       </td>
                       <td className="py-3 px-4 text-right">
-                        <div className="font-bold text-slate-900">
+                        <div className="font-bold text-slate-900 text-sm">
                           {formatQuantityWithUnit(p.current_stock, p.unit_measure)}
                         </div>
                         {p.current_stock < 30 && (
                           <span className="text-[10px] text-amber-600 font-semibold">Low Stock</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 text-sm">
+                      <td className="py-3 px-4 text-right font-mono font-black text-slate-900 text-sm">
                         {formatINR(p.retail_price)}
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedProduct(p);
+                          }}
+                          className="px-2.5 py-1 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#0e525b] border border-teal-200/80 font-bold text-xs inline-flex items-center gap-1 transition-colors"
+                        >
+                          <Eye className="w-3 h-3" />
+                          <span>Details</span>
+                        </button>
                       </td>
                     </tr>
                   );
@@ -273,6 +292,14 @@ export const ProductsPage: React.FC = () => {
           <span className="font-mono text-emerald-700 font-semibold">Offline Accessible</span>
         </div>
       </div>
+
+      {/* Product Detail Specifications Modal */}
+      <ProductDetailModal
+        product={selectedProduct}
+        isOpen={!!selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+      />
     </div>
   );
 };
+

@@ -33,6 +33,7 @@ export interface Product {
   gst_rate: number;
   hsn_code?: string | null;
   dose?: string | null;
+  description?: string | null;
   current_stock: number;
   min_stock_level?: number;
   batch_no: string;

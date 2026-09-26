@@ -10,12 +10,13 @@ import {
   UserPlus,
   Truck,
 } from 'lucide-react';
-import { useCartStore } from '../../store/useCartStore';
+import { useCartStore, CartItem } from '../../store/useCartStore';
 import { formatINR } from '../../lib/utils';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 import { CustomerSelectModal } from './CustomerSelectModal';
 import { QuickCustomerModal } from './QuickCustomerModal';
-
+import { PriceNegotiatorPill } from './PriceNegotiatorPill';
+import { OwnerPinModal } from '../checkout/OwnerPinModal';
 
 interface MobileCartSheetProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
   const items = useCartStore((state) => state.items);
   const selectedCustomer = useCartStore((state) => state.selectedCustomer);
   const setSelectedCustomer = useCartStore((state) => state.setSelectedCustomer);
+  const setItemCustomPrice = useCartStore((state) => state.setItemCustomPrice);
   const discountType = useCartStore((state) => state.discountType);
   const discountValue = useCartStore((state) => state.discountValue);
   const setDiscount = useCartStore((state) => state.setDiscount);
@@ -52,6 +54,32 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
   // Modals state
   const [showCustomerPicker, setShowCustomerPicker] = useState(false);
   const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState(false);
+
+  // Owner PIN Override state for Floor Price (MSP)
+  const [pinModalState, setPinModalState] = useState<{
+    isOpen: boolean;
+    item: CartItem | null;
+    intendedPrice: number;
+  }>({
+    isOpen: false,
+    item: null,
+    intendedPrice: 0,
+  });
+
+  const handleRequestOwnerPin = (item: CartItem, intendedPrice: number) => {
+    setPinModalState({
+      isOpen: true,
+      item,
+      intendedPrice,
+    });
+  };
+
+  const handleAuthorizePriceOverride = () => {
+    if (pinModalState.item && pinModalState.intendedPrice > 0) {
+      setItemCustomPrice(pinModalState.item.product.id, pinModalState.intendedPrice);
+      setPinModalState({ isOpen: false, item: null, intendedPrice: 0 });
+    }
+  };
 
   // Accordion for discount & extra charges
   const [showExtras, setShowExtras] = useState(false);
@@ -170,26 +198,43 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
               return (
                 <div
                   key={product.id}
-                  className="py-2.5 flex items-center justify-between gap-2.5"
+                  className="py-2.5 px-3 mb-2 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-2"
                 >
-                  {/* Left: Thumbnail & Name */}
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="w-9 h-9 rounded-xl bg-[#f0f5f7] border border-slate-200/80 flex items-center justify-center font-bold text-xs text-[#0e525b] shrink-0">
-                      {product.category.slice(0, 2).toUpperCase()}
+                  {/* Top row: Thumbnail, Name, Pack info & Delete */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center font-bold text-xs text-[#0e525b] shrink-0">
+                        {product.category.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="font-extrabold text-xs text-slate-900 truncate">
+                          {product.name}
+                        </h4>
+                        <p className="text-[10px] text-slate-500 font-mono">
+                          {product.pack_size} {product.unit_measure} • Batch: {product.batch_no || 'N/A'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <h4 className="font-extrabold text-xs text-slate-900 truncate">
-                        {product.name}
-                      </h4>
-                      <p className="text-[10px] text-slate-500 font-mono">
-                        {product.pack_size} {product.unit_measure} × {formatINR(unit_price)}
-                      </p>
-                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => removeItem(product.id)}
+                      className="text-slate-400 hover:text-rose-600 p-1 rounded-md"
+                      title="Remove item"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
 
-                  {/* Right: Quantity Stepper & Line Total */}
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <div className="flex items-center bg-[#f0f5f7] rounded-xl border border-slate-200 px-1 py-0.5">
+                  {/* Middle row: Interactive Rate Editor (PriceNegotiatorPill) */}
+                  <div className="flex items-center justify-between py-1 px-2 rounded-xl bg-white border border-slate-200/60 text-xs">
+                    <span className="text-[11px] font-bold text-slate-500">Rate:</span>
+                    <PriceNegotiatorPill item={cartItem} onRequestOwnerPin={handleRequestOwnerPin} />
+                  </div>
+
+                  {/* Bottom row: Quantity Stepper & Line Total */}
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-200/40">
+                    <div className="flex items-center bg-white rounded-xl border border-slate-200 px-1 py-0.5 shadow-2xs">
                       <button
                         type="button"
                         onClick={() => {
@@ -200,7 +245,7 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
                             removeItem(product.id);
                           }
                         }}
-                        className="w-6 h-6 rounded-lg bg-white shadow-xs flex items-center justify-center text-slate-700 active:scale-90"
+                        className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 active:scale-90"
                       >
                         <Minus className="w-3 h-3" />
                       </button>
@@ -218,7 +263,7 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
                             updateQuantity(product.id, val);
                           }
                         }}
-                        className="w-9 text-center font-black font-mono text-xs text-slate-900 bg-transparent focus:outline-none focus:bg-white rounded px-0.5"
+                        className="w-10 text-center font-black font-mono text-xs text-slate-900 bg-transparent focus:outline-none rounded px-0.5"
                       />
 
                       <button
@@ -230,29 +275,26 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
                           }
                         }}
                         disabled={quantity >= product.current_stock}
-                        className="w-6 h-6 rounded-lg bg-white shadow-xs flex items-center justify-center text-slate-700 disabled:opacity-40 active:scale-90"
+                        className="w-6 h-6 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 disabled:opacity-40 active:scale-90"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
 
-                    <div className="w-14 text-right font-black font-mono text-xs text-slate-900">
-                      {formatINR(lineTotal)}
+                    <div className="text-right">
+                      <span className="font-black font-mono text-xs text-slate-900">
+                        {formatINR(lineTotal)}
+                      </span>
+                      <span className="text-[9px] text-slate-400 block font-mono">
+                        {product.gst_rate}% GST incl.
+                      </span>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => removeItem(product.id)}
-                      className="text-slate-400 hover:text-rose-600 p-1"
-                      title="Remove item"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 </div>
               );
             })
           )}
+
         </div>
 
         {/* Bill Adjustments: Discount, Charges, Round Off */}
@@ -400,7 +442,21 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
           setIsQuickCustomerOpen(false);
         }}
       />
+
+      {/* Owner PIN Modal for Floor Price (MSP) Override */}
+      {pinModalState.item && (
+        <OwnerPinModal
+          isOpen={pinModalState.isOpen}
+          onClose={() => setPinModalState({ isOpen: false, item: null, intendedPrice: 0 })}
+          onAuthorized={handleAuthorizePriceOverride}
+          title="Floor Price (MSP) Override"
+          productName={pinModalState.item.product.name}
+          minPrice={pinModalState.item.product.min_selling_price || pinModalState.item.product.retail_price * 0.9}
+          intendedPrice={pinModalState.intendedPrice}
+        />
+      )}
     </div>
   );
 };
+
 
