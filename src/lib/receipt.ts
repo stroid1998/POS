@@ -1,5 +1,5 @@
 import { Customer, Order, OrderItem, Product } from '../types/database';
-import { formatINR, formatISTDate } from './utils';
+import { formatINR } from './utils';
 
 export interface CompletedSale {
   order: Order;
@@ -34,60 +34,91 @@ export function generateInvoiceNumber(): number {
   return parseInt(`${yearSuffix}${dayOfYear.toString().padStart(3, '0')}${randomSuffix}`, 10);
 }
 
+import { getStoreSettings, formatInvoiceNumber } from './settings';
+import { amountToIndianWords } from './numberToWords';
+
 /**
- * Generate WhatsApp Click-to-Chat deep link with formatted invoice summary
+ * Generate WhatsApp Click-to-Chat deep link with formatted Bill of Supply summary
  */
 export function generateWhatsAppReceiptUrl(sale: CompletedSale): string {
+  const settings = getStoreSettings();
   const { order, items, customer, khataBalanceAfter } = sale;
   const targetPhone = customer?.phone ? customer.phone.replace(/\D/g, '') : '';
-
   const cleanPhone = targetPhone.length === 10 ? `91${targetPhone}` : targetPhone;
 
-  let text = `*KANWAR ENTERPRISES*\n`;
-  text += `_Shali Bazar, Theog, Shimla (H.P.) • Pin: 171201_\n`;
-  text += `_Contact: +91 98160 00000 • Pesticides & Orchard Supplies_\n`;
-  text += `-------------------------------------------\n`;
-  text += `*INVOICE #${order.invoice_no || order.client_order_id.slice(0, 8)}*\n`;
-  text += `Date: ${formatISTDate(order.created_at || new Date())}\n`;
+  // DD/MM/YYYY date formatting matching the Bill of Supply
+  const d = order.created_at ? new Date(order.created_at) : new Date();
+  const invoiceDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  const invoiceNoFormatted = formatInvoiceNumber(
+    order.invoice_no || order.client_order_id.slice(0, 8),
+    settings.invoice_prefix
+  );
 
-  if (customer) {
-    text += `Customer: *${customer.name}* (${customer.village})\n`;
+  const totalQuantity = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
+  const isKhata = order.payment_mode === 'KHATA';
+  const receivedAmount = isKhata ? 0 : order.net_amount;
+
+  let text = `🧾 *BILL OF SUPPLY*\n`;
+  text += `*[ ORIGINAL FOR RECIPIENT ]*\n\n`;
+  text += `*${(settings.store_name || 'KANWAR ENTERPRISES').toUpperCase()}*\n`;
+  text += `📍 ${settings.address || 'Shali Bazar , Theog , THEOG, Himachal Pradesh, 171212'}\n`;
+  text += `GSTIN: *${settings.gstin || '02AYPPS3238K1Z2'}* | Mob: *${settings.phone || '8219740484'}*\n`;
+  text += `───────────────────────────\n`;
+  text += `*Invoice No:* \`${invoiceNoFormatted}\`\n`;
+  text += `*Date:* ${invoiceDate} | *Due Date:* ${invoiceDate}\n`;
+  text += `*Bill To:* *${customer?.name || 'Walk-in Cash Customer'}*\n`;
+  if (customer?.phone) {
+    text += `*Mobile:* ${customer.phone}\n`;
   }
-  text += `Payment Mode: *${order.payment_mode}*\n`;
-  text += `-------------------------------------------\n`;
-  text += `*ITEMS PURCHASED:*\n`;
+  text += `*Place of Supply:* ${customer?.village ? `${customer.village}, Himachal Pradesh` : settings.state || 'Himachal Pradesh'}\n`;
+  text += `───────────────────────────\n`;
+  text += `*ITEMS:*\n`;
 
   items.forEach((item, index) => {
     const p = item.product;
-    text += `${index + 1}. *${p.name}*\n`;
-    text += `   Qty: ${item.quantity} ${p.unit_measure} @ ${formatINR(item.unit_price)}\n`;
-    text += `   Batch: \`${item.batch_no}\` | Exp: \`${p.expiry_date}\`\n`;
-    text += `   Amount: ${formatINR(item.total_amount)}\n`;
+    const defaultHsn =
+      p?.category === 'Pesticides' || p?.category === 'Insecticides'
+        ? '3808'
+        : p?.category === 'Fertilizers'
+        ? '3105'
+        : '3402';
+
+    text += `${index + 1}. *${p?.name || item.product_name}*\n`;
+    text += `   HSN: ${defaultHsn} | ${item.quantity} ${p?.unit_measure || 'UNIT'} @ ${formatINR(item.unit_price)}\n`;
+    if (item.batch_no) {
+      text += `   Batch: \`${item.batch_no}\`${p?.expiry_date ? ` | Exp: \`${p.expiry_date}\`` : ''}\n`;
+    }
+    text += `   Amount: *${formatINR(item.total_amount)}*\n`;
   });
 
-  text += `-------------------------------------------\n`;
-  text += `Subtotal: ${formatINR(order.subtotal)}\n`;
+  text += `───────────────────────────\n`;
+  text += `*SUBTOTAL:* Qty: *${totalQuantity}* | Amount: *${formatINR(order.subtotal)}*\n`;
   if (order.discount_amount > 0) {
     text += `Discount: -${formatINR(order.discount_amount)}\n`;
   }
   if (order.additional_charges && order.additional_charges > 0) {
     text += `${order.additional_charges_label || 'Additional Charges'}: +${formatINR(order.additional_charges)}\n`;
   }
-  text += `GST Included: ${formatINR(order.tax_amount)}\n`;
-  if (order.round_off_amount && Math.abs(order.round_off_amount) > 0.001) {
-    text += `Round Off: ${order.round_off_amount > 0 ? `+${formatINR(order.round_off_amount)}` : `-${formatINR(Math.abs(order.round_off_amount))}`}\n`;
-  }
-  text += `*NET AMOUNT: ${formatINR(order.net_amount)}*\n`;
+  text += `*TOTAL AMOUNT:* *${formatINR(order.net_amount)}*\n`;
+  text += `*RECEIVED AMOUNT:* *${formatINR(receivedAmount)}*\n`;
 
-  if (order.payment_mode === 'KHATA' && khataBalanceAfter !== undefined) {
-    text += `-------------------------------------------\n`;
-    text += `*KHATA ACCOUNT SUMMARY:*\n`;
-    text += `New Outstanding Balance: *${formatINR(khataBalanceAfter)}*\n`;
+  if (isKhata) {
+    text += `*BALANCE DUE (UDHAR):* *${formatINR(order.net_amount)}*\n`;
+    if (khataBalanceAfter !== undefined) {
+      text += `*New Total Khata Balance:* *${formatINR(khataBalanceAfter)}*\n`;
+    }
   }
 
-  text += `-------------------------------------------\n`;
-  text += `_Thank you for choosing Kanwar Enterprises!_\n`;
-  text += `_Have a prosperous apple harvest season._ 🍎\n`;
+  text += `*Total in Words:* _${amountToIndianWords(order.net_amount)}_\n`;
+  text += `───────────────────────────\n`;
+  text += `🏦 *BANK DETAILS:*\n`;
+  text += `Bank: *${settings.bank_name || 'UCO Bank ,THEOG'}*\n`;
+  text += `A/C No: *${settings.bank_account_no || '13290500010156'}*\n`;
+  text += `IFSC: *${settings.bank_ifsc || 'UCBA0001329'}*\n`;
+  text += `A/C Holder: *${settings.bank_account_holder || 'Kanwar Enterprises'}*\n`;
+  text += `UPI ID: *${settings.upi_vpa || '8219740484@okbizaxis'}*\n`;
+  text += `───────────────────────────\n`;
+  text += `_${settings.terms_and_conditions || 'Thanks for doing business with us!'}_ 🍎\n`;
 
   const encodedMessage = encodeURIComponent(text);
   if (cleanPhone) {

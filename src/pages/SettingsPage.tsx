@@ -15,30 +15,25 @@ import {
   RefreshCw,
   X,
   QrCode,
+  Building2,
+  FileText,
+  CreditCard,
 } from 'lucide-react';
 import { StoreSettings, Product, Customer } from '../types/database';
 import { db } from '../lib/db';
 import { playBeep, triggerHaptic } from '../lib/sound';
 import { syncEngine } from '../services/syncEngine';
-
-const DEFAULT_SETTINGS: StoreSettings = {
-  store_name: 'Kanwar Enterprises',
-  tagline: 'Agri-Retail POS & Orchard Supply Hub',
-  address: 'Shali Bazar, Theog, Shimla, Himachal Pradesh - 171201',
-  phone: '9816012345',
-  email: 'kanwar.enterprises.theog@gmail.com',
-  gstin: '02AABCK9901M1Z5',
-  license_no: 'HP-AGRO-LIC-2024-8841',
-  upi_vpa: 'kanwar.enterprises@upi',
-  default_paper_width: '80mm',
-  sound_enabled: true,
-  default_credit_markup: 15,
-};
+import { DEFAULT_STORE_SETTINGS, getStoreSettings, saveStoreSettings } from '../lib/settings';
 
 export const SettingsPage: React.FC = () => {
-  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [activeTab, setActiveTab] = useState<'STORE' | 'HARDWARE' | 'IMPORT'>('STORE');
+
+  // Mobile Active Edit Sheet
+  const [mobileActiveSetting, setMobileActiveSetting] = useState<
+    'store' | 'tax' | 'bank' | 'invoice' | null
+  >(null);
 
   // Import State
   const [importType, setImportType] = useState<'PRODUCTS' | 'CUSTOMERS'>('PRODUCTS');
@@ -51,23 +46,41 @@ export const SettingsPage: React.FC = () => {
 
   // Load settings from localStorage
   useEffect(() => {
-    const saved = localStorage.getItem('kanwar_store_settings');
-    if (saved) {
-      try {
-        setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(saved) });
-      } catch (err) {
-        console.warn('Failed to parse settings:', err);
-      }
-    }
+    setSettings(getStoreSettings());
   }, []);
 
-  const handleSaveSettings = (e: React.FormEvent) => {
-    e.preventDefault();
-    localStorage.setItem('kanwar_store_settings', JSON.stringify(settings));
+  const handleSaveSettings = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    saveStoreSettings(settings);
     setSavedSuccess(true);
     playBeep(2200, 150);
     triggerHaptic(50);
+    if (mobileActiveSetting) setMobileActiveSetting(null);
     setTimeout(() => setSavedSuccess(false), 3000);
+  };
+
+  const toggleSound = () => {
+    const next = !settings.sound_enabled;
+    const updated = { ...settings, sound_enabled: next };
+    setSettings(updated);
+    saveStoreSettings(updated);
+    if (next) playBeep(2200, 100);
+  };
+
+  const togglePaperWidth = () => {
+    const next = settings.default_paper_width === '80mm' ? '58mm' : '80mm';
+    const updated: StoreSettings = { ...settings, default_paper_width: next };
+    setSettings(updated);
+    saveStoreSettings(updated);
+    playBeep(2000, 80);
+  };
+
+  const toggleDefaultFormat = () => {
+    const next = settings.default_invoice_format === 'thermal' ? 'bill_of_supply' : 'thermal';
+    const updated: StoreSettings = { ...settings, default_invoice_format: next };
+    setSettings(updated);
+    saveStoreSettings(updated);
+    playBeep(2000, 80);
   };
 
   // CSV Parsing
@@ -180,7 +193,9 @@ export const SettingsPage: React.FC = () => {
       await syncEngine.hydrateCatalog(true);
       const prodCount = await db.products.count();
       const suppCount = await db.suppliers.count();
-      setMasterHydrateSuccess(`Successfully loaded ${prodCount} products & ${suppCount} distributors into local database!`);
+      setMasterHydrateSuccess(
+        `Successfully loaded ${prodCount} products & ${suppCount} distributors into local database!`
+      );
       playBeep(2400, 150);
       triggerHaptic(50);
     } catch (err: any) {
@@ -188,24 +203,6 @@ export const SettingsPage: React.FC = () => {
     } finally {
       setIsHydratingMaster(false);
     }
-  };
-
-  const [mobileActiveSetting, setMobileActiveSetting] = useState<'store' | 'tax' | 'upi' | null>(null);
-
-  const toggleSound = () => {
-    const next = !settings.sound_enabled;
-    const updated = { ...settings, sound_enabled: next };
-    setSettings(updated);
-    localStorage.setItem('kanwar_store_settings', JSON.stringify(updated));
-    if (next) playBeep(2200, 100);
-  };
-
-  const togglePaperWidth = () => {
-    const next = settings.default_paper_width === '80mm' ? '58mm' : '80mm';
-    const updated: StoreSettings = { ...settings, default_paper_width: next };
-    setSettings(updated);
-    localStorage.setItem('kanwar_store_settings', JSON.stringify(updated));
-    playBeep(2000, 80);
   };
 
   const downloadSampleCSV = (type: 'PRODUCTS' | 'CUSTOMERS') => {
@@ -245,14 +242,14 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
       {/* MOBILE APP SETTINGS VIEW (Screen 8 - md:hidden)              */}
       {/* ============================================================ */}
       <div className="md:hidden space-y-4 pb-28">
-        {/* Header */}
+        {/* Mobile Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">App Settings</h1>
-            <p className="text-xs text-slate-500">Configuration & store profile</p>
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">Store Settings</h1>
+            <p className="text-xs text-slate-500">Shop profile, bank, invoice & printer</p>
           </div>
           {savedSuccess && (
-            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full animate-in fade-in">
               Saved
             </span>
           )}
@@ -266,10 +263,13 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
           </div>
         )}
 
-        {/* Section 1: Store & Business Profile */}
+        {/* Section 1: Business Profile */}
         <div className="space-y-1.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Business Profile</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+            Store & Tax Details
+          </p>
           <div className="bg-white rounded-2xl border border-[#e2edf0] shadow-xs divide-y divide-slate-100 overflow-hidden">
+            {/* Store Profile Card */}
             <button
               type="button"
               onClick={() => setMobileActiveSetting('store')}
@@ -287,6 +287,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
             </button>
 
+            {/* GSTIN & Licenses */}
             <button
               type="button"
               onClick={() => setMobileActiveSetting('tax')}
@@ -298,7 +299,36 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-900 truncate">GSTIN & License</p>
-                  <p className="text-[11px] text-slate-500 truncate">{settings.gstin} • {settings.license_no}</p>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    {settings.gstin} • {settings.license_no}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+          </div>
+        </div>
+
+        {/* Section 2: Bank & UPI Settlements */}
+        <div className="space-y-1.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+            Bank & UPI Settlements
+          </p>
+          <div className="bg-white rounded-2xl border border-[#e2edf0] shadow-xs divide-y divide-slate-100 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setMobileActiveSetting('bank')}
+              className="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 active:bg-slate-100 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">Bank & Settlement Account</p>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    {settings.bank_name || 'UCO Bank ,THEOG'} • A/C: {settings.bank_account_no}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -306,7 +336,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
 
             <button
               type="button"
-              onClick={() => setMobileActiveSetting('upi')}
+              onClick={() => setMobileActiveSetting('bank')}
               className="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 active:bg-slate-100 transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -314,7 +344,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                   <QrCode className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-900 truncate">UPI Payment VPA</p>
+                  <p className="text-xs font-bold text-slate-900 truncate">UPI Payment VPA & QR</p>
                   <p className="text-[11px] text-slate-500 font-mono truncate">{settings.upi_vpa}</p>
                 </div>
               </div>
@@ -323,10 +353,53 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
           </div>
         </div>
 
-        {/* Section 2: Hardware & POS Peripherals */}
+        {/* Section 3: Invoicing & Printing */}
         <div className="space-y-1.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Hardware & Terminals</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+            Invoice & Printing Format
+          </p>
           <div className="bg-white rounded-2xl border border-[#e2edf0] shadow-xs divide-y divide-slate-100 overflow-hidden">
+            {/* Invoice Prefix & Terms */}
+            <button
+              type="button"
+              onClick={() => setMobileActiveSetting('invoice')}
+              className="w-full p-3.5 flex items-center justify-between text-left hover:bg-slate-50 active:bg-slate-100 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">Invoice Prefix & Terms</p>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    Prefix: <strong className="font-mono text-slate-800">{settings.invoice_prefix || 'KE/SL/25-26'}</strong>
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+
+            {/* Default Format Toggle */}
+            <div className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Default Bill Layout</p>
+                  <p className="text-[11px] text-slate-500">Preferred view at checkout</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={toggleDefaultFormat}
+                className="px-2.5 py-1.5 rounded-xl border border-teal-600/30 text-xs font-bold bg-teal-50 text-[#0e525b] active:scale-95 transition-all"
+              >
+                {settings.default_invoice_format === 'thermal' ? 'Thermal Roll' : 'Bill of Supply'}
+              </button>
+            </div>
+
+            {/* Paper Width Toggle */}
             <div className="p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
@@ -346,14 +419,15 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
               </button>
             </div>
 
+            {/* Sound Toggle */}
             <div className="p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center text-[#0e525b] shrink-0">
                   <Volume2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-900">Sound & Haptics</p>
-                  <p className="text-[11px] text-slate-500">Feedback on barcode scans</p>
+                  <p className="text-xs font-bold text-slate-900">Audio Cues & Scans</p>
+                  <p className="text-[11px] text-slate-500">Beep on barcode scan</p>
                 </div>
               </div>
               <button
@@ -373,9 +447,11 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
           </div>
         </div>
 
-        {/* Section 3: Data & Offline Catalog */}
+        {/* Section 4: Data & Offline Catalog */}
         <div className="space-y-1.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">Data & Catalog</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+            Data & Offline Catalog
+          </p>
           <div className="bg-white rounded-2xl border border-[#e2edf0] shadow-xs divide-y divide-slate-100 overflow-hidden">
             <button
               type="button"
@@ -404,7 +480,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                 </div>
                 <div>
                   <p className="text-xs font-bold text-slate-900">Offline Storage Engine</p>
-                  <p className="text-[11px] text-slate-500">Dexie IndexedDB (Zero latency)</p>
+                  <p className="text-[11px] text-slate-500">Dexie IndexedDB (Zero Latency)</p>
                 </div>
               </div>
               <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">
@@ -414,7 +490,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
           </div>
         </div>
 
-        {/* Section 4: System Information */}
+        {/* Section 5: System Information */}
         <div className="space-y-1.5">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">System Info</p>
           <div className="bg-white rounded-2xl p-4 border border-[#e2edf0] shadow-xs space-y-2 text-xs">
@@ -423,7 +499,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
               <span className="font-bold text-slate-900">Kanwar POS v2.4 (PWA)</span>
             </div>
             <div className="flex justify-between items-center text-slate-600">
-              <span>Primary Terminal</span>
+              <span>Primary Counter</span>
               <span className="font-bold text-slate-900">Theog Shali Bazar Main Counter</span>
             </div>
             <div className="flex justify-between items-center text-slate-600">
@@ -433,15 +509,19 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
           </div>
         </div>
 
-        {/* Mobile Edit Sheet */}
+        {/* ============================================================ */}
+        {/* MOBILE EDIT BOTTOM SHEETS                                    */}
+        {/* ============================================================ */}
         {mobileActiveSetting && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in">
-            <div className="bg-white rounded-t-3xl p-5 space-y-4 max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom duration-200">
+            <div className="bg-white rounded-t-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto animate-in slide-in-from-bottom duration-200">
+              {/* Sheet Header */}
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h4 className="font-bold text-slate-900 text-sm">
-                  {mobileActiveSetting === 'store' && 'Edit Store Profile'}
-                  {mobileActiveSetting === 'tax' && 'Edit Tax & License'}
-                  {mobileActiveSetting === 'upi' && 'Edit UPI Gateway'}
+                  {mobileActiveSetting === 'store' && 'Edit Store Profile & Address'}
+                  {mobileActiveSetting === 'tax' && 'Edit Tax, License & Credit Tier'}
+                  {mobileActiveSetting === 'bank' && 'Edit Bank & UPI Details'}
+                  {mobileActiveSetting === 'invoice' && 'Edit Invoice & Print Preferences'}
                 </h4>
                 <button
                   type="button"
@@ -452,19 +532,20 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                 </button>
               </div>
 
+              {/* SHEET 1: STORE PROFILE */}
               {mobileActiveSetting === 'store' && (
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">Store Name</label>
+                    <label className="font-bold text-slate-700 block mb-1">Store / Shop Name *</label>
                     <input
                       type="text"
                       value={settings.store_name}
                       onChange={(e) => setSettings({ ...settings, store_name: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"
                     />
                   </div>
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">Tagline</label>
+                    <label className="font-bold text-slate-700 block mb-1">Tagline / Subheading</label>
                     <input
                       type="text"
                       value={settings.tagline}
@@ -473,7 +554,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                     />
                   </div>
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">Address</label>
+                    <label className="font-bold text-slate-700 block mb-1">Physical Address (on Bills) *</label>
                     <textarea
                       rows={2}
                       value={settings.address}
@@ -481,18 +562,50 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
                     />
                   </div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Phone</label>
-                    <input
-                      type="text"
-                      value={settings.phone}
-                      onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
-                    />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">State</label>
+                      <input
+                        type="text"
+                        value={settings.state || 'Himachal Pradesh'}
+                        onChange={(e) => setSettings({ ...settings, state: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Pincode</label>
+                      <input
+                        type="text"
+                        value={settings.pincode || '171212'}
+                        onChange={(e) => setSettings({ ...settings, pincode: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Phone Number *</label>
+                      <input
+                        type="text"
+                        value={settings.phone}
+                        onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Email</label>
+                      <input
+                        type="email"
+                        value={settings.email || ''}
+                        onChange={(e) => setSettings({ ...settings, email: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
 
+              {/* SHEET 2: TAX & REGISTRATIONS */}
               {mobileActiveSetting === 'tax' && (
                 <div className="space-y-3 text-xs">
                   <div>
@@ -500,12 +613,12 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                     <input
                       type="text"
                       value={settings.gstin}
-                      onChange={(e) => setSettings({ ...settings, gstin: e.target.value })}
+                      onChange={(e) => setSettings({ ...settings, gstin: e.target.value.toUpperCase() })}
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs uppercase"
                     />
                   </div>
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">Pesticide / Fertilizer License</label>
+                    <label className="font-bold text-slate-700 block mb-1">Insecticides Act Dealer License #</label>
                     <input
                       type="text"
                       value={settings.license_no}
@@ -518,15 +631,63 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                     <input
                       type="number"
                       value={settings.default_credit_markup}
-                      onChange={(e) => setSettings({ ...settings, default_credit_markup: parseFloat(e.target.value) || 0 })}
+                      onChange={(e) =>
+                        setSettings({ ...settings, default_credit_markup: parseFloat(e.target.value) || 0 })
+                      }
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs"
                     />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Applied dynamically when calculating credit (udhar) pricing for orchardists.
+                    </p>
                   </div>
                 </div>
               )}
 
-              {mobileActiveSetting === 'upi' && (
+              {/* SHEET 3: BANK DETAILS & UPI */}
+              {mobileActiveSetting === 'bank' && (
                 <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Bank Name & Branch</label>
+                    <input
+                      type="text"
+                      value={settings.bank_name || ''}
+                      placeholder="e.g. UCO Bank ,THEOG"
+                      onChange={(e) => setSettings({ ...settings, bank_name: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Account Holder Name</label>
+                    <input
+                      type="text"
+                      value={settings.bank_account_holder || ''}
+                      placeholder="e.g. Kanwar Enterprises"
+                      onChange={(e) => setSettings({ ...settings, bank_account_holder: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Bank Account Number</label>
+                      <input
+                        type="text"
+                        value={settings.bank_account_no || ''}
+                        placeholder="e.g. 13290500010156"
+                        onChange={(e) => setSettings({ ...settings, bank_account_no: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">IFSC Code</label>
+                      <input
+                        type="text"
+                        value={settings.bank_ifsc || ''}
+                        placeholder="e.g. UCBA0001329"
+                        onChange={(e) => setSettings({ ...settings, bank_ifsc: e.target.value.toUpperCase() })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs uppercase"
+                      />
+                    </div>
+                  </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Merchant UPI VPA ID</label>
                     <input
@@ -536,23 +697,82 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                       className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs"
                     />
                     <p className="text-[11px] text-slate-400 mt-1">
-                      Used for generating dynamic QR codes during mobile & counter checkout.
+                      Printed on the Bill of Supply QR Code and checkout counter QR.
                     </p>
                   </div>
                 </div>
               )}
 
+              {/* SHEET 4: INVOICE & PRINTING */}
+              {mobileActiveSetting === 'invoice' && (
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Invoice Number Prefix</label>
+                    <input
+                      type="text"
+                      value={settings.invoice_prefix || 'KE/SL/25-26'}
+                      onChange={(e) => setSettings({ ...settings, invoice_prefix: e.target.value })}
+                      placeholder="e.g. KE/SL/25-26"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Appears on Bills of Supply and WhatsApp (e.g. KE/SL/25-26/706).
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">Terms and Conditions Note</label>
+                    <textarea
+                      rows={2}
+                      value={settings.terms_and_conditions || 'Thanks for doing business with us!'}
+                      onChange={(e) => setSettings({ ...settings, terms_and_conditions: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Default Layout</label>
+                      <select
+                        value={settings.default_invoice_format || 'bill_of_supply'}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            default_invoice_format: e.target.value as 'bill_of_supply' | 'thermal',
+                          })
+                        }
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"
+                      >
+                        <option value="bill_of_supply">Bill of Supply (Standard)</option>
+                        <option value="thermal">Thermal Roll</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Paper Roll Width</label>
+                      <select
+                        value={settings.default_paper_width}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            default_paper_width: e.target.value as '80mm' | '58mm',
+                          })
+                        }
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"
+                      >
+                        <option value="80mm">80mm Wide Roll</option>
+                        <option value="58mm">58mm Compact</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Sheet Save Button */}
               <button
                 type="button"
-                onClick={() => {
-                  localStorage.setItem('kanwar_store_settings', JSON.stringify(settings));
-                  setSavedSuccess(true);
-                  playBeep(2200, 150);
-                  triggerHaptic(50);
-                  setMobileActiveSetting(null);
-                  setTimeout(() => setSavedSuccess(false), 3000);
-                }}
-                className="w-full py-3 bg-[#0e525b] hover:bg-[#093c43] text-white rounded-xl font-bold text-xs"
+                onClick={() => handleSaveSettings()}
+                className="w-full py-3 bg-[#0e525b] hover:bg-[#093c43] text-white rounded-xl font-bold text-xs shadow-md transition-all active:scale-98"
               >
                 Save Changes
               </button>
@@ -562,440 +782,578 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
       </div>
 
       {/* ============================================================ */}
-      {/* DESKTOP SETTINGS VIEW (hidden md:block - Preserved 100%)      */}
+      {/* DESKTOP SETTINGS VIEW (hidden md:block)                      */}
       {/* ============================================================ */}
       <div className="hidden md:block space-y-6">
         {/* Header Banner */}
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Settings className="w-6 h-6 text-emerald-700" />
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Store Profile & System Settings
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Shop details, Insecticide Licenses, thermal receipt printer formatting & bulk CSV data import.
-          </p>
-        </div>
-
-        {savedSuccess && (
-          <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-bold flex items-center gap-1.5 animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Settings Saved Successfully</span>
-          </div>
-        )}
-      </div>
-
-      {/* Settings Navigation Tabs */}
-      <div className="flex border-b border-slate-200 bg-white rounded-t-2xl px-4 pt-2 gap-2 text-xs font-bold shadow-xs">
-        <button
-          type="button"
-          onClick={() => setActiveTab('STORE')}
-          className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
-            activeTab === 'STORE'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Store className="w-4 h-4" />
-          <span>Shop Profile & Licenses</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('HARDWARE')}
-          className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
-            activeTab === 'HARDWARE'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Printer className="w-4 h-4" />
-          <span>Peripherals & Thermal Printer</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('IMPORT')}
-          className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
-            activeTab === 'IMPORT'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <FileSpreadsheet className="w-4 h-4" />
-          <span>Bulk CSV / Excel Importer</span>
-        </button>
-      </div>
-
-      {/* TAB 1: STORE PROFILE */}
-      {activeTab === 'STORE' && (
-        <form onSubmit={handleSaveSettings} className="bg-white rounded-b-2xl p-6 border border-slate-200 shadow-sm space-y-5 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700 uppercase">Shop / Business Name *</label>
-              <input
-                type="text"
-                required
-                value={settings.store_name}
-                onChange={(e) => setSettings({ ...settings, store_name: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:border-emerald-600"
-              />
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Settings className="w-6 h-6 text-emerald-700" />
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                Store Profile & System Settings
+              </h1>
             </div>
-
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700 uppercase">Tagline / Subheading</label>
-              <input
-                type="text"
-                value={settings.tagline}
-                onChange={(e) => setSettings({ ...settings, tagline: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <label className="font-bold text-slate-700 uppercase">Full Physical Address (Appears on Bills) *</label>
-            <input
-              type="text"
-              required
-              value={settings.address}
-              onChange={(e) => setSettings({ ...settings, address: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700 uppercase">Contact Phone Number *</label>
-              <input
-                type="tel"
-                required
-                value={settings.phone}
-                onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700 uppercase">Contact Email</label>
-              <input
-                type="email"
-                value={settings.email || ''}
-                onChange={(e) => setSettings({ ...settings, email: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700 uppercase">GSTIN Identification</label>
-              <input
-                type="text"
-                value={settings.gstin}
-                onChange={(e) => setSettings({ ...settings, gstin: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:outline-none focus:border-emerald-600"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700 uppercase">Insecticides Act Dealer License #</label>
-              <input
-                type="text"
-                value={settings.license_no}
-                onChange={(e) => setSettings({ ...settings, license_no: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:outline-none focus:border-emerald-600"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700 uppercase">UPI VPA for Dynamic QR</label>
-              <input
-                type="text"
-                value={settings.upi_vpa}
-                onChange={(e) => setSettings({ ...settings, upi_vpa: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
-              />
-            </div>
-          </div>
-
-          <div className="pt-3 flex justify-end">
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-1.5 transition-all"
-            >
-              <Save className="w-4 h-4" />
-              <span>Save Shop Settings</span>
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* TAB 2: HARDWARE & PRINTING */}
-      {activeTab === 'HARDWARE' && (
-        <form onSubmit={handleSaveSettings} className="bg-white rounded-b-2xl p-6 border border-slate-200 shadow-sm space-y-5 text-xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <label className="font-bold text-slate-800 uppercase flex items-center gap-1.5">
-                <Printer className="w-4 h-4 text-emerald-700" />
-                <span>Thermal Receipt Paper Format</span>
-              </label>
-              <select
-                value={settings.default_paper_width}
-                onChange={(e) =>
-                  setSettings({ ...settings, default_paper_width: e.target.value as '80mm' | '58mm' })
-                }
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-emerald-600"
-              >
-                <option value="80mm">80mm Full Width (Recommended for Counters)</option>
-                <option value="58mm">58mm Compact Mobile Thermal Printer</option>
-              </select>
-              <p className="text-[11px] text-slate-500">
-                Determines ESC/POS print CSS media style when clicking Print Receipt.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <label className="font-bold text-slate-800 uppercase flex items-center gap-1.5">
-                <Volume2 className="w-4 h-4 text-emerald-700" />
-                <span>Scanner Audio & Haptic Feedback</span>
-              </label>
-              <div className="flex items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setSettings({ ...settings, sound_enabled: !settings.sound_enabled })}
-                  className={`px-4 py-2 rounded-xl font-bold transition-colors ${
-                    settings.sound_enabled
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {settings.sound_enabled ? 'Sound Enabled (Beep ON)' : 'Silent Mode'}
-                </button>
-              </div>
-              <p className="text-[11px] text-slate-500">
-                Plays positive tone upon successful USB barcode scans & checkout completion.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-800 uppercase flex items-center gap-1.5">
-                <Shield className="w-4 h-4 text-amber-600" />
-                <span>Owner Master PIN for Overrides & Voids</span>
-              </span>
-              <span className="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded">
-                Default: 1968
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Required when a cashier attempts to bill below floor MSP or void a completed transaction.
+            <p className="text-xs sm:text-sm text-slate-500">
+              Shop identity, Bank & UPI accounts, Insecticide Licenses, Bill of Supply & receipt preferences.
             </p>
           </div>
 
-          <div className="pt-3 flex justify-end">
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-1.5 transition-all"
-            >
-              <Save className="w-4 h-4" />
-              <span>Save Hardware Preferences</span>
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* TAB 3: BULK CSV IMPORTER */}
-      {activeTab === 'IMPORT' && (
-        <div className="bg-white rounded-b-2xl p-6 border border-slate-200 shadow-sm space-y-5 text-xs">
-          {/* Real Master Agrochemical Catalog (473 Products & 18 Suppliers) Reload */}
-          <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h4 className="font-bold text-emerald-950 text-sm flex items-center gap-1.5">
-                <Database className="w-4 h-4 text-emerald-700" />
-                <span>Shop Master Agrochemical Catalog (473 Products & 18 Distributors)</span>
-              </h4>
-              <p className="text-xs text-emerald-800">
-                Extracted from shop billing records with CIBRC active salts, Indian GST HSN codes, and Theog orchard spray dosages.
-              </p>
-              {masterHydrateSuccess && (
-                <p className="text-xs text-emerald-700 font-bold mt-1 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{masterHydrateSuccess}</span>
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleForceHydrateMasterCatalog}
-              disabled={isHydratingMaster}
-              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all whitespace-nowrap active:scale-95"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{isHydratingMaster ? 'Reloading...' : 'Reload Master Catalog'}</span>
-            </button>
-          </div>
-
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div>
-              <h4 className="font-bold text-slate-900 text-sm">Bulk Excel / CSV Data Ingestion</h4>
-              <p className="text-xs text-slate-600">
-                Upload custom product inventory or customer khata accounts via CSV spreadsheet.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => downloadSampleCSV('PRODUCTS')}
-                className="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold text-xs flex items-center gap-1 transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Sample Products CSV</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => downloadSampleCSV('CUSTOMERS')}
-                className="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold text-xs flex items-center gap-1 transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Sample Customers CSV</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Type Selector */}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setImportType('PRODUCTS');
-                setImportRows([]);
-                setImportFileName('');
-                setImportSuccessCount(null);
-              }}
-              className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${
-                importType === 'PRODUCTS'
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              1. Import Products & Stock Catalog
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setImportType('CUSTOMERS');
-                setImportRows([]);
-                setImportFileName('');
-                setImportSuccessCount(null);
-              }}
-              className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${
-                importType === 'CUSTOMERS'
-                  ? 'bg-amber-600 text-white border-amber-600'
-                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              2. Import Customer Khata Ledger Accounts
-            </button>
-          </div>
-
-          {/* Upload Box */}
-          <div className="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-6 text-center bg-slate-50/50 transition-colors">
-            <input
-              type="file"
-              id="csv-file-upload"
-              accept=".csv"
-              onChange={handleCSVUpload}
-              className="hidden"
-            />
-            <label
-              htmlFor="csv-file-upload"
-              className="cursor-pointer flex flex-col items-center justify-center space-y-2"
-            >
-              <div className="p-3 bg-white rounded-2xl shadow-sm border border-slate-200 text-emerald-600">
-                <Upload className="w-6 h-6" />
-              </div>
-              <span className="font-bold text-sm text-slate-900">
-                {importFileName ? `Selected: ${importFileName}` : `Choose ${importType === 'PRODUCTS' ? 'Products' : 'Customers'} CSV File`}
-              </span>
-              <p className="text-xs text-slate-500">
-                Click to browse or drag and drop comma-separated values (.csv)
-              </p>
-            </label>
-          </div>
-
-          {/* Preview Table */}
-          {importRows.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-900">
-                  Previewing {importRows.length} Rows from CSV:
-                </span>
-                <button
-                  type="button"
-                  disabled={isImporting}
-                  onClick={handleExecuteImport}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-1.5 transition-all"
-                >
-                  <Database className="w-4 h-4" />
-                  <span>{isImporting ? 'Ingesting to Dexie...' : `Import ${importRows.length} Records`}</span>
-                </button>
-              </div>
-
-              <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-64 overflow-y-auto">
-                <table className="w-full text-left text-xs bg-white">
-                  <thead className="bg-slate-100 sticky top-0 text-slate-600 font-bold uppercase text-[10px]">
-                    <tr>
-                      {Object.keys(importRows[0] || {}).map((col) => (
-                        <th key={col} className="py-2 px-3 whitespace-nowrap">
-                          {col}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {importRows.slice(0, 10).map((r, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50">
-                        {Object.values(r).map((val: any, cidx) => (
-                          <td key={cidx} className="py-1.5 px-3 whitespace-nowrap text-slate-700 font-mono text-[11px]">
-                            {String(val)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {importRows.length > 10 && (
-                <p className="text-[11px] text-slate-400">
-                  Showing first 10 of {importRows.length} rows. Click "Import" above to ingest all.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Success confirmation */}
-          {importSuccessCount !== null && (
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-emerald-900 animate-in fade-in">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-              <div>
-                <p className="font-bold">Successfully Ingested {importSuccessCount} Records!</p>
-                <p className="text-[11px] text-emerald-800">
-                  Stored directly in your local IndexedDB cache and available instantly in POS & Khata ledger.
-                </p>
-              </div>
+          {savedSuccess && (
+            <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-bold flex items-center gap-1.5 animate-in fade-in">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>Settings Saved Successfully</span>
             </div>
           )}
         </div>
-      )}
+
+        {/* Settings Navigation Tabs */}
+        <div className="flex border-b border-slate-200 bg-white rounded-t-2xl px-4 pt-2 gap-2 text-xs font-bold shadow-xs">
+          <button
+            type="button"
+            onClick={() => setActiveTab('STORE')}
+            className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
+              activeTab === 'STORE'
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Store className="w-4 h-4" />
+            <span>Shop Profile & Bank Details</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('HARDWARE')}
+            className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
+              activeTab === 'HARDWARE'
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Printer className="w-4 h-4" />
+            <span>Invoicing & Thermal Printing</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('IMPORT')}
+            className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
+              activeTab === 'IMPORT'
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Master Catalog & CSV Import</span>
+          </button>
+        </div>
+
+        {/* TAB 1: STORE PROFILE & BANK DETAILS */}
+        {activeTab === 'STORE' && (
+          <form
+            onSubmit={handleSaveSettings}
+            className="bg-white rounded-b-2xl p-6 border border-slate-200 shadow-sm space-y-5 text-xs"
+          >
+            {/* Business Identity */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700 uppercase">Shop / Business Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={settings.store_name}
+                  onChange={(e) => setSettings({ ...settings, store_name: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700 uppercase">Tagline / Subheading</label>
+                <input
+                  type="text"
+                  value={settings.tagline}
+                  onChange={(e) => setSettings({ ...settings, tagline: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="sm:col-span-2 space-y-1">
+                <label className="font-bold text-slate-700 uppercase">Full Physical Address (Appears on Bills) *</label>
+                <input
+                  type="text"
+                  required
+                  value={settings.address}
+                  onChange={(e) => setSettings({ ...settings, address: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">State</label>
+                  <input
+                    type="text"
+                    value={settings.state || 'Himachal Pradesh'}
+                    onChange={(e) => setSettings({ ...settings, state: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Pincode</label>
+                  <input
+                    type="text"
+                    value={settings.pincode || '171212'}
+                    onChange={(e) => setSettings({ ...settings, pincode: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700 uppercase">Contact Phone Number *</label>
+                <input
+                  type="tel"
+                  required
+                  value={settings.phone}
+                  onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700 uppercase">Contact Email</label>
+                <input
+                  type="email"
+                  value={settings.email || ''}
+                  onChange={(e) => setSettings({ ...settings, email: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+            </div>
+
+            {/* Tax & Registrations */}
+            <div className="pt-3 border-t border-slate-100">
+              <h4 className="font-extrabold text-slate-800 text-xs uppercase tracking-wider mb-2">
+                Tax & Legal Registrations
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">GSTIN Identification</label>
+                  <input
+                    type="text"
+                    value={settings.gstin}
+                    onChange={(e) => setSettings({ ...settings, gstin: e.target.value.toUpperCase() })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Dealer License #</label>
+                  <input
+                    type="text"
+                    value={settings.license_no}
+                    onChange={(e) => setSettings({ ...settings, license_no: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Default Credit Markup (%)</label>
+                  <input
+                    type="number"
+                    value={settings.default_credit_markup}
+                    onChange={(e) =>
+                      setSettings({ ...settings, default_credit_markup: parseFloat(e.target.value) || 0 })
+                    }
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Bank Details & UPI */}
+            <div className="pt-3 border-t border-slate-100">
+              <h4 className="font-extrabold text-slate-800 text-xs uppercase tracking-wider mb-2">
+                Bank & UPI Settlement (Prints on Bill of Supply)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Bank Name</label>
+                  <input
+                    type="text"
+                    value={settings.bank_name || ''}
+                    placeholder="e.g. UCO Bank ,THEOG"
+                    onChange={(e) => setSettings({ ...settings, bank_name: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Account Holder</label>
+                  <input
+                    type="text"
+                    value={settings.bank_account_holder || ''}
+                    placeholder="e.g. Kanwar Enterprises"
+                    onChange={(e) => setSettings({ ...settings, bank_account_holder: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Account Number</label>
+                  <input
+                    type="text"
+                    value={settings.bank_account_no || ''}
+                    placeholder="e.g. 13290500010156"
+                    onChange={(e) => setSettings({ ...settings, bank_account_no: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">IFSC Code</label>
+                  <input
+                    type="text"
+                    value={settings.bank_ifsc || ''}
+                    placeholder="e.g. UCBA0001329"
+                    onChange={(e) => setSettings({ ...settings, bank_ifsc: e.target.value.toUpperCase() })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Merchant UPI VPA ID</label>
+                  <input
+                    type="text"
+                    value={settings.upi_vpa}
+                    placeholder="e.g. 8219740484@okbizaxis"
+                    onChange={(e) => setSettings({ ...settings, upi_vpa: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-700 uppercase">Invoice Number Prefix</label>
+                  <input
+                    type="text"
+                    value={settings.invoice_prefix || 'KE/SL/25-26'}
+                    placeholder="e.g. KE/SL/25-26"
+                    onChange={(e) => setSettings({ ...settings, invoice_prefix: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end">
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-1.5 transition-all"
+              >
+                <Save className="w-4 h-4" />
+                <span>Save Shop Settings</span>
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* TAB 2: INVOICING & THERMAL PRINTING */}
+        {activeTab === 'HARDWARE' && (
+          <form
+            onSubmit={handleSaveSettings}
+            className="bg-white rounded-b-2xl p-6 border border-slate-200 shadow-sm space-y-5 text-xs"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <label className="font-bold text-slate-800 uppercase flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 text-emerald-700" />
+                  <span>Default Invoice Layout</span>
+                </label>
+                <select
+                  value={settings.default_invoice_format || 'bill_of_supply'}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      default_invoice_format: e.target.value as 'bill_of_supply' | 'thermal',
+                    })
+                  }
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-emerald-600"
+                >
+                  <option value="bill_of_supply">Bill of Supply (Standard Format - Recommended)</option>
+                  <option value="thermal">Thermal Roll (Compact)</option>
+                </select>
+                <p className="text-[11px] text-slate-500">
+                  Selects default view displayed after sale completion and when printing invoices.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <label className="font-bold text-slate-800 uppercase flex items-center gap-1.5">
+                  <Printer className="w-4 h-4 text-emerald-700" />
+                  <span>Thermal Receipt Paper Format</span>
+                </label>
+                <select
+                  value={settings.default_paper_width}
+                  onChange={(e) =>
+                    setSettings({ ...settings, default_paper_width: e.target.value as '80mm' | '58mm' })
+                  }
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-emerald-600"
+                >
+                  <option value="80mm">80mm Full Width (Standard Counter Roll)</option>
+                  <option value="58mm">58mm Compact Mobile Thermal Roll</option>
+                </select>
+                <p className="text-[11px] text-slate-500">
+                  Used when selecting Thermal Roll in Receipt Modal.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <label className="font-bold text-slate-800 uppercase flex items-center gap-1.5">
+                  <Volume2 className="w-4 h-4 text-emerald-700" />
+                  <span>Scanner Audio & Haptic Feedback</span>
+                </label>
+                <div className="flex items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setSettings({ ...settings, sound_enabled: !settings.sound_enabled })}
+                    className={`px-4 py-2 rounded-xl font-bold transition-colors ${
+                      settings.sound_enabled
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {settings.sound_enabled ? 'Sound Enabled (Beep ON)' : 'Silent Mode'}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Plays tone upon successful barcode scan & checkout confirmation.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-800 uppercase flex items-center gap-1.5">
+                    <Shield className="w-4 h-4 text-amber-600" />
+                    <span>Owner Master PIN for Overrides & Voids</span>
+                  </span>
+                  <span className="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded">
+                    Default: 1968
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Required when editing bills past 24 hours, overriding credit limit, or billing below MSP.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end">
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-1.5 transition-all"
+              >
+                <Save className="w-4 h-4" />
+                <span>Save Hardware Preferences</span>
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* TAB 3: BULK CSV IMPORTER */}
+        {activeTab === 'IMPORT' && (
+          <div className="bg-white rounded-b-2xl p-6 border border-slate-200 shadow-sm space-y-5 text-xs">
+            {/* Real Master Agrochemical Catalog (473 Products & 18 Suppliers) Reload */}
+            <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h4 className="font-bold text-emerald-950 text-sm flex items-center gap-1.5">
+                  <Database className="w-4 h-4 text-emerald-700" />
+                  <span>Shop Master Agrochemical Catalog (473 Products & 18 Distributors)</span>
+                </h4>
+                <p className="text-xs text-emerald-800">
+                  Extracted from shop billing records with CIBRC active salts, Indian GST HSN codes, and Theog orchard spray dosages.
+                </p>
+                {masterHydrateSuccess && (
+                  <p className="text-xs text-emerald-700 font-bold mt-1 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{masterHydrateSuccess}</span>
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={handleForceHydrateMasterCatalog}
+                disabled={isHydratingMaster}
+                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all whitespace-nowrap active:scale-95"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{isHydratingMaster ? 'Reloading...' : 'Reload Master Catalog'}</span>
+              </button>
+            </div>
+
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div>
+                <h4 className="font-bold text-slate-900 text-sm">Bulk Excel / CSV Data Ingestion</h4>
+                <p className="text-xs text-slate-600">
+                  Upload custom product inventory or customer khata accounts via CSV spreadsheet.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => downloadSampleCSV('PRODUCTS')}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold text-xs flex items-center gap-1 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Sample Products CSV</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => downloadSampleCSV('CUSTOMERS')}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold text-xs flex items-center gap-1 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Sample Customers CSV</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Type Selector */}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setImportType('PRODUCTS');
+                  setImportRows([]);
+                  setImportFileName('');
+                  setImportSuccessCount(null);
+                }}
+                className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${
+                  importType === 'PRODUCTS'
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                1. Import Products & Stock Catalog
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setImportType('CUSTOMERS');
+                  setImportRows([]);
+                  setImportFileName('');
+                  setImportSuccessCount(null);
+                }}
+                className={`flex-1 py-2 rounded-xl font-bold border transition-colors ${
+                  importType === 'CUSTOMERS'
+                    ? 'bg-amber-600 text-white border-amber-600'
+                    : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                2. Import Customer Khata Ledger Accounts
+              </button>
+            </div>
+
+            {/* Upload Box */}
+            <div className="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-6 text-center bg-slate-50/50 transition-colors">
+              <input
+                type="file"
+                id="csv-file-upload"
+                accept=".csv"
+                onChange={handleCSVUpload}
+                className="hidden"
+              />
+              <label
+                htmlFor="csv-file-upload"
+                className="cursor-pointer flex flex-col items-center justify-center space-y-2"
+              >
+                <div className="p-3 bg-white rounded-2xl shadow-sm border border-slate-200 text-emerald-600">
+                  <Upload className="w-6 h-6" />
+                </div>
+                <span className="font-bold text-sm text-slate-900">
+                  {importFileName ? `Selected: ${importFileName}` : `Choose ${importType === 'PRODUCTS' ? 'Products' : 'Customers'} CSV File`}
+                </span>
+                <p className="text-xs text-slate-500">
+                  Click to browse or drag and drop comma-separated values (.csv)
+                </p>
+              </label>
+            </div>
+
+            {/* Preview Table */}
+            {importRows.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900">
+                    Previewing {importRows.length} Rows from CSV:
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isImporting}
+                    onClick={handleExecuteImport}
+                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-1.5 transition-all"
+                  >
+                    <Database className="w-4 h-4" />
+                    <span>{isImporting ? 'Ingesting to Dexie...' : `Import ${importRows.length} Records`}</span>
+                  </button>
+                </div>
+
+                <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-64 overflow-y-auto">
+                  <table className="w-full text-left text-xs bg-white">
+                    <thead className="bg-slate-100 sticky top-0 text-slate-600 font-bold uppercase text-[10px]">
+                      <tr>
+                        {Object.keys(importRows[0] || {}).map((col) => (
+                          <th key={col} className="py-2 px-3 whitespace-nowrap">
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {importRows.slice(0, 10).map((r, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50">
+                          {Object.values(r).map((val: any, cidx) => (
+                            <td key={cidx} className="py-1.5 px-3 whitespace-nowrap text-slate-700 font-mono text-[11px]">
+                              {String(val)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {importRows.length > 10 && (
+                  <p className="text-[11px] text-slate-400">
+                    Showing first 10 of {importRows.length} rows. Click "Import" above to ingest all.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Success confirmation */}
+            {importSuccessCount !== null && (
+              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-emerald-900 animate-in fade-in">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                <div>
+                  <p className="font-bold">Successfully Ingested {importSuccessCount} Records!</p>
+                  <p className="text-[11px] text-emerald-800">
+                    Stored directly in your local IndexedDB cache and available instantly in POS & Khata ledger.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
 };
-

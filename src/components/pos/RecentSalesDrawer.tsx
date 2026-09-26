@@ -17,6 +17,8 @@ import {
 import { Order, Customer } from '../../types/database';
 import { getTodayOrders, voidLocalOrder, db } from '../../lib/db';
 import { formatINR, formatISTDate } from '../../lib/utils';
+import { CompletedSale, generateWhatsAppReceiptUrl } from '../../lib/receipt';
+import { formatInvoiceNumber } from '../../lib/settings';
 import { useAuth } from '../../context/AuthContext';
 import { useCartStore } from '../../store/useCartStore';
 import { playBeep, triggerHaptic } from '../../lib/sound';
@@ -104,23 +106,31 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
 
   const handleShareWhatsApp = (order: Order) => {
     const cust = order.customer_id ? customersMap[order.customer_id] : null;
-    const phone = cust?.phone || '';
-
-    let text = `*KANWAR ENTERPRISES - Theog*\n`;
-    text += `Bill: ${order.invoice_no}\n`;
-    text += `Date: ${formatISTDate(order.created_at || new Date().toISOString())}\n`;
-    text += `Payment: ${order.payment_mode}\n`;
-    if (order.items && order.items.length > 0) {
-      text += `\n*Items:*\n`;
-      order.items.forEach((it, idx) => {
-        text += `${idx + 1}. ${it.product_name || 'Product'} x ${it.quantity} = ₹${it.total_amount}\n`;
-      });
-    }
-    text += `\n*Total Net Amount: ₹${order.net_amount.toLocaleString('en-IN')}*\n`;
-    text += `Thank you for choosing Kanwar Enterprises!`;
-
-    const encoded = encodeURIComponent(text);
-    const url = phone ? `https://wa.me/91${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+    const saleData: CompletedSale = {
+      order,
+      items: (order.items || []).map((it) => ({
+        ...it,
+        product: {
+          id: it.product_id,
+          sku: 'SKU-' + it.product_id,
+          name: it.product_name || 'Agro Product',
+          category: 'Pesticides',
+          brand: 'Agro Chem',
+          pack_size: 1,
+          unit_measure: 'UNIT',
+          wholesale_cost: 0,
+          retail_price: it.unit_price,
+          gst_rate: it.tax_rate || 18,
+          current_stock: 0,
+          min_stock_level: 0,
+          batch_no: it.batch_no || '',
+          expiry_date: '',
+          is_active: true,
+        },
+      })),
+      customer: cust,
+    };
+    const url = generateWhatsAppReceiptUrl(saleData);
     window.open(url, '_blank');
   };
 
@@ -334,7 +344,7 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-black text-sm text-slate-900">
-                          {order.invoice_no}
+                          {formatInvoiceNumber(order.invoice_no)}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${

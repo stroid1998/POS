@@ -23,6 +23,7 @@ import { db, enqueueOfflineOrder } from '../../lib/db';
 import { syncEngine } from '../../services/syncEngine';
 import { formatINR } from '../../lib/utils';
 import { generateClientOrderId, generateInvoiceNumber, CompletedSale } from '../../lib/receipt';
+import { formatInvoiceNumber } from '../../lib/settings';
 import { PaymentMode, Order } from '../../types/database';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 import { OwnerPinModal } from './OwnerPinModal';
@@ -192,7 +193,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setIsProcessing(true);
     try {
       const clientOrderId = generateClientOrderId();
-      const invoiceNo = previewInvoiceNo;
+      const invoiceNo = formatInvoiceNumber(previewInvoiceNo);
       const cashierId = user?.id || profile?.id || null;
       const customerId = selectedCustomer?.id || null;
 
@@ -351,7 +352,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </button>
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-              {previewInvoiceNo}
+              {formatInvoiceNumber(previewInvoiceNo)}
             </span>
             <span className="text-xs font-bold px-2 py-0.5 bg-teal-50 text-[#0e525b] rounded-full border border-teal-200">
               {items.length} {items.length === 1 ? 'Item' : 'Items'}
@@ -1016,7 +1017,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <div>
                 <h3 className="font-extrabold text-base text-slate-900">Checkout & Bill Payment</h3>
                 <p className="text-xs text-slate-500 font-mono">
-                  Invoice <strong className="text-slate-800">{previewInvoiceNo}</strong> • Date: {todayDateStr}
+                  Invoice <strong className="text-slate-800">{formatInvoiceNumber(previewInvoiceNo)}</strong> • Date: {todayDateStr}
                 </p>
               </div>
             </div>

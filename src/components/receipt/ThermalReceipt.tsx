@@ -1,6 +1,7 @@
 import React from 'react';
 import { CompletedSale } from '../../lib/receipt';
 import { formatINR, formatISTDate } from '../../lib/utils';
+import { getStoreSettings, formatInvoiceNumber } from '../../lib/settings';
 
 interface ThermalReceiptProps {
   sale: CompletedSale;
@@ -8,8 +9,13 @@ interface ThermalReceiptProps {
 }
 
 export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({ sale, paperWidth = '80mm' }) => {
+  const settings = getStoreSettings();
   const { order, items, customer, changeAmount, cashTendered, khataBalanceBefore, khataBalanceAfter } = sale;
   const is58mm = paperWidth === '58mm';
+  const formattedInvoiceNo = formatInvoiceNumber(
+    order.invoice_no || order.client_order_id.slice(0, 8),
+    settings.invoice_prefix
+  );
 
   return (
     <div
@@ -19,17 +25,17 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({ sale, paperWidth
     >
       {/* Shop Header */}
       <div className="text-center pb-2 border-b border-dashed border-black">
-        <h1 className="font-black text-sm uppercase tracking-wider">KANWAR ENTERPRISES</h1>
-        <p className="text-[10px]">Apple Orchard Inputs & Pesticides</p>
-        <p className="text-[10px]">Shali Bazar, Theog, Shimla (H.P.) - 171201</p>
-        <p className="text-[10px]">Phone: +91 98160 12345</p>
-        <p className="text-[9px] mt-0.5">Lic: HP-SML-AGRI-1988/24 • GSTIN: 02AAACK1234F1Z5</p>
+        <h1 className="font-black text-sm uppercase tracking-wider">{settings.store_name}</h1>
+        <p className="text-[10px]">{settings.tagline}</p>
+        <p className="text-[10px]">{settings.address}</p>
+        <p className="text-[10px]">Phone: {settings.phone}</p>
+        <p className="text-[9px] mt-0.5">Lic: {settings.license_no} • GSTIN: {settings.gstin}</p>
       </div>
 
       {/* Bill Meta */}
       <div className="py-2 border-b border-dashed border-black text-[10px] space-y-0.5">
         <div className="flex justify-between">
-          <span>INVOICE: #{order.invoice_no || order.client_order_id.slice(0, 8)}</span>
+          <span>INVOICE: #{formattedInvoiceNo}</span>
           <span>{order.payment_mode}</span>
         </div>
         <div className="flex justify-between">

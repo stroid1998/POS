@@ -26,6 +26,7 @@ import { playBeep, triggerHaptic } from '../lib/sound';
 import { ShiftCloseModal } from '../components/pos/ShiftCloseModal';
 import { ReceiptModal } from '../components/checkout/ReceiptModal';
 import { CompletedSale } from '../lib/receipt';
+import { formatInvoiceNumber } from '../lib/settings';
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -476,13 +477,13 @@ export const HomePage: React.FC = () => {
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
+                      className={`px-2 py-1 rounded-xl flex items-center justify-center font-mono font-bold text-[11px] shrink-0 ${
                         isVoided
                           ? 'bg-rose-100 text-rose-800 line-through'
                           : 'bg-[#f0f5f7] text-[#0e525b]'
                       }`}
                     >
-                      #{String(order.invoice_no || order.client_order_id.slice(0, 4))}
+                      {formatInvoiceNumber(order.invoice_no || order.client_order_id.slice(0, 4))}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -591,7 +592,7 @@ export const HomePage: React.FC = () => {
 
             <div className="space-y-2 text-xs">
               <p className="text-slate-600 leading-relaxed">
-                Invoice <strong>#{selectedOrderForEdit.invoice_no}</strong> was created over 24 hours ago. Cashiers cannot edit aged invoices without Manager or Owner authorization.
+                Invoice <strong>#{formatInvoiceNumber(selectedOrderForEdit.invoice_no)}</strong> was created over 24 hours ago. Cashiers cannot edit aged invoices without Manager or Owner authorization.
               </p>
               <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 space-y-1">
                 <div className="flex justify-between font-bold">

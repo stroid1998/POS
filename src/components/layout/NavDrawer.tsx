@@ -74,13 +74,15 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
       icon: TrendingUp,
       badge: 'Admin',
     });
-    links.push({
-      name: 'App Settings & Backup',
-      to: '/settings',
-      icon: Settings,
-      badge: 'Config',
-    });
   }
+
+  // Always accessible in mobile drawer menu
+  links.push({
+    name: 'App Settings & Store Config',
+    to: '/settings',
+    icon: Settings,
+    badge: 'Settings',
+  });
 
   return (
     <div className="fixed inset-0 z-50 flex md:hidden">

@@ -73,7 +73,7 @@ export interface Customer {
 export interface Order {
   id: string;
   client_order_id: string;
-  invoice_no?: number;
+  invoice_no?: number | string;
   cashier_id?: string | null;
   customer_id?: string | null;
   subtotal: number;
@@ -227,4 +227,14 @@ export interface StoreSettings {
   default_paper_width: '80mm' | '58mm';
   sound_enabled: boolean;
   default_credit_markup: number;
+  bank_name?: string;
+  bank_account_no?: string;
+  bank_ifsc?: string;
+  bank_account_holder?: string;
+  invoice_prefix?: string;
+  default_invoice_format?: 'bill_of_supply' | 'thermal';
+  terms_and_conditions?: string;
+  state?: string;
+  state_code?: string;
+  pincode?: string;
 }

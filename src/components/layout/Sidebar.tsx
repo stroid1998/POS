@@ -7,7 +7,6 @@ import {
   Package,
   TrendingUp,
   Store,
-  ShieldAlert,
   FileText,
   Building2,
   Settings,
@@ -237,12 +236,6 @@ export const Sidebar: React.FC = () => {
           </div>
         )}
 
-        {role !== 'owner' && (
-          <div className="px-3 py-3 rounded-lg bg-slate-800/60 border border-slate-800 text-xs text-slate-400 flex items-start gap-2">
-            <ShieldAlert className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-            <span>Margins & landed wholesale costs are hidden from counter view.</span>
-          </div>
-        )}
       </div>
 
       {/* Footer / Location & Regulatory stamp */}
