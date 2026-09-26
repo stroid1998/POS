@@ -77,7 +77,7 @@ export const InPosSettlementModal: React.FC<InPosSettlementModalProps> = ({
     setError(null);
 
     if (!selectedCustomer) {
-      setError('Please select an orchardist account');
+      setError('Please select a customer account');
       return;
     }
 
@@ -152,7 +152,7 @@ export const InPosSettlementModal: React.FC<InPosSettlementModalProps> = ({
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-slate-900">Receive Khata Payment</h3>
-              <p className="text-[11px] text-emerald-800">Orchardist credit ledger settlement</p>
+              <p className="text-[11px] text-emerald-800">Customer credit ledger settlement</p>
             </div>
           </div>
           <button

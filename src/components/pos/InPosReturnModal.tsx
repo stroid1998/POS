@@ -121,7 +121,7 @@ export const InPosReturnModal: React.FC<InPosReturnModalProps> = ({
     e.preventDefault();
     if (returnItems.length === 0) return;
     if (refundMode === 'KHATA' && !selectedCustomer) {
-      alert('Please select an orchardist to adjust Khata balance');
+      alert('Please select a customer to adjust Khata balance');
       return;
     }
 
@@ -344,7 +344,7 @@ export const InPosReturnModal: React.FC<InPosReturnModalProps> = ({
                   className="w-full py-2 px-3 rounded-xl border border-dashed border-slate-300 text-slate-600 hover:border-amber-500 text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Select Orchardist</span>
+                  <span>Select Customer</span>
                 </button>
               )}
             </div>
@@ -443,7 +443,7 @@ export const InPosReturnModal: React.FC<InPosReturnModalProps> = ({
           <div className="fixed inset-0 z-70 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="w-full max-w-sm bg-white rounded-2xl p-4 space-y-3">
               <div className="flex justify-between items-center">
-                <h4 className="font-bold text-sm">Select Orchardist</h4>
+                <h4 className="font-bold text-sm">Select Customer</h4>
                 <button onClick={() => setShowCustomerPicker(false)}>
                   <X className="w-4 h-4" />
                 </button>

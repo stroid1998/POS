@@ -151,7 +151,7 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
                 className="flex-1 py-1.5 px-3 rounded-xl border border-dashed border-slate-300 text-slate-600 text-xs font-semibold flex items-center justify-center gap-1.5 bg-slate-50/50"
               >
                 <User className="w-3.5 h-3.5" />
-                <span>Link Orchardist</span>
+                <span>Link Customer</span>
               </button>
               <button
                 type="button"
@@ -396,7 +396,7 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
         <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in">
           <div className="bg-white rounded-t-3xl max-h-[80vh] flex flex-col overflow-hidden p-4 space-y-3">
             <div className="flex justify-between items-center border-b pb-2">
-              <h4 className="font-bold text-sm">Select Orchardist</h4>
+              <h4 className="font-bold text-sm">Select Customer</h4>
               <button onClick={() => setShowCustomerPicker(false)}>
                 <X className="w-5 h-5 text-slate-500" />
               </button>
@@ -437,7 +437,7 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
               }}
               className="w-full py-2.5 bg-[#0e525b] text-white rounded-xl text-xs font-bold"
             >
-              + Register New Orchardist
+              + Register New Customer
             </button>
           </div>
         </div>

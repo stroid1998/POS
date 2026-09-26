@@ -39,7 +39,7 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
       badge: 'Fast Bill',
     },
     {
-      name: 'Party / Orchardists (Khata)',
+      name: 'Party / Customers (Khata)',
       to: '/ledger',
       icon: BookOpen,
       badge: 'Ledger',

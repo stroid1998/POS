@@ -218,7 +218,7 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   setSelectedCustomer: (customer: Customer | null) => {
-    // When an orchardist is selected, default to CREDIT tier
+    // When a customer is selected, default to CREDIT tier
     // When removed, revert to CASH tier
     const newTier: PricingTier = customer ? 'CREDIT' : 'CASH';
     const state = get();

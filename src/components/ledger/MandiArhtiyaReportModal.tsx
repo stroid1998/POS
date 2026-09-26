@@ -280,17 +280,17 @@ export const MandiArhtiyaReportModal: React.FC<MandiArhtiyaReportModalProps> = (
                       <p className="text-base font-mono font-black text-amber-800">
                         {formatINR(activeGroup.totalDues)}
                       </p>
-                      <p className="text-[10px] text-slate-500">{activeGroup.customers.length} Orchardists</p>
+                      <p className="text-[10px] text-slate-500">{activeGroup.customers.length} Customers</p>
                     </div>
                   </div>
 
-                  {/* Grower Table */}
+                  {/* Customer Table */}
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">
                         <tr>
                           <th className="py-2 px-3">#</th>
-                          <th className="py-2 px-3">Grower Name</th>
+                          <th className="py-2 px-3">Customer Name</th>
                           <th className="py-2 px-3">Village / Orchard</th>
                           <th className="py-2 px-3">Phone</th>
                           <th className="py-2 px-3 text-right">Outstanding Khata</th>

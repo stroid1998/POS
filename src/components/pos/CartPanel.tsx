@@ -150,7 +150,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
         </div>
       </div>
 
-      {/* Orchardist Customer Link Widget */}
+      {/* Customer Link Widget */}
       <div className="p-3 border-b border-slate-100 bg-white">
         {selectedCustomer ? (
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs">
@@ -180,7 +180,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
               className="flex-1 py-2 px-2.5 rounded-xl border border-dashed border-slate-300 hover:border-emerald-500 text-slate-600 hover:text-emerald-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all bg-slate-50/50 hover:bg-emerald-50/30 truncate"
             >
               <User className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Select Orchardist</span>
+              <span className="truncate">Select Customer</span>
             </button>
             <button
               type="button"
@@ -366,7 +366,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
           <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[80vh]">
             <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="font-bold text-sm text-slate-900">Select Orchardist Account</h3>
+              <h3 className="font-bold text-sm text-slate-900">Select Customer Account</h3>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -402,7 +402,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
             <div className="flex-1 overflow-y-auto divide-y divide-slate-100 p-2">
               {customerResults.length === 0 ? (
                 <div className="py-8 text-center space-y-2">
-                  <p className="text-xs text-slate-400">No orchardists found</p>
+                  <p className="text-xs text-slate-400">No customers found</p>
                   <button
                     type="button"
                     onClick={() => setIsQuickCustomerOpen(true)}

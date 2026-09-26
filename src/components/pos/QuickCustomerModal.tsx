@@ -37,7 +37,7 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({
     const cleanVillage = village.trim();
 
     if (!cleanName) {
-      setError('Please enter orchardist / customer name');
+      setError('Please enter customer name');
       return;
     }
 
@@ -92,7 +92,7 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({
               <UserPlus className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-slate-900">Add New Orchardist</h3>
+              <h3 className="font-extrabold text-sm text-slate-900">Add New Customer</h3>
               <p className="text-[11px] text-slate-500">Quick customer registration for billing & khata</p>
             </div>
           </div>
@@ -116,7 +116,7 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({
           {/* Full Name */}
           <div className="space-y-1">
             <label className="font-bold text-slate-700 uppercase tracking-wider text-[10px] block">
-              Customer / Orchardist Name *
+              Customer Name *
             </label>
             <input
               type="text"

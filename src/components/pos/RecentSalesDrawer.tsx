@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   X,
   History,
@@ -11,11 +12,13 @@ import {
   ShieldAlert,
   ChevronDown,
   ChevronUp,
+  Edit3,
 } from 'lucide-react';
 import { Order, Customer } from '../../types/database';
 import { getTodayOrders, voidLocalOrder, db } from '../../lib/db';
 import { formatINR, formatISTDate } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
+import { useCartStore } from '../../store/useCartStore';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 
 interface RecentSalesDrawerProps {
@@ -29,7 +32,14 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
   onClose,
   onReprintOrder,
 }) => {
+  const navigate = useNavigate();
   const { profile, role } = useAuth();
+  const clearCart = useCartStore((state) => state.clearCart);
+  const addItem = useCartStore((state) => state.addItem);
+  const setSelectedCustomer = useCartStore((state) => state.setSelectedCustomer);
+  const setDiscount = useCartStore((state) => state.setDiscount);
+  const setAdditionalCharges = useCartStore((state) => state.setAdditionalCharges);
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [customersMap, setCustomersMap] = useState<Record<string, Customer>>({});
   const [searchQuery, setSearchQuery] = useState('');
@@ -140,6 +150,67 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
     }
   };
 
+  const handleEditOrder = async (order: Order) => {
+    const isConfirmed = window.confirm(
+      `Load Invoice #${order.invoice_no} into POS Cart for editing?\n\nThis will load all products and details into your active cart so you can add, remove, or modify items.\n\nNote: The existing invoice will be marked void/corrected to prevent double-billing.`
+    );
+    if (!isConfirmed) return;
+
+    try {
+      // 1. Clear cart
+      clearCart();
+
+      // 2. Set customer
+      if (order.customer_id) {
+        const cust = customersMap[order.customer_id] || (await db.customers.get(order.customer_id));
+        if (cust) {
+          setSelectedCustomer(cust);
+        }
+      } else {
+        setSelectedCustomer(null);
+      }
+
+      // 3. Load items
+      if (order.items && order.items.length > 0) {
+        for (const item of order.items) {
+          let product = (item as any).product;
+          if (!product) {
+            product = await db.products.get(item.product_id);
+          }
+          if (product) {
+            addItem(product, item.quantity);
+          }
+        }
+      }
+
+      // 4. Set discount and charges
+      if (order.discount_amount && order.discount_amount > 0) {
+        setDiscount('flat', order.discount_amount);
+      }
+      if (order.additional_charges && order.additional_charges > 0) {
+        setAdditionalCharges(order.additional_charges, order.additional_charges_label || 'Labour / Freight');
+      }
+
+      // 5. Void the mistaken invoice if not already voided
+      if (order.status !== 'VOIDED') {
+        const cashierName = profile?.full_name || 'Cashier';
+        await voidLocalOrder(
+          order.id,
+          `Correction: Re-opened in POS for cashier bill edit (Inv #${order.invoice_no})`,
+          cashierName
+        );
+      }
+
+      playBeep(1800, 150);
+      triggerHaptic(80);
+      onClose();
+      navigate('/pos');
+    } catch (err) {
+      console.error('Failed to load bill for editing:', err);
+      alert('Error loading bill into cart. Please try again.');
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
       <div className="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col border-l border-slate-200">
@@ -170,7 +241,7 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Search by Invoice No, Orchardist Name, Payment Mode..."
+              placeholder="Search by Invoice No, Customer Name, Payment Mode..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600"
@@ -280,6 +351,15 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
 
                       {/* Action buttons */}
                       <div className="flex items-center gap-1 justify-end">
+                        <button
+                          type="button"
+                          onClick={() => handleEditOrder(order)}
+                          title="Edit / Correct Bill (Load into POS)"
+                          className="p-1.5 rounded-lg border border-teal-200 hover:bg-teal-50 text-[#0e525b] transition-colors"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => onReprintOrder(order)}

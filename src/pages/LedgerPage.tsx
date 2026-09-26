@@ -133,7 +133,7 @@ export const LedgerPage: React.FC = () => {
 
   const filteredOrders = orders.filter((o) => {
     const cust = o.customer_id ? customers.find((c) => c.id === o.customer_id) : null;
-    const custName = cust?.name || 'Walk-in Orchardist';
+    const custName = cust?.name || 'Walk-in Customer';
     const matchesSearch =
       !orderSearchQuery ||
       custName.toLowerCase().includes(orderSearchQuery.toLowerCase()) ||
@@ -159,7 +159,7 @@ export const LedgerPage: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-black text-slate-900 tracking-tight">Transactions</h1>
-            <p className="text-xs text-slate-500">Sales ledger & orchardist records</p>
+            <p className="text-xs text-slate-500">Sales ledger & customer records</p>
           </div>
           <div className="flex bg-[#e2edf0] p-1 rounded-xl">
             <button
@@ -230,7 +230,7 @@ export const LedgerPage: React.FC = () => {
               ) : (
                 filteredOrders.map((order) => {
                   const cust = order.customer_id ? customers.find((c) => c.id === order.customer_id) : null;
-                  const custName = cust?.name || 'Walk-in Orchardist';
+                  const custName = cust?.name || 'Walk-in Customer';
                   const formattedDate = order.created_at
                     ? new Date(order.created_at).toLocaleDateString('en-GB', {
                         day: '2-digit',
@@ -285,7 +285,7 @@ export const LedgerPage: React.FC = () => {
           </div>
         )}
 
-        {/* 2. ORCHARDISTS / KHATA TAB */}
+        {/* 2. CUSTOMERS / KHATA TAB */}
         {mobileTab === 'khata' && (
           <div className="space-y-3">
             {/* Search and Add button */}
@@ -294,7 +294,7 @@ export const LedgerPage: React.FC = () => {
                 <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search orchardist..."
+                  placeholder="Search customer..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#e2edf0] rounded-2xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0e525b] shadow-xs"
@@ -321,12 +321,12 @@ export const LedgerPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Orchardist Cards List */}
+            {/* Customer Cards List */}
             <div className="space-y-2.5">
               {customers.length === 0 ? (
                 <div className="p-8 text-center bg-white rounded-2xl border border-[#e2edf0] space-y-2">
                   <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
-                  <p className="text-sm font-bold text-slate-700">No orchardists found</p>
+                  <p className="text-sm font-bold text-slate-700">No customers found</p>
                 </div>
               ) : (
                 customers.map((c) => {
@@ -394,7 +394,7 @@ export const LedgerPage: React.FC = () => {
             <div className="flex items-center gap-2 mb-1">
               <BookOpen className="w-6 h-6 text-emerald-700" />
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                Orchardist Khata Ledger
+                Customer Khata Ledger
               </h1>
               <Badge variant="success" className="gap-1 font-mono text-[10px]">
                 <Database className="w-3 h-3" />
@@ -424,7 +424,7 @@ export const LedgerPage: React.FC = () => {
               className="gap-2 shadow-emerald-700/20"
             >
               <UserPlus className="w-4 h-4" />
-              <span>New Orchardist Account</span>
+              <span>New Customer Account</span>
             </Button>
           </div>
         </div>
@@ -436,11 +436,11 @@ export const LedgerPage: React.FC = () => {
           <div className="flex items-center gap-1 text-xl font-black text-amber-600 font-mono">
             {formatINR(totalOutstandingCredit)}
           </div>
-          <p className="text-[11px] text-slate-400">Total Udhar across registered orchardists</p>
+          <p className="text-[11px] text-slate-400">Total Udhar across registered customers</p>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1">
-          <span className="text-xs text-slate-500 font-medium">Registered Orchardists</span>
+          <span className="text-xs text-slate-500 font-medium">Registered Customers</span>
           <div className="text-xl font-black text-slate-900 font-mono">
             {customers.length} Accounts
           </div>
@@ -460,7 +460,7 @@ export const LedgerPage: React.FC = () => {
       <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
         <Input
           type="text"
-          placeholder="Search orchardist by Name, Phone Number, Village (Sandhu, Fagu...), or Orchard Name..."
+          placeholder="Search customer by Name, Phone Number, Village (Sandhu, Fagu...), or Orchard Name..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           leftIcon={<Search className="w-4 h-4 text-slate-400" />}
@@ -473,7 +473,7 @@ export const LedgerPage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
               <tr>
-                <th className="py-3 px-4">Orchardist Name</th>
+                <th className="py-3 px-4">Customer Name</th>
                 <th className="py-3 px-4">Phone</th>
                 <th className="py-3 px-4">Village / Orchard</th>
                 <th className="py-3 px-4">Mandi & Arhtiya</th>
@@ -493,7 +493,7 @@ export const LedgerPage: React.FC = () => {
               ) : customers.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-400">
-                    No matching orchardist accounts found.
+                    No matching customer accounts found.
                   </td>
                 </tr>
               ) : (
@@ -574,7 +574,7 @@ export const LedgerPage: React.FC = () => {
         </div>
 
         <div className="py-2.5 px-4 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex justify-between items-center">
-          <span>Showing {customers.length} orchardist accounts in IndexedDB</span>
+          <span>Showing {customers.length} customer accounts in IndexedDB</span>
           <span className="font-mono text-emerald-700 font-semibold">Zero Latency Khata Search</span>
         </div>
       </div>
@@ -704,7 +704,7 @@ export const LedgerPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
           <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
             <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-bold text-sm text-slate-900">Add New Orchardist Account</h3>
+              <h3 className="font-bold text-sm text-slate-900">Add New Customer Account</h3>
               <button
                 onClick={() => setIsNewCustomerModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
@@ -715,7 +715,7 @@ export const LedgerPage: React.FC = () => {
 
             <form onSubmit={handleCreateCustomer} className="p-5 space-y-3 text-xs">
               <div className="space-y-1">
-                <label className="font-bold text-slate-700 uppercase">Orchardist Full Name *</label>
+                <label className="font-bold text-slate-700 uppercase">Customer Full Name *</label>
                 <input
                   type="text"
                   required
@@ -781,7 +781,7 @@ export const LedgerPage: React.FC = () => {
                   <option value="22">22% — Long-term / High Risk Extended Credit</option>
                 </select>
                 <p className="text-[10px] text-slate-500">
-                  Auto-applied to products at checkout when this orchardist is selected.
+                  Auto-applied to products at checkout when this customer is selected.
                 </p>
               </div>
 

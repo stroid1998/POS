@@ -424,7 +424,7 @@ export const AuditPage: React.FC = () => {
         </div>
 
         {highRiskCustomers.length === 0 ? (
-          <p className="text-xs text-slate-500">All registered orchardists are currently within safe credit limits.</p>
+          <p className="text-xs text-slate-500">All registered customers are currently within safe credit limits.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {highRiskCustomers.map((c) => (

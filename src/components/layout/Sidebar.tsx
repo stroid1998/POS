@@ -34,7 +34,7 @@ export const Sidebar: React.FC = () => {
       name: 'Khata Ledger',
       to: '/ledger',
       icon: BookOpen,
-      description: 'Orchardist Udhar & Spray Credit',
+      description: 'Customer Khata & Credit',
     },
     {
       name: 'Products & Stock',

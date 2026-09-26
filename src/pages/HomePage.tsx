@@ -281,7 +281,7 @@ export const HomePage: React.FC = () => {
             </div>
             <div>
               <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Khata Ledger</p>
-              <p className="text-[10px] text-slate-500">Orchardist accounts & balances</p>
+              <p className="text-[10px] text-slate-500">Customer accounts & balances</p>
             </div>
           </button>
 
@@ -379,7 +379,7 @@ export const HomePage: React.FC = () => {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="font-bold text-xs text-slate-900 truncate">
-                          {cust ? cust.name : 'Walk-in Orchardist'}
+                          {cust ? cust.name : 'Walk-in Customer'}
                         </p>
                         {cust?.village && (
                           <span className="text-[10px] text-slate-500 font-normal">

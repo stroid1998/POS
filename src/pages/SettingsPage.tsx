@@ -221,7 +221,7 @@ Voliam Flexi,Insecticide,Syngenta,Thiamethoxam + Chlorantraniliprole,500,ML,1140
 Conika,Fungicide,Dhanuka,Kasugamycin + Copper Oxychloride,1,KG,950,1120,18,50,CNK-092,2027-11-20
 Neem Oil 10000 PPM,Bio-Pesticide,Local,Azadirachtin,1,LTR,450,550,12,60,NM-2026,2028-01-31`;
     } else {
-      filename = 'kanwar_sample_orchardists.csv';
+      filename = 'kanwar_sample_customers.csv';
       content = `name,phone,village,orchard_name,credit_limit,current_balance,credit_markup_percent,mandi_name,arhtiya_name
 Ramesh Verma,9816012345,Sandhu,Verma Royal Apple Estate,75000,12500,15,Parala Mandi,Shop #14 Hatu Fruit
 Surender Negi,9816155667,Fagu,Negi Golden Orchard,50000,0,10,Dhalli Mandi,Shop #8 Himalayan Agro
@@ -843,7 +843,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
             <div>
               <h4 className="font-bold text-slate-900 text-sm">Bulk Excel / CSV Data Ingestion</h4>
               <p className="text-xs text-slate-600">
-                Upload custom product inventory or orchardist khata accounts via CSV spreadsheet.
+                Upload custom product inventory or customer khata accounts via CSV spreadsheet.
               </p>
             </div>
 
@@ -863,7 +863,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                 className="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold text-xs flex items-center gap-1 transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Sample Orchardists CSV</span>
+                <span>Sample Customers CSV</span>
               </button>
             </div>
           </div>
@@ -901,7 +901,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                   : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
               }`}
             >
-              2. Import Orchardist Khata Ledger Accounts
+              2. Import Customer Khata Ledger Accounts
             </button>
           </div>
 
@@ -922,7 +922,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                 <Upload className="w-6 h-6" />
               </div>
               <span className="font-bold text-sm text-slate-900">
-                {importFileName ? `Selected: ${importFileName}` : `Choose ${importType === 'PRODUCTS' ? 'Products' : 'Orchardists'} CSV File`}
+                {importFileName ? `Selected: ${importFileName}` : `Choose ${importType === 'PRODUCTS' ? 'Products' : 'Customers'} CSV File`}
               </span>
               <p className="text-xs text-slate-500">
                 Click to browse or drag and drop comma-separated values (.csv)

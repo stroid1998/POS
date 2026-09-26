@@ -46,10 +46,10 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
             </div>
             <div>
               <h3 className="font-extrabold text-sm sm:text-base text-slate-900">
-                Select Orchardist / Customer
+                Select Customer
               </h3>
               <p className="text-[11px] text-slate-500">
-                Search local farmers by name, phone or village
+                Search customers by name, phone or village
               </p>
             </div>
           </div>
@@ -92,7 +92,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           {results.length === 0 ? (
             <div className="py-12 text-center space-y-3">
               <User className="w-10 h-10 text-slate-300 mx-auto" />
-              <p className="text-xs text-slate-500 font-medium">No orchardists matching "{search}"</p>
+              <p className="text-xs text-slate-500 font-medium">No customers matching "{search}"</p>
               <button
                 type="button"
                 onClick={() => setIsQuickCustomerOpen(true)}

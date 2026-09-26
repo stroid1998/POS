@@ -17,6 +17,8 @@ interface TransactionHubModalProps {
   onClose: () => void;
   onOpenRecentSales?: () => void;
   onOpenShiftClose?: () => void;
+  onOpenPaymentIn?: () => void;
+  onOpenSaleReturn?: () => void;
 }
 
 export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
@@ -24,6 +26,8 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
   onClose,
   onOpenRecentSales,
   onOpenShiftClose,
+  onOpenPaymentIn,
+  onOpenSaleReturn,
 }) => {
   const navigate = useNavigate();
 
@@ -72,7 +76,7 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
 
             <button
               type="button"
-              onClick={() => handleAction('/ledger')}
+              onClick={() => handleAction(onOpenPaymentIn ? undefined : '/ledger', onOpenPaymentIn)}
               className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
             >
               <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-emerald-700">
@@ -83,7 +87,7 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
 
             <button
               type="button"
-              onClick={() => handleAction(undefined, onOpenRecentSales)}
+              onClick={() => handleAction(undefined, onOpenSaleReturn || onOpenRecentSales)}
               className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
             >
               <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-amber-700">

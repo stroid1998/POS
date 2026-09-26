@@ -582,7 +582,7 @@ export const PosPage: React.FC = () => {
                   className="flex-1 py-2 px-3 rounded-xl border border-dashed border-slate-300 hover:border-emerald-500 text-slate-600 hover:text-emerald-700 text-xs font-bold flex items-center gap-2 transition-all bg-slate-50/50 hover:bg-emerald-50/30 truncate"
                 >
                   <User className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span className="truncate">Select Orchardist / Customer</span>
+                  <span className="truncate">Select Customer</span>
                 </button>
 
                 <button
@@ -990,13 +990,13 @@ export const PosPage: React.FC = () => {
         }}
       />
 
-      {/* Orchardist Customer Search & Selection Modal */}
+      {/* Customer Search & Selection Modal */}
       <CustomerSelectModal
         isOpen={isCustomerModalOpen}
         onClose={() => setIsCustomerModalOpen(false)}
         onSelectCustomer={(c) => {
           setSelectedCustomer(c);
-          setToast({ type: 'success', message: `Orchardist ${c.name} selected for bill` });
+          setToast({ type: 'success', message: `Customer ${c.name} selected for bill` });
         }}
       />
 

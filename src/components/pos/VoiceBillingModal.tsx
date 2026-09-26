@@ -11,6 +11,10 @@ import {
   Banknote,
   QrCode,
   Volume2,
+  Plus,
+  Minus,
+  Check,
+  Search,
 } from 'lucide-react';
 import { parseSpokenOrder, ParsedSpeechOrder } from '../../services/speechParser';
 import { Product, Customer } from '../../types/database';
@@ -35,6 +39,9 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
   const [transcript, setTranscript] = useState('');
   const [parsedResult, setParsedResult] = useState<ParsedSpeechOrder | null>(null);
   const [speechSupported, setSpeechSupported] = useState(true);
+  const [addedItemIds, setAddedItemIds] = useState<Record<string, boolean>>({});
+  const [activeUnmatchedSearch, setActiveUnmatchedSearch] = useState<string | null>(null);
+  const [manualSearchQuery, setManualSearchQuery] = useState('');
 
   const recognitionRef = useRef<any>(null);
   const addItem = useCartStore((state) => state.addItem);
@@ -54,7 +61,7 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = 'hi-IN'; // Tuned for Indian English/Hindi
+    recognition.lang = 'en-IN'; // Indian English & Hinglish Speech Model
 
     recognition.onresult = (event: any) => {
       let currentTranscript = '';
@@ -107,6 +114,7 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
     } else {
       setTranscript('');
       setParsedResult(null);
+      setAddedItemIds({});
       try {
         recognitionRef.current?.start();
         setIsListening(true);
@@ -115,6 +123,38 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
         console.error('Failed to start speech recognition:', err);
       }
     }
+  };
+
+  const handleUpdateItemQty = (productId: string, delta: number) => {
+    if (!parsedResult) return;
+    setParsedResult((prev) => {
+      if (!prev) return null;
+      const updatedItems = prev.detectedItems.map((it) => {
+        if (it.product.id === productId) {
+          const newQty = Math.max(1, it.quantity + delta);
+          return { ...it, quantity: newQty };
+        }
+        return it;
+      });
+      return { ...prev, detectedItems: updatedItems };
+    });
+  };
+
+  const handleAddSingleItem = (product: Product, quantity: number) => {
+    // If customer detected and not set yet, set them
+    if (parsedResult?.detectedCustomer) {
+      setSelectedCustomer(parsedResult.detectedCustomer);
+    }
+    if (parsedResult?.detectedPaymentMode === 'KHATA') {
+      setPricingTier('CREDIT');
+    } else if (parsedResult?.detectedPaymentMode === 'CASH') {
+      setPricingTier('CASH');
+    }
+
+    addItem(product, quantity);
+    playBeep(2000, 80);
+    triggerHaptic(50);
+    setAddedItemIds((prev) => ({ ...prev, [product.id]: true }));
   };
 
   const handleApplyToCart = () => {
@@ -132,9 +172,11 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
       setPricingTier('CASH');
     }
 
-    // 3. Add all detected items
+    // 3. Add all un-added items
     for (const item of parsedResult.detectedItems) {
-      addItem(item.product, item.quantity);
+      if (!addedItemIds[item.product.id]) {
+        addItem(item.product, item.quantity);
+      }
     }
 
     playBeep(2000, 120);
@@ -143,10 +185,10 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
   };
 
   const sampleVoicePrompts = [
-    'Ramesh Verma ko 2 bag calcium aur 1 bottle score khate me daal do',
+    'Ramesh Verma 2 bags Bavistin and 1 bottle Score khate me',
     'Suresh Sharma 5 kg urea cash me',
-    '2 bottle nativo aur 1 omite',
-    'M-45 do bag aur boron ek pack',
+    '2 bottle Nativo and 1 Omite',
+    '2 bags M-45 and 1 pack Boron',
   ];
 
   return (
@@ -161,7 +203,7 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
             <div>
               <h3 className="font-extrabold text-base tracking-tight">Speak-to-Bill™ Voice Assistant</h3>
               <p className="text-xs text-slate-400">
-                Natural Hindi & Hinglish Counter Speech Recognition
+                Natural English & Hinglish Counter Speech Recognition
               </p>
             </div>
           </div>
@@ -191,10 +233,10 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
 
           <div className="space-y-1">
             <p className="text-sm font-bold text-slate-900">
-              {isListening ? 'Listening to speech in Hindi/English...' : 'Click microphone or type phrase'}
+              {isListening ? 'Listening to speech in English / Hinglish...' : 'Click microphone or type phrase'}
             </p>
             <p className="text-xs text-slate-500 max-w-sm">
-              Speak naturally e.g. "Ramesh Verma ko 2 bag calcium aur 1 bottle score khate me"
+              Speak naturally e.g. "Ramesh Verma 2 bags Bavistin and 1 bottle Score khate me"
             </p>
           </div>
 
@@ -202,7 +244,7 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
           <div className="w-full">
             <input
               type="text"
-              placeholder="Or type spoken phrase here to test NLP..."
+              placeholder="Or type spoken phrase in English/Hinglish to test..."
               value={transcript}
               onChange={(e) => setTranscript(e.target.value)}
               className="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-600 font-medium shadow-xs"
@@ -300,30 +342,74 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
                     <span>No specific catalog chemicals recognized in speech phrase.</span>
                   </div>
                 ) : (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {parsedResult.detectedItems.map((item, idx) => {
                       const appliedPrice =
                         parsedResult.detectedPaymentMode === 'KHATA'
                           ? (item.product.credit_price || Math.round(item.product.retail_price * 1.15))
                           : item.product.retail_price;
+                      const isAdded = !!addedItemIds[item.product.id];
 
                       return (
                         <div
                           key={idx}
-                          className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between text-xs"
+                          className="p-3 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-3 text-xs"
                         >
-                          <div className="flex items-center gap-2">
-                            <Package className="w-4 h-4 text-emerald-600 shrink-0" />
-                            <div>
-                              <p className="font-bold text-slate-900">{item.product.name}</p>
-                              <p className="text-[10px] text-slate-500 font-mono">
-                                Qty: <strong>{item.quantity}</strong> {item.product.unit_measure} • Rate: {formatINR(appliedPrice)} • Batch: {item.product.batch_no}
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                              <Package className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-slate-900 truncate">{item.product.name}</p>
+                              <p className="text-[11px] text-slate-500 font-mono">
+                                Rate: {formatINR(appliedPrice)} • Batch: {item.product.batch_no}
                               </p>
                             </div>
                           </div>
 
-                          <div className="text-right font-mono font-black text-slate-900 text-xs">
+                          {/* Interactive Quantity Stepper */}
+                          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-0.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateItemQty(item.product.id, -1)}
+                              className="w-6 h-6 rounded-lg bg-white hover:bg-slate-200 flex items-center justify-center text-slate-700 active:scale-95 shadow-2xs font-bold"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="font-mono font-black text-slate-900 text-xs w-6 text-center">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateItemQty(item.product.id, 1)}
+                              className="w-6 h-6 rounded-lg bg-white hover:bg-slate-200 flex items-center justify-center text-slate-700 active:scale-95 shadow-2xs font-bold"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                          </div>
+
+                          {/* Line Total */}
+                          <div className="font-mono font-black text-slate-900 text-xs shrink-0 text-right min-w-16">
                             {formatINR(appliedPrice * item.quantity)}
+                          </div>
+
+                          {/* Direct + Add Button */}
+                          <div className="shrink-0">
+                            {isAdded ? (
+                              <span className="px-2.5 py-1.5 bg-emerald-100 text-emerald-800 rounded-xl font-bold text-[11px] flex items-center gap-1">
+                                <Check className="w-3 h-3" />
+                                <span>Added</span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleAddSingleItem(item.product, item.quantity)}
+                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-[11px] flex items-center gap-1 active:scale-95 transition-all shadow-xs"
+                              >
+                                <Plus className="w-3 h-3" />
+                                <span>Add</span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
@@ -332,11 +418,77 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
                 )}
               </div>
 
-              {/* Unmatched phrases warning */}
+              {/* Unmatched phrases warning with fallback matching */}
               {parsedResult.unmatchedPhrases.length > 0 && (
-                <div className="p-2 rounded-lg bg-slate-100 text-[11px] text-slate-600">
-                  <span className="font-bold">Unrecognized speech segments: </span>
-                  {parsedResult.unmatchedPhrases.join(', ')}
+                <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-2 text-xs">
+                  <div className="flex items-center justify-between text-amber-900 font-bold">
+                    <span className="flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Unrecognized speech words:</span>
+                    </span>
+                    <span className="text-[10px] text-amber-700">Tap below to map to product</span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {parsedResult.unmatchedPhrases.map((phrase, pIdx) => (
+                      <button
+                        key={pIdx}
+                        type="button"
+                        onClick={() => {
+                          setActiveUnmatchedSearch(activeUnmatchedSearch === phrase ? null : phrase);
+                          setManualSearchQuery(phrase);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-mono border transition-all ${
+                          activeUnmatchedSearch === phrase
+                            ? 'bg-amber-600 text-white border-amber-600'
+                            : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'
+                        }`}
+                      >
+                        "{phrase}" ▾
+                      </button>
+                    ))}
+                  </div>
+
+                  {activeUnmatchedSearch && (
+                    <div className="p-2.5 bg-white rounded-xl border border-amber-200 space-y-2 animate-in fade-in">
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="text"
+                          value={manualSearchQuery}
+                          onChange={(e) => setManualSearchQuery(e.target.value)}
+                          placeholder="Search catalog product to assign..."
+                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                          autoFocus
+                        />
+                      </div>
+
+                      <div className="max-h-32 overflow-y-auto divide-y divide-slate-100">
+                        {products
+                          .filter((p) =>
+                            manualSearchQuery
+                              ? p.name.toLowerCase().includes(manualSearchQuery.toLowerCase()) ||
+                                p.brand.toLowerCase().includes(manualSearchQuery.toLowerCase())
+                              : true
+                          )
+                          .slice(0, 5)
+                          .map((prod) => (
+                            <button
+                              key={prod.id}
+                              type="button"
+                              onClick={() => {
+                                handleAddSingleItem(prod, 1);
+                                setActiveUnmatchedSearch(null);
+                              }}
+                              className="w-full text-left py-1.5 px-2 hover:bg-slate-50 rounded flex items-center justify-between text-xs"
+                            >
+                              <span className="font-bold text-slate-800">{prod.name}</span>
+                              <span className="text-[10px] text-emerald-700 font-bold">+ Add 1 {prod.unit_measure}</span>
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -360,7 +512,7 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
             className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 active:scale-95 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-2 transition-all"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>Apply to Cart & Review ({parsedResult?.detectedItems.length || 0} items)</span>
+            <span>Apply All to Cart & Review ({parsedResult?.detectedItems.length || 0} items)</span>
           </button>
         </div>
       </div>
