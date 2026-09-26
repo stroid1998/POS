@@ -10,7 +10,6 @@ import {
   User,
   ShieldCheck,
   ArrowLeft,
-  Search,
   UserPlus,
   Truck,
   Percent,
@@ -20,14 +19,16 @@ import {
 } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { useAuth } from '../../context/AuthContext';
-import { db, enqueueOfflineOrder, searchLocalCustomers } from '../../lib/db';
+import { db, enqueueOfflineOrder } from '../../lib/db';
 import { syncEngine } from '../../services/syncEngine';
 import { formatINR } from '../../lib/utils';
 import { generateClientOrderId, generateInvoiceNumber, CompletedSale } from '../../lib/receipt';
-import { PaymentMode, Order, Customer } from '../../types/database';
+import { PaymentMode, Order } from '../../types/database';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 import { OwnerPinModal } from './OwnerPinModal';
 import { QuickCustomerModal } from '../pos/QuickCustomerModal';
+import { CustomerSelectModal } from '../pos/CustomerSelectModal';
+
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -150,19 +151,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   // Customer search picker modal state
   const [showCustomerPicker, setShowCustomerPicker] = useState<boolean>(false);
-  const [customerSearchQuery, setCustomerSearchQuery] = useState<string>('');
-  const [customerSearchResults, setCustomerSearchResults] = useState<Customer[]>([]);
 
   const merchantVpa = 'kanwar.enterprises@upi';
-
-  // Customer search for customer picker
-  useEffect(() => {
-    if (showCustomerPicker) {
-      searchLocalCustomers(customerSearchQuery).then((results) => {
-        setCustomerSearchResults(results);
-      });
-    }
-  }, [showCustomerPicker, customerSearchQuery]);
 
   // Keep cash tendered in sync when netAmount changes if it matched previous ceil
   useEffect(() => {
@@ -404,7 +394,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </div>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+            <div
+              onClick={() => setShowCustomerPicker(true)}
+              className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3 cursor-pointer hover:bg-teal-50/40 active:bg-teal-50/70 transition-colors"
+            >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-full bg-[#0e525b]/10 border border-[#0e525b]/20 text-[#0e525b] flex items-center justify-center font-bold text-xs shrink-0">
                   {selectedCustomer ? (
@@ -432,8 +425,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               {selectedCustomer && (
                 <button
                   type="button"
-                  onClick={() => setSelectedCustomer(null)}
-                  className="text-[10px] font-bold text-slate-400 hover:text-rose-600 px-1 py-0.5 rounded"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedCustomer(null);
+                  }}
+                  className="text-[10px] font-bold text-slate-400 hover:text-rose-600 px-2 py-1 rounded bg-white border border-slate-200"
                   title="Switch to Walk-in customer"
                 >
                   Clear
@@ -1047,22 +1043,35 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowCustomerPicker(true)}
-                    className="px-3 py-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
+                    className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors shadow-2xs"
                   >
                     {selectedCustomer ? 'Change Customer' : 'Select Customer'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsQuickCustomerOpen(true)}
-                    className="px-3 py-1 rounded-xl bg-[#0e525b] hover:bg-[#093c43] text-white text-xs font-bold flex items-center gap-1 transition-colors"
+                    className="px-3 py-1.5 rounded-xl bg-[#0e525b] hover:bg-[#093c43] text-white text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>+ New Customer</span>
                   </button>
+                  {selectedCustomer && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCustomer(null)}
+                      className="px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors"
+                      title="Switch to Walk-in customer"
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between">
+              <div
+                onClick={() => setShowCustomerPicker(true)}
+                className="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between cursor-pointer hover:border-teal-300 hover:bg-teal-50/20 transition-all"
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#0e525b]/10 text-[#0e525b] flex items-center justify-center font-bold text-sm">
                     {selectedCustomer ? selectedCustomer.name.charAt(0).toUpperCase() : <User className="w-5 h-5" />}
@@ -1583,109 +1592,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         </div>
       </div>
 
-      {/* ============================================================ */}
-      {/* CUSTOMER PICKER MODAL (SHARED MOBILE / DESKTOP)              */}
-      {/* ============================================================ */}
-      {showCustomerPicker && (
-        <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex flex-col justify-end md:justify-center md:items-center p-0 md:p-4 animate-in fade-in">
-          <div className="bg-white rounded-t-3xl md:rounded-2xl w-full md:max-w-md max-h-[85vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom md:zoom-in-95 duration-200">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div>
-                <h4 className="font-extrabold text-slate-900 text-sm">Select Customer</h4>
-                <p className="text-xs text-slate-500">Pick customer for invoice & Khata ledger</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCustomerPicker(false)}
-                className="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 flex items-center justify-center text-slate-700"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-3 border-b border-slate-100">
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={customerSearchQuery}
-                  onChange={(e) => setCustomerSearchQuery(e.target.value)}
-                  placeholder="Search by name, phone or village..."
-                  className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0e525b]"
-                  autoFocus
-                />
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-3 space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCustomerPicker(false);
-                  setIsQuickCustomerOpen(true);
-                }}
-                className="w-full text-left p-3 rounded-xl border border-teal-200 bg-teal-50/80 hover:bg-teal-100 flex items-center justify-between text-[#0e525b] font-bold text-xs"
-              >
-                <div className="flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-[#0e525b]" />
-                  <span>+ Add New Customer</span>
-                </div>
-                <span className="text-[10px] bg-white px-2 py-0.5 rounded border border-teal-200 font-bold">New</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCustomer(null);
-                  setShowCustomerPicker(false);
-                }}
-                className="w-full text-left p-3 rounded-xl border border-dashed border-slate-300 hover:bg-slate-50 flex items-center justify-between"
-              >
-                <div>
-                  <p className="font-bold text-xs text-slate-800">Walk-in / Cash Customer</p>
-                  <p className="text-[11px] text-slate-500">Standard counter customer without Khata ledger</p>
-                </div>
-                {!selectedCustomer && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-              </button>
-
-              {customerSearchResults.map((c) => {
-                const isSelected = selectedCustomer?.id === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCustomer(c);
-                      setShowCustomerPicker(false);
-                    }}
-                    className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between ${
-                      isSelected
-                        ? 'border-[#0e525b] bg-teal-50/50'
-                        : 'border-slate-200 hover:border-teal-200 bg-white'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs text-slate-900 truncate">{c.name}</span>
-                        {c.village && (
-                          <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded">
-                            {c.village}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5 font-mono">{c.phone}</p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-xs font-mono font-bold text-slate-800">Bal: {formatINR(c.current_balance)}</p>
-                      <p className="text-[10px] text-slate-400 font-mono">Limit: {formatINR(c.credit_limit)}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Customer Selection Modal (Portaled at z-[70]) */}
+      <CustomerSelectModal
+        isOpen={showCustomerPicker}
+        onClose={() => setShowCustomerPicker(false)}
+        onSelectCustomer={(c) => {
+          setSelectedCustomer(c);
+          setShowCustomerPicker(false);
+        }}
+      />
 
       {/* Owner PIN Override Modal */}
       {selectedCustomer && (
@@ -1702,12 +1617,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         />
       )}
 
-      {/* Inline Quick Customer Modal */}
+      {/* Inline Quick Customer Modal (Portaled at z-[90]) */}
       <QuickCustomerModal
         isOpen={isQuickCustomerOpen}
         onClose={() => setIsQuickCustomerOpen(false)}
         onCustomerCreated={(c) => {
           setSelectedCustomer(c);
+          setIsQuickCustomerOpen(false);
           setShowCustomerPicker(false);
         }}
       />

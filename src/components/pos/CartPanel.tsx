@@ -1,25 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   ShoppingCart,
   Trash2,
   User,
   AlertTriangle,
   ArrowRight,
-  Search,
   X,
   Banknote,
   BookOpen,
   UserPlus,
   Truck,
-  Plus,
 } from 'lucide-react';
 import { useCartStore, CartItem } from '../../store/useCartStore';
 import { CartItemRow } from './CartItemRow';
 import { OwnerPinModal } from '../checkout/OwnerPinModal';
+import { CustomerSelectModal } from './CustomerSelectModal';
 import { QuickCustomerModal } from './QuickCustomerModal';
 import { formatINR } from '../../lib/utils';
-import { searchLocalCustomers } from '../../lib/db';
-import { Customer } from '../../types/database';
+
 
 interface CartPanelProps {
   onCheckout?: () => void;
@@ -50,10 +48,8 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
   const getNetAmount = useCartStore((state) => state.getNetAmount);
   const getItemCount = useCartStore((state) => state.getItemCount);
 
-  // Customer search & quick add state
+  // Customer selection modal state
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
-  const [customerSearch, setCustomerSearch] = useState('');
-  const [customerResults, setCustomerResults] = useState<Customer[]>([]);
   const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState(false);
 
   // Owner PIN Override state for Floor Price (MSP)
@@ -66,12 +62,6 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
     item: null,
     intendedPrice: 0,
   });
-
-  useEffect(() => {
-    if (customerModalOpen) {
-      searchLocalCustomers(customerSearch).then(setCustomerResults);
-    }
-  }, [customerSearch, customerModalOpen]);
 
   const subtotal = getSubtotal();
   const discountAmount = getDiscountAmount();
@@ -361,83 +351,26 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
         </div>
       )}
 
-      {/* Customer Selection Modal */}
-      {customerModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[80vh]">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="font-bold text-sm text-slate-900">Select Customer Account</h3>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsQuickCustomerOpen(true)}
-                  className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#0e525b] text-xs font-bold flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>New Customer</span>
-                </button>
-                <button
-                  onClick={() => setCustomerModalOpen(false)}
-                  className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
+      {/* Customer Selection Modal (Portaled at z-[70]) */}
+      <CustomerSelectModal
+        isOpen={customerModalOpen}
+        onClose={() => setCustomerModalOpen(false)}
+        onSelectCustomer={(c) => {
+          setSelectedCustomer(c);
+          setCustomerModalOpen(false);
+        }}
+      />
 
-            <div className="p-3 border-b border-slate-200">
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  placeholder="Search by Name, Phone, Village..."
-                  value={customerSearch}
-                  onChange={(e) => setCustomerSearch(e.target.value)}
-                  autoFocus
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-            </div>
+      {/* Quick Customer Registration Modal (Portaled at z-[90]) */}
+      <QuickCustomerModal
+        isOpen={isQuickCustomerOpen}
+        onClose={() => setIsQuickCustomerOpen(false)}
+        onCustomerCreated={(c) => {
+          setSelectedCustomer(c);
+          setIsQuickCustomerOpen(false);
+        }}
+      />
 
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 p-2">
-              {customerResults.length === 0 ? (
-                <div className="py-8 text-center space-y-2">
-                  <p className="text-xs text-slate-400">No customers found</p>
-                  <button
-                    type="button"
-                    onClick={() => setIsQuickCustomerOpen(true)}
-                    className="px-3 py-1.5 bg-[#0e525b] text-white rounded-xl text-xs font-bold"
-                  >
-                    + Register "{customerSearch}" as New Customer
-                  </button>
-                </div>
-              ) : (
-                customerResults.map((c) => (
-                  <div
-                    key={c.id}
-                    onClick={() => {
-                      setSelectedCustomer(c);
-                      setCustomerModalOpen(false);
-                    }}
-                    className="p-3 rounded-xl hover:bg-emerald-50/80 cursor-pointer flex items-center justify-between text-xs transition-colors"
-                  >
-                    <div>
-                      <p className="font-bold text-slate-900 text-sm">{c.name}</p>
-                      <p className="text-slate-500 text-[11px]">
-                        {c.village} • Phone: {c.phone}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-amber-700 font-mono font-bold">{formatINR(c.current_balance)}</p>
-                      <p className="text-[10px] text-slate-400">Limit: {formatINR(c.credit_limit)}</p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Owner PIN Modal for Floor Price (MSP) Override */}
       {pinModalState.item && (
@@ -451,16 +384,6 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
           intendedPrice={pinModalState.intendedPrice}
         />
       )}
-
-      {/* Inline Quick Customer Modal */}
-      <QuickCustomerModal
-        isOpen={isQuickCustomerOpen}
-        onClose={() => setIsQuickCustomerOpen(false)}
-        onCustomerCreated={(c) => {
-          setSelectedCustomer(c);
-          setCustomerModalOpen(false);
-        }}
-      />
     </div>
   );
 };

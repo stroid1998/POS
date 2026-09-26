@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   ChevronDown,
   Trash2,
@@ -9,15 +9,13 @@ import {
   User,
   UserPlus,
   Truck,
-  Search,
-  X,
 } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { formatINR } from '../../lib/utils';
 import { playBeep, triggerHaptic } from '../../lib/sound';
+import { CustomerSelectModal } from './CustomerSelectModal';
 import { QuickCustomerModal } from './QuickCustomerModal';
-import { searchLocalCustomers } from '../../lib/db';
-import { Customer } from '../../types/database';
+
 
 interface MobileCartSheetProps {
   isOpen: boolean;
@@ -52,19 +50,11 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
   const getItemCount = useCartStore((state) => state.getItemCount);
 
   // Modals state
-  const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState(false);
   const [showCustomerPicker, setShowCustomerPicker] = useState(false);
-  const [customerSearch, setCustomerSearch] = useState('');
-  const [customerResults, setCustomerResults] = useState<Customer[]>([]);
+  const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState(false);
 
   // Accordion for discount & extra charges
   const [showExtras, setShowExtras] = useState(false);
-
-  useEffect(() => {
-    if (showCustomerPicker) {
-      searchLocalCustomers(customerSearch).then(setCustomerResults);
-    }
-  }, [customerSearch, showCustomerPicker]);
 
   if (!isOpen) return null;
 
@@ -391,57 +381,15 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
         </div>
       </div>
 
-      {/* Mobile Customer Picker Sheet */}
-      {showCustomerPicker && (
-        <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in">
-          <div className="bg-white rounded-t-3xl max-h-[80vh] flex flex-col overflow-hidden p-4 space-y-3">
-            <div className="flex justify-between items-center border-b pb-2">
-              <h4 className="font-bold text-sm">Select Customer</h4>
-              <button onClick={() => setShowCustomerPicker(false)}>
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search by name, phone or village..."
-                value={customerSearch}
-                onChange={(e) => setCustomerSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 border rounded-xl text-xs"
-              />
-            </div>
-            <div className="flex-1 overflow-y-auto divide-y max-h-48">
-              {customerResults.map((c) => (
-                <div
-                  key={c.id}
-                  onClick={() => {
-                    setSelectedCustomer(c);
-                    setShowCustomerPicker(false);
-                  }}
-                  className="p-2.5 hover:bg-teal-50 cursor-pointer flex justify-between items-center text-xs"
-                >
-                  <div>
-                    <p className="font-bold text-slate-900">{c.name}</p>
-                    <p className="text-[10px] text-slate-500">{c.village} • {c.phone}</p>
-                  </div>
-                  <span className="font-mono text-amber-700 font-bold">{formatINR(c.current_balance)}</span>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setShowCustomerPicker(false);
-                setIsQuickCustomerOpen(true);
-              }}
-              className="w-full py-2.5 bg-[#0e525b] text-white rounded-xl text-xs font-bold"
-            >
-              + Register New Customer
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Customer Selection Modal */}
+      <CustomerSelectModal
+        isOpen={showCustomerPicker}
+        onClose={() => setShowCustomerPicker(false)}
+        onSelectCustomer={(c) => {
+          setSelectedCustomer(c);
+          setShowCustomerPicker(false);
+        }}
+      />
 
       {/* Quick Customer Modal */}
       <QuickCustomerModal
@@ -449,9 +397,10 @@ export const MobileCartSheet: React.FC<MobileCartSheetProps> = ({
         onClose={() => setIsQuickCustomerOpen(false)}
         onCustomerCreated={(c) => {
           setSelectedCustomer(c);
-          setShowCustomerPicker(false);
+          setIsQuickCustomerOpen(false);
         }}
       />
     </div>
   );
 };
+

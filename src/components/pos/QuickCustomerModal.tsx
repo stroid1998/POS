@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, UserPlus, Check } from 'lucide-react';
 import { createLocalCustomer } from '../../lib/db';
 import { Customer } from '../../types/database';
@@ -82,8 +83,8 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in">
       <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
         {/* Header */}
         <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-[#f0f5f7]">
@@ -213,6 +214,7 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

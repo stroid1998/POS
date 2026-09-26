@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Search, X, User, UserPlus } from 'lucide-react';
 import { Customer } from '../../types/database';
 import { searchLocalCustomers } from '../../lib/db';
@@ -28,8 +29,9 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+  return createPortal(
+    <>
+      <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4">
       {/* Backdrop */}
       <div
         onClick={onClose}
@@ -132,6 +134,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           )}
         </div>
       </div>
+    </div>
 
       {/* Inline Quick Customer Modal */}
       <QuickCustomerModal
@@ -143,6 +146,8 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           onClose();
         }}
       />
-    </div>
+    </>,
+    document.body
   );
 };
+
