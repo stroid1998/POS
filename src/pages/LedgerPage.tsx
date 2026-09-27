@@ -14,6 +14,7 @@ import {
   Building2,
   Calendar,
   Printer,
+  Share2,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -26,7 +27,7 @@ import { CustomerStatementModal } from '../components/ledger/CustomerStatementMo
 import { SettlementModal } from '../components/ledger/SettlementModal';
 import { MandiArhtiyaReportModal } from '../components/ledger/MandiArhtiyaReportModal';
 import { ReceiptModal } from '../components/checkout/ReceiptModal';
-import { CompletedSale } from '../lib/receipt';
+import { CompletedSale, generateWhatsAppKhataReminderUrl } from '../lib/receipt';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export const LedgerPage: React.FC = () => {
@@ -421,6 +422,19 @@ export const LedgerPage: React.FC = () => {
                         >
                           Settle Udhar
                         </button>
+                        {c.current_balance > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const url = generateWhatsAppKhataReminderUrl(c);
+                              window.open(url, '_blank');
+                            }}
+                            className="p-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors shrink-0 shadow-xs flex items-center justify-center"
+                            title="Send WhatsApp Payment Reminder"
+                          >
+                            <Share2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -611,6 +625,21 @@ export const LedgerPage: React.FC = () => {
                           <Wallet className="w-3 h-3 text-emerald-200" />
                           <span>Settle</span>
                         </button>
+
+                        {c.current_balance > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const url = generateWhatsAppKhataReminderUrl(c);
+                              window.open(url, '_blank');
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-green-600 hover:bg-green-500 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition-colors shadow-xs"
+                            title="Send WhatsApp Payment Reminder"
+                          >
+                            <Share2 className="w-3 h-3 text-white" />
+                            <span>WhatsApp</span>
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );

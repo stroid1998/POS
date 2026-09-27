@@ -15,19 +15,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { db } from '../lib/db';
 import { Customer, Product, Order } from '../types/database';
 import { GstReportModal } from '../components/reports/GstReportModal';
-
-interface ProductMarginItem {
-  id: string;
-  product_id: string;
-  distributor_name: string;
-  wholesale_cost: number;
-  landed_cost: number;
-  margin_percentage: number;
-  retail_price_cache: number;
-  product_name?: string;
-  category?: string;
-  brand?: string;
-}
+import { AuditDetailModal, AuditDrillDownType, ProductMarginItem } from '../components/audit/AuditDetailModal';
 
 export const AuditPage: React.FC = () => {
   const [margins, setMargins] = useState<ProductMarginItem[]>([]);
@@ -35,6 +23,15 @@ export const AuditPage: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [isGstModalOpen, setIsGstModalOpen] = useState(false);
+
+  // Drill-down Detail Modal State
+  const [drillDownType, setDrillDownType] = useState<AuditDrillDownType | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+
+  const openDrillDown = (type: AuditDrillDownType) => {
+    setDrillDownType(type);
+    setIsDetailModalOpen(true);
+  };
 
   // Reconciliation states
   const [cashTotal, setCashTotal] = useState(0);
@@ -197,68 +194,86 @@ export const AuditPage: React.FC = () => {
           </div>
         </div>
 
-        {/* 2x2 Grid of KPI Cards (Screen 6) */}
+        {/* 2x2 Grid of KPI Cards (Screen 6) - All Clickable for Instant Drill-Down */}
         <div className="grid grid-cols-2 gap-3">
           {/* Card 1: Entries */}
-          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1">
+          <div
+            onClick={() => openDrillDown('SALES_ORDERS')}
+            className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1 cursor-pointer hover:border-teal-500 hover:shadow-sm active:scale-95 transition-all group"
+          >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Entries</span>
-              <div className="w-7 h-7 rounded-xl bg-teal-50 text-[#0e525b] flex items-center justify-center">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider group-hover:text-teal-700">Entries</span>
+              <div className="w-7 h-7 rounded-xl bg-teal-50 text-[#0e525b] flex items-center justify-center group-hover:bg-teal-100">
                 <FileText className="w-3.5 h-3.5" />
               </div>
             </div>
             <div className="text-2xl font-black text-slate-900 font-mono pt-1">
               {totalEntries}
             </div>
-            <p className="text-[10px] text-slate-400">Total sale receipts</p>
+            <p className="text-[10px] text-teal-600 font-medium">Tap to view receipts →</p>
           </div>
 
           {/* Card 2: Total Amount */}
-          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1">
+          <div
+            onClick={() => openDrillDown('SALES_ORDERS')}
+            className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1 cursor-pointer hover:border-teal-500 hover:shadow-sm active:scale-95 transition-all group"
+          >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Amount</span>
-              <div className="w-7 h-7 rounded-xl bg-teal-50 text-[#0e525b] flex items-center justify-center">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider group-hover:text-teal-700">Total Amount</span>
+              <div className="w-7 h-7 rounded-xl bg-teal-50 text-[#0e525b] flex items-center justify-center group-hover:bg-teal-100">
                 <TrendingUp className="w-3.5 h-3.5" />
               </div>
             </div>
             <div className="text-xl font-black text-[#0e525b] font-mono pt-1 truncate">
               {formatINR(totalSales)}
             </div>
-            <p className="text-[10px] text-slate-400">Gross billing</p>
+            <p className="text-[10px] text-teal-600 font-medium">Tap for order ledger →</p>
           </div>
 
           {/* Card 3: Received Amount */}
-          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1">
+          <div
+            onClick={() => openDrillDown('COLLECTIONS')}
+            className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1 cursor-pointer hover:border-emerald-500 hover:shadow-sm active:scale-95 transition-all group"
+          >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Received</span>
-              <div className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider group-hover:text-emerald-700">Received</span>
+              <div className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:bg-emerald-100">
                 <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
             </div>
             <div className="text-xl font-black text-emerald-700 font-mono pt-1 truncate">
               {formatINR(receivedAmount)}
             </div>
-            <p className="text-[10px] text-emerald-600 font-medium">Cash + UPI paid</p>
+            <p className="text-[10px] text-emerald-600 font-medium">Cash + UPI paid →</p>
           </div>
 
           {/* Card 4: Unpaid Amount */}
-          <div className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1">
+          <div
+            onClick={() => openDrillDown('KHATA_RECEIVABLES')}
+            className="bg-white rounded-2xl p-3.5 border border-[#e2edf0] shadow-xs space-y-1 cursor-pointer hover:border-amber-500 hover:shadow-sm active:scale-95 transition-all group"
+          >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Unpaid</span>
-              <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider group-hover:text-amber-700">Unpaid</span>
+              <div className="w-7 h-7 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center group-hover:bg-amber-100">
                 <AlertTriangle className="w-3.5 h-3.5" />
               </div>
             </div>
             <div className="text-xl font-black text-amber-700 font-mono pt-1 truncate">
               {formatINR(unpaidAmount)}
             </div>
-            <p className="text-[10px] text-amber-600 font-medium">Khata seasonal credit</p>
+            <p className="text-[10px] text-amber-600 font-medium">View Khata list →</p>
           </div>
         </div>
 
         {/* Payment Modes Distribution Card */}
-        <div className="bg-white rounded-2xl p-4 border border-[#e2edf0] shadow-xs space-y-3">
-          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Collection Channels</h3>
+        <div
+          onClick={() => openDrillDown('COLLECTIONS')}
+          className="bg-white rounded-2xl p-4 border border-[#e2edf0] shadow-xs space-y-3 cursor-pointer hover:border-teal-500 transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Collection Channels</h3>
+            <span className="text-[10px] font-bold text-teal-600">Details →</span>
+          </div>
           <div className="space-y-2 text-xs">
             <div className="flex justify-between items-center">
               <span className="text-slate-600 font-medium">Cash in Drawer</span>
@@ -335,36 +350,66 @@ export const AuditPage: React.FC = () => {
           </div>
         </div>
 
-      {/* KPI Cards */}
+      {/* KPI Cards - Clickable for Instant Full Drill-Down */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1">
-          <span className="text-xs font-semibold text-slate-500">Average Gross Margin</span>
+        <div
+          onClick={() => openDrillDown('PRODUCT_MARGINS')}
+          className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1 cursor-pointer hover:border-emerald-500 hover:shadow-md hover:-translate-y-0.5 transition-all group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 group-hover:text-emerald-700">Average Gross Margin</span>
+            <span className="text-[10px] text-emerald-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity">View →</span>
+          </div>
           <div className="text-2xl font-black text-emerald-600 font-mono">{avgMargin}%</div>
           <p className="text-[11px] text-slate-400">Across active fungicides & inputs</p>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1">
-          <span className="text-xs font-semibold text-slate-500">Total Khata Credit Risk</span>
+        <div
+          onClick={() => openDrillDown('KHATA_RECEIVABLES')}
+          className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1 cursor-pointer hover:border-amber-500 hover:shadow-md hover:-translate-y-0.5 transition-all group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 group-hover:text-amber-700">Total Khata Credit Risk</span>
+            <span className="text-[10px] text-amber-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity">View →</span>
+          </div>
           <div className="text-2xl font-black text-amber-700 font-mono">
             {formatINR(totalOutstandingKhata)}
           </div>
           <p className="text-[11px] text-slate-400">{highRiskCustomers.length} accounts near limit</p>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1">
-          <span className="text-xs font-semibold text-slate-500">Today's Cash in Drawer</span>
+        <div
+          onClick={() => openDrillDown('COLLECTIONS')}
+          className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1 cursor-pointer hover:border-slate-400 hover:shadow-md hover:-translate-y-0.5 transition-all group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 group-hover:text-slate-900">Today's Cash in Drawer</span>
+            <span className="text-[10px] text-slate-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity">View →</span>
+          </div>
           <div className="text-2xl font-black text-slate-900 font-mono">{formatINR(cashTotal)}</div>
           <p className="text-[11px] text-slate-400">Tendered cash collections</p>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1">
-          <span className="text-xs font-semibold text-slate-500">UPI Payments Settled</span>
+        <div
+          onClick={() => openDrillDown('COLLECTIONS')}
+          className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1 cursor-pointer hover:border-sky-500 hover:shadow-md hover:-translate-y-0.5 transition-all group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 group-hover:text-sky-700">UPI Payments Settled</span>
+            <span className="text-[10px] text-sky-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity">View →</span>
+          </div>
           <div className="text-2xl font-black text-sky-600 font-mono">{formatINR(upiTotal)}</div>
           <p className="text-[11px] text-slate-400">QR collections into merchant VPA</p>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1">
-          <span className="text-xs font-semibold text-slate-500">Today's Khata Issued</span>
+        <div
+          onClick={() => openDrillDown('KHATA_RECEIVABLES')}
+          className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-1 cursor-pointer hover:border-purple-500 hover:shadow-md hover:-translate-y-0.5 transition-all group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 group-hover:text-purple-700">Today's Khata Issued</span>
+            <span className="text-[10px] text-purple-600 font-bold opacity-0 group-hover:opacity-100 transition-opacity">View →</span>
+          </div>
           <div className="text-2xl font-black text-purple-700 font-mono">{formatINR(khataTotal)}</div>
           <p className="text-[11px] text-slate-400">Unsettled credit sales today</p>
         </div>
@@ -441,9 +486,18 @@ export const AuditPage: React.FC = () => {
 
       {/* Credit Exposure Watchlist */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
-        <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
-          <AlertTriangle className="w-5 h-5 text-amber-600" />
-          <span>High-Risk Seasonal Khata Accounts (&gt; 80% of Credit Limit)</span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
+            <AlertTriangle className="w-5 h-5 text-amber-600" />
+            <span>High-Risk Seasonal Khata Accounts (&gt; 80% of Credit Limit)</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => openDrillDown('HIGH_RISK_CREDIT')}
+            className="text-xs font-bold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+          >
+            Manage Risk & Reminders ({highRiskCustomers.length}) →
+          </button>
         </div>
 
         {highRiskCustomers.length === 0 ? (
@@ -451,7 +505,11 @@ export const AuditPage: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {highRiskCustomers.map((c) => (
-              <div key={c.id} className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs space-y-1">
+              <div
+                key={c.id}
+                onClick={() => openDrillDown('HIGH_RISK_CREDIT')}
+                className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs space-y-1 cursor-pointer hover:border-amber-400 hover:shadow-xs transition-all"
+              >
                 <div className="flex justify-between font-bold text-slate-900">
                   <span>{c.name}</span>
                   <span className="text-amber-800 font-mono">{formatINR(c.current_balance)}</span>
@@ -477,6 +535,22 @@ export const AuditPage: React.FC = () => {
       <GstReportModal
         isOpen={isGstModalOpen}
         onClose={() => setIsGstModalOpen(false)}
+      />
+
+      {/* Interactive Audit KPI Drill-Down Modal */}
+      <AuditDetailModal
+        isOpen={isDetailModalOpen}
+        onClose={() => {
+          setIsDetailModalOpen(false);
+          setDrillDownType(null);
+        }}
+        drillDownType={drillDownType}
+        orders={orders}
+        customers={customers}
+        margins={margins}
+        cashTotal={cashTotal}
+        upiTotal={upiTotal}
+        khataTotal={khataTotal}
       />
     </div>
   );

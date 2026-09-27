@@ -97,8 +97,47 @@ export const LoginPage: React.FC = () => {
           </Button>
         </form>
 
+        {/* 1-Click Quick Login for Local Terminal / Testing */}
+        <div className="pt-2 border-t border-slate-800 space-y-2">
+          <p className="text-[11px] font-bold text-slate-400 text-center uppercase tracking-wider">
+            Quick Offline / Terminal Login
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                await signIn('demo-owner@kanwar.com', 'demo');
+                navigate(from, { replace: true });
+              }}
+              className="py-2 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 text-xs font-bold transition-all text-center cursor-pointer active:scale-95"
+            >
+              👑 Owner
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await signIn('demo-manager@kanwar.com', 'demo');
+                navigate(from, { replace: true });
+              }}
+              className="py-2 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 text-xs font-bold transition-all text-center cursor-pointer active:scale-95"
+            >
+              💼 Manager
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await signIn('demo-staff@kanwar.com', 'demo');
+                navigate(from, { replace: true });
+              }}
+              className="py-2 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 text-xs font-bold transition-all text-center cursor-pointer active:scale-95"
+            >
+              🛒 Cashier
+            </button>
+          </div>
+        </div>
+
         {/* Regulatory footer */}
-        <div className="text-center text-[11px] text-slate-400 pt-2 border-t border-slate-800 mt-6">
+        <div className="text-center text-[11px] text-slate-400 pt-1 border-t border-slate-800">
           <span>Protected by Postgres Row Level Security (RLS) & IndexedDB Dexie Cache</span>
         </div>
       </div>

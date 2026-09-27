@@ -20,6 +20,8 @@ import {
   Clock,
   User,
   Zap,
+  FileText,
+  Barcode,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { ProductCard } from '../components/pos/ProductCard';
@@ -38,6 +40,8 @@ import { InPosSettlementModal } from '../components/pos/InPosSettlementModal';
 import { InPosReturnModal } from '../components/pos/InPosReturnModal';
 import { QuickCustomerModal } from '../components/pos/QuickCustomerModal';
 import { CustomerSelectModal } from '../components/pos/CustomerSelectModal';
+import { EstimatesListModal } from '../components/pos/EstimatesListModal';
+import { BarcodeStickerModal } from '../components/inventory/BarcodeStickerModal';
 import { Toast } from '../components/ui/Toast';
 import {
   searchLocalCustomers,
@@ -83,6 +87,8 @@ export const PosPage: React.FC = () => {
   const [isSettlementModalOpen, setIsSettlementModalOpen] = useState<boolean>(false);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState<boolean>(false);
   const [isQuickCustomerModalOpen, setIsQuickCustomerModalOpen] = useState<boolean>(false);
+  const [isEstimatesListOpen, setIsEstimatesListOpen] = useState<boolean>(false);
+  const [isBarcodeStickerOpen, setIsBarcodeStickerOpen] = useState<boolean>(false);
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
 
   // Mobile tools ribbon scroll ref & handler
@@ -358,6 +364,28 @@ export const PosPage: React.FC = () => {
             <span className="hidden md:inline">+ Customer</span>
           </button>
 
+          {/* Estimates / Kaccha Bills */}
+          <button
+            type="button"
+            onClick={() => setIsEstimatesListOpen(true)}
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-700/60 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            title="View quotations and kaccha bills"
+          >
+            <FileText className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden lg:inline">Estimates</span>
+          </button>
+
+          {/* Barcode Stickers */}
+          <button
+            type="button"
+            onClick={() => setIsBarcodeStickerOpen(true)}
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-700/60 text-purple-200 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            title="Generate & print barcode stickers"
+          >
+            <Barcode className="w-3.5 h-3.5 text-purple-400" />
+            <span className="hidden lg:inline">Stickers</span>
+          </button>
+
           {/* Drawer / Shift Snapshot */}
           <button
             type="button"
@@ -466,6 +494,26 @@ export const PosPage: React.FC = () => {
         >
           <UserPlus className="w-4 h-4 text-sky-700" />
           <span>+ Customer</span>
+        </button>
+
+        {/* Estimates / Kaccha Bills */}
+        <button
+          type="button"
+          onClick={() => setIsEstimatesListOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
+        >
+          <FileText className="w-4 h-4 text-amber-700" />
+          <span>Estimates</span>
+        </button>
+
+        {/* Barcode Stickers */}
+        <button
+          type="button"
+          onClick={() => setIsBarcodeStickerOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
+        >
+          <Barcode className="w-4 h-4 text-purple-700" />
+          <span>Stickers</span>
         </button>
 
         {/* Shift Close */}
@@ -1009,6 +1057,19 @@ export const PosPage: React.FC = () => {
           setSelectedCustomer(c);
           setToast({ type: 'success', message: `Customer ${c.name} selected for bill` });
         }}
+      />
+
+      {/* Estimates & Kaccha Bills Modal */}
+      <EstimatesListModal
+        isOpen={isEstimatesListOpen}
+        onClose={() => setIsEstimatesListOpen(false)}
+        onConvertedToCart={() => setToast({ type: 'success', message: 'Estimate converted to active cart!' })}
+      />
+
+      {/* Barcode Label / Sticker Generator Modal */}
+      <BarcodeStickerModal
+        isOpen={isBarcodeStickerOpen}
+        onClose={() => setIsBarcodeStickerOpen(false)}
       />
 
       {/* Toast Notification */}

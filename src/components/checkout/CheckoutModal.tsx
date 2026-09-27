@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   Plus,
   Trash2,
+  Split,
 } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { useAuth } from '../../context/AuthContext';
@@ -83,6 +84,38 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [isOwnerPinModalOpen, setIsOwnerPinModalOpen] = useState<boolean>(false);
   const [isOwnerOverrideApproved, setIsOwnerOverrideApproved] = useState<boolean>(false);
   const [isQuickCustomerOpen, setIsQuickCustomerOpen] = useState<boolean>(false);
+
+  // Split-Tender payment states (Cash + UPI + Khata)
+  const [splitCash, setSplitCash] = useState<string>('0');
+  const [splitUpi, setSplitUpi] = useState<string>('0');
+  const [splitKhata, setSplitKhata] = useState<string>('0');
+
+  const splitCashVal = parseFloat(splitCash) || 0;
+  const splitUpiVal = parseFloat(splitUpi) || 0;
+  const splitKhataVal = parseFloat(splitKhata) || 0;
+  const splitTotal = splitCashVal + splitUpiVal + splitKhataVal;
+  const splitDiff = Math.round((netAmount - splitTotal) * 100) / 100;
+  const isSplitValid = Math.abs(splitDiff) <= 0.05;
+
+  const handleSelectSplitMode = () => {
+    setPaymentMode('SPLIT');
+    if (splitTotal === 0) {
+      setSplitCash(Math.ceil(netAmount).toString());
+      setSplitUpi('0');
+      setSplitKhata('0');
+    }
+  };
+
+  const handleFillSplitRemaining = (target: 'cash' | 'upi' | 'khata') => {
+    const others =
+      target === 'cash' ? splitUpiVal + splitKhataVal :
+      target === 'upi' ? splitCashVal + splitKhataVal :
+      splitCashVal + splitUpiVal;
+    const remaining = Math.max(0, Math.round((netAmount - others) * 100) / 100);
+    if (target === 'cash') setSplitCash(remaining.toString());
+    if (target === 'upi') setSplitUpi(remaining.toString());
+    if (target === 'khata') setSplitKhata(remaining.toString());
+  };
 
   // Independent switchable states for Discounts & Additional Charges
   const [isDiscountOpen, setIsDiscountOpen] = useState<boolean>(discountValue > 0);
@@ -181,9 +214,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Khata calculations
   const khataBalanceBefore = selectedCustomer?.current_balance || 0;
   const khataLimit = selectedCustomer?.credit_limit || 0;
-  const khataAmountForThisSale = netAmount;
+  const khataAmountForThisSale = paymentMode === 'SPLIT' ? splitKhataVal : netAmount;
   const khataBalanceAfter = khataBalanceBefore + khataAmountForThisSale;
-  const isKhataOverLimit = selectedCustomer && khataBalanceAfter > khataLimit;
+  const isKhataOverLimit = !!(
+    selectedCustomer &&
+    ((paymentMode === 'KHATA' && khataBalanceAfter > khataLimit) ||
+      (paymentMode === 'SPLIT' && splitKhataVal > 0 && khataBalanceBefore + splitKhataVal > khataLimit))
+  );
 
   const handleQuickCash = (amt: number) => {
     setCashTendered(amt.toString());
@@ -212,7 +249,18 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         additional_charges_label: additionalChargesLabel,
         round_off_amount: roundOffAmount,
         status: 'COMPLETED',
-        notes: isOwnerOverrideApproved ? 'Owner Credit Override Authorized' : null,
+        split_breakdown:
+          paymentMode === 'SPLIT'
+            ? { cash: splitCashVal, upi: splitUpiVal, khata: splitKhataVal }
+            : undefined,
+        notes:
+          paymentMode === 'SPLIT'
+            ? `Split Payment: Cash ₹${splitCashVal}, UPI ₹${splitUpiVal}, Khata ₹${splitKhataVal}${
+                isOwnerOverrideApproved ? ' (Owner Override Authorized)' : ''
+              }`
+            : isOwnerOverrideApproved
+            ? 'Owner Credit Override Authorized'
+            : null,
         items: items.map((i) => ({
           id: 'item-' + Math.random(),
           order_id: clientOrderId,
@@ -239,8 +287,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         }
       }
 
-      // 2. If Khata payment, update customer's balance in Dexie
-      if (paymentMode === 'KHATA' && selectedCustomer) {
+      // 2. If Khata payment or Split with Khata portion, update customer's balance in Dexie
+      if (selectedCustomer && (paymentMode === 'KHATA' || (paymentMode === 'SPLIT' && splitKhataVal > 0))) {
         await db.customers.update(selectedCustomer.id, {
           current_balance: khataBalanceAfter,
           updated_at: new Date().toISOString(),
@@ -263,6 +311,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         additional_charges: additionalCharges,
         additional_charges_label: additionalChargesLabel,
         round_off_amount: roundOffAmount,
+        split_breakdown: orderRecord.split_breakdown,
         notes: orderRecord.notes,
         created_at: orderRecord.created_at,
         items: items.map((i) => ({
@@ -300,10 +349,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           product: i.product,
         })),
         customer: selectedCustomer,
-        cashTendered: paymentMode === 'CASH' ? tenderedNum : undefined,
+        cashTendered: paymentMode === 'CASH' ? tenderedNum : (paymentMode === 'SPLIT' ? splitCashVal : undefined),
         changeAmount: paymentMode === 'CASH' ? changeAmount : undefined,
-        khataBalanceBefore: paymentMode === 'KHATA' ? khataBalanceBefore : undefined,
-        khataBalanceAfter: paymentMode === 'KHATA' ? khataBalanceAfter : undefined,
+        khataBalanceBefore: (paymentMode === 'KHATA' || (paymentMode === 'SPLIT' && splitKhataVal > 0)) ? khataBalanceBefore : undefined,
+        khataBalanceAfter: (paymentMode === 'KHATA' || (paymentMode === 'SPLIT' && splitKhataVal > 0)) ? khataBalanceAfter : undefined,
       };
 
       clearCart();
@@ -319,9 +368,36 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handleConfirmPayment = () => {
     // Check if Khata requires owner approval
-    if (paymentMode === 'KHATA' && isKhataOverLimit && !isOwnerOverrideApproved) {
-      setIsOwnerPinModalOpen(true);
-      return;
+    if (paymentMode === 'KHATA') {
+      if (!selectedCustomer) {
+        alert('Please select a customer for Khata (Credit) billing.');
+        return;
+      }
+      if (isKhataOverLimit && !isOwnerOverrideApproved) {
+        setIsOwnerPinModalOpen(true);
+        return;
+      }
+    }
+
+    if (paymentMode === 'SPLIT') {
+      if (!isSplitValid) {
+        alert(
+          `Split amounts must match the Net Amount (₹${formatINR(netAmount)}).\nAllocated: ₹${formatINR(
+            splitTotal
+          )} (${splitDiff > 0 ? `Short by ₹${splitDiff}` : `Over by ₹${Math.abs(splitDiff)}`})`
+        );
+        return;
+      }
+      if (splitKhataVal > 0) {
+        if (!selectedCustomer) {
+          alert(`Please select a customer to allocate ₹${formatINR(splitKhataVal)} on Khata.`);
+          return;
+        }
+        if (isKhataOverLimit && !isOwnerOverrideApproved) {
+          setIsOwnerPinModalOpen(true);
+          return;
+        }
+      }
     }
 
     executeCommit();
@@ -804,12 +880,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </span>
             </div>
 
-            {/* Strictly 3 Payment Modes: Cash, UPI, Khata (NO Split) */}
-            <div className="grid grid-cols-3 gap-2">
+            {/* 4 Payment Modes: Cash, UPI, Khata, Split */}
+            <div className="grid grid-cols-4 gap-1.5">
               <button
                 type="button"
                 onClick={() => setPaymentMode('CASH')}
-                className={`py-2.5 px-1 rounded-xl text-xs font-extrabold flex flex-col items-center gap-1 border transition-all ${
+                className={`py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-1 border transition-all ${
                   paymentMode === 'CASH'
                     ? 'bg-[#0e525b] text-white border-[#0e525b] shadow-sm'
                     : 'bg-slate-50 text-slate-700 border-[#e2edf0] hover:bg-slate-100'
@@ -822,7 +898,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPaymentMode('UPI')}
-                className={`py-2.5 px-1 rounded-xl text-xs font-extrabold flex flex-col items-center gap-1 border transition-all ${
+                className={`py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-1 border transition-all ${
                   paymentMode === 'UPI'
                     ? 'bg-[#0e525b] text-white border-[#0e525b] shadow-sm'
                     : 'bg-slate-50 text-slate-700 border-[#e2edf0] hover:bg-slate-100'
@@ -835,14 +911,27 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPaymentMode('KHATA')}
-                className={`py-2.5 px-1 rounded-xl text-xs font-extrabold flex flex-col items-center gap-1 border transition-all ${
+                className={`py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-1 border transition-all ${
                   paymentMode === 'KHATA'
                     ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
                     : 'bg-slate-50 text-slate-700 border-[#e2edf0] hover:bg-slate-100'
                 }`}
               >
                 <BookOpen className="w-4 h-4" />
-                <span>Khata (Udhar)</span>
+                <span>Khata</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSelectSplitMode}
+                className={`py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-1 border transition-all ${
+                  paymentMode === 'SPLIT'
+                    ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-[#e2edf0] hover:bg-slate-100'
+                }`}
+              >
+                <Split className="w-4 h-4" />
+                <span>Split</span>
               </button>
             </div>
 
@@ -967,6 +1056,128 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         </span>
                       </div>
                     )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* SPLIT MODE CONTROLS */}
+            {paymentMode === 'SPLIT' && (
+              <div className="space-y-2.5 pt-1">
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-700">Net Payable:</span>
+                    <span className="font-mono font-black text-slate-900 text-sm">{formatINR(netAmount)}</span>
+                  </div>
+
+                  {/* Cash Allocation */}
+                  <div className="flex items-center gap-2">
+                    <div className="w-14 shrink-0 flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                      <Banknote className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Cash</span>
+                    </div>
+                    <div className="relative flex-1">
+                      <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={splitCash}
+                        onChange={(e) => setSplitCash(e.target.value)}
+                        className="w-full pl-6 pr-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleFillSplitRemaining('cash')}
+                      className="px-2 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-[10px] font-bold text-slate-700 shrink-0"
+                    >
+                      Fill
+                    </button>
+                  </div>
+
+                  {/* UPI Allocation */}
+                  <div className="flex items-center gap-2">
+                    <div className="w-14 shrink-0 flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                      <QrCode className="w-3.5 h-3.5 text-sky-600" />
+                      <span>UPI</span>
+                    </div>
+                    <div className="relative flex-1">
+                      <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={splitUpi}
+                        onChange={(e) => setSplitUpi(e.target.value)}
+                        className="w-full pl-6 pr-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleFillSplitRemaining('upi')}
+                      className="px-2 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-[10px] font-bold text-slate-700 shrink-0"
+                    >
+                      Fill
+                    </button>
+                  </div>
+
+                  {/* Khata Allocation */}
+                  <div className="flex items-center gap-2">
+                    <div className="w-14 shrink-0 flex items-center gap-1 text-[11px] font-bold text-slate-700">
+                      <BookOpen className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Khata</span>
+                    </div>
+                    <div className="relative flex-1">
+                      <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={splitKhata}
+                        onChange={(e) => setSplitKhata(e.target.value)}
+                        className="w-full pl-6 pr-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleFillSplitRemaining('khata')}
+                      className="px-2 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-[10px] font-bold text-slate-700 shrink-0"
+                    >
+                      Fill
+                    </button>
+                  </div>
+                </div>
+
+                {/* Status Indicator */}
+                <div
+                  className={`p-2.5 rounded-xl text-xs font-bold flex items-center justify-between border ${
+                    isSplitValid
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : splitDiff > 0
+                      ? 'bg-amber-50 border-amber-200 text-amber-900'
+                      : 'bg-rose-50 border-rose-200 text-rose-900'
+                  }`}
+                >
+                  <span>
+                    {isSplitValid
+                      ? '✓ Split fully balanced'
+                      : splitDiff > 0
+                      ? `Remaining: ${formatINR(splitDiff)}`
+                      : `Over by: ${formatINR(Math.abs(splitDiff))}`}
+                  </span>
+                  <span className="font-mono">
+                    {formatINR(splitTotal)} / {formatINR(netAmount)}
+                  </span>
+                </div>
+
+                {splitKhataVal > 0 && !selectedCustomer && (
+                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 font-bold flex items-center justify-between">
+                    <span>Link Customer for Khata portion ({formatINR(splitKhataVal)})</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomerPicker(true)}
+                      className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs"
+                    >
+                      Select
+                    </button>
                   </div>
                 )}
               </div>
@@ -1399,7 +1610,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-4 gap-2">
                 <button
                   type="button"
                   onClick={() => setPaymentMode('CASH')}
@@ -1436,7 +1647,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   }`}
                 >
                   <BookOpen className="w-4 h-4" />
-                  <span>Khata Ledger (Credit)</span>
+                  <span>Khata Ledger</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSelectSplitMode}
+                  className={`p-3 rounded-xl font-extrabold text-xs flex flex-col items-center gap-1.5 transition-all ${
+                    paymentMode === 'SPLIT'
+                      ? 'bg-teal-700 text-white shadow-sm shadow-teal-800/30'
+                      : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <Split className="w-4 h-4" />
+                  <span>Split Payment</span>
                 </button>
               </div>
 
@@ -1557,6 +1781,149 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           <span>Owner PIN Override Authorized</span>
                         </div>
                       )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Desktop Split Mode */}
+              {paymentMode === 'SPLIT' && (
+                <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-3">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <span className="text-xs font-bold text-slate-700">Multi-Tender Payment Allocation</span>
+                    <span className="text-xs font-bold text-slate-500 font-mono">
+                      Net Total: <strong className="text-slate-900 text-sm">{formatINR(netAmount)}</strong>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    {/* Cash Allocation */}
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                        <div className="flex items-center gap-1.5 text-emerald-700">
+                          <Banknote className="w-4 h-4" />
+                          <span>Cash</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleFillSplitRemaining('cash')}
+                          className="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[10px] font-bold text-slate-700"
+                        >
+                          Fill Remaining
+                        </button>
+                      </div>
+                      <div className="relative">
+                        <span className="absolute left-2.5 top-2 text-xs text-slate-400 font-bold">₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={splitCash}
+                          onChange={(e) => setSplitCash(e.target.value)}
+                          className="w-full pl-6 pr-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+
+                    {/* UPI Allocation */}
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                        <div className="flex items-center gap-1.5 text-sky-700">
+                          <QrCode className="w-4 h-4" />
+                          <span>UPI QR</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleFillSplitRemaining('upi')}
+                          className="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[10px] font-bold text-slate-700"
+                        >
+                          Fill Remaining
+                        </button>
+                      </div>
+                      <div className="relative">
+                        <span className="absolute left-2.5 top-2 text-xs text-slate-400 font-bold">₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={splitUpi}
+                          onChange={(e) => setSplitUpi(e.target.value)}
+                          className="w-full pl-6 pr-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Khata Allocation */}
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                        <div className="flex items-center gap-1.5 text-amber-700">
+                          <BookOpen className="w-4 h-4" />
+                          <span>Khata (Udhar)</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleFillSplitRemaining('khata')}
+                          className="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[10px] font-bold text-slate-700"
+                        >
+                          Fill Remaining
+                        </button>
+                      </div>
+                      <div className="relative">
+                        <span className="absolute left-2.5 top-2 text-xs text-slate-400 font-bold">₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={splitKhata}
+                          onChange={(e) => setSplitKhata(e.target.value)}
+                          className="w-full pl-6 pr-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Allocation Status Indicator */}
+                  <div
+                    className={`p-3 rounded-xl text-xs font-bold flex items-center justify-between border ${
+                      isSplitValid
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : splitDiff > 0
+                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                        : 'bg-rose-50 border-rose-200 text-rose-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      {isSplitValid ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 text-amber-600" />
+                      )}
+                      <span>
+                        {isSplitValid
+                          ? 'Split amounts perfectly match Net Bill Total'
+                          : splitDiff > 0
+                          ? `Remaining to allocate: ${formatINR(splitDiff)}`
+                          : `Over-allocated by: ${formatINR(Math.abs(splitDiff))}`}
+                      </span>
+                    </div>
+                    <span className="font-mono text-sm">
+                      Total Allocated: {formatINR(splitTotal)} / {formatINR(netAmount)}
+                    </span>
+                  </div>
+
+                  {splitKhataVal > 0 && !selectedCustomer && (
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 font-bold flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-600" />
+                        <span>Link a customer in Step 1 to put {formatINR(splitKhataVal)} on Khata</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomerPicker(true)}
+                        className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold"
+                      >
+                        Select Customer
+                      </button>
                     </div>
                   )}
                 </div>

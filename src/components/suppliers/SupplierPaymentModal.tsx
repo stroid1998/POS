@@ -100,6 +100,27 @@ export const SupplierPaymentModal: React.FC<SupplierPaymentModalProps> = ({
       // Persist updated supplier balance to Dexie
       await db.suppliers.put(updatedSupplier);
 
+      // Record transaction payload in sync_queue for immutable ledger history
+      const now = new Date().toISOString();
+      const payTxId = 'supp-pay-' + Date.now();
+      await db.sync_queue.add({
+        client_order_id: payTxId,
+        endpoint: 'supplier_payment',
+        payload: {
+          supplier_id: currentSelectedSupplier.id,
+          supplier_name: currentSelectedSupplier.name,
+          amount: numAmount,
+          payment_mode: paymentMode,
+          reference_no: referenceNo,
+          payment_date: paymentDate,
+          notes: notes || 'Settlement to distributor',
+          created_at: now,
+        },
+        status: 'pending',
+        retry_count: 0,
+        created_at: now,
+      });
+
       playBeep(2200, 150);
       triggerHaptic(60);
 

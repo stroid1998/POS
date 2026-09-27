@@ -10,12 +10,16 @@ import {
   BookOpen,
   UserPlus,
   Truck,
+  FileText,
 } from 'lucide-react';
 import { useCartStore, CartItem } from '../../store/useCartStore';
 import { CartItemRow } from './CartItemRow';
 import { OwnerPinModal } from '../checkout/OwnerPinModal';
 import { CustomerSelectModal } from './CustomerSelectModal';
 import { QuickCustomerModal } from './QuickCustomerModal';
+import { EstimateModal } from './EstimateModal';
+import { saveLocalEstimate } from '../../lib/db';
+import { Estimate } from '../../types/database';
 import { formatINR } from '../../lib/utils';
 
 
@@ -81,6 +85,44 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
       setItemCustomPrice(pinModalState.item.product.id, pinModalState.intendedPrice);
     }
     setPinModalState({ isOpen: false, item: null, intendedPrice: 0 });
+  };
+
+  const [createdEstimate, setCreatedEstimate] = useState<Estimate | null>(null);
+  const [isEstimateModalOpen, setIsEstimateModalOpen] = useState(false);
+
+  const handleSaveEstimate = async () => {
+    if (items.length === 0) return;
+
+    const estNo = `EST-${new Date().getFullYear().toString().slice(-2)}-${Math.floor(
+      1000 + Math.random() * 9000
+    )}`;
+
+    const newEst = await saveLocalEstimate({
+      estimate_no: estNo,
+      customer_id: selectedCustomer?.id || null,
+      customer_name: selectedCustomer?.name || 'Walk-in Farmer',
+      customer_phone: selectedCustomer?.phone || null,
+      customer_village: selectedCustomer?.village || null,
+      subtotal,
+      discount_amount: discountAmount,
+      tax_amount: 0,
+      net_amount: netAmount,
+      items: items.map((i) => ({
+        product_id: i.product.id,
+        product_name: i.product.name,
+        brand: i.product.brand,
+        batch_no: i.product.batch_no,
+        quantity: i.quantity,
+        unit_price: i.unit_price,
+        tax_rate: i.tax_rate,
+        total_amount: i.total_amount,
+        unit_measure: i.selected_unit || i.product.unit_measure,
+      })),
+      notes: 'Generated from POS active cart',
+    });
+
+    setCreatedEstimate(newEst);
+    setIsEstimateModalOpen(true);
   };
 
   return (
@@ -339,15 +381,27 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
             </div>
           </div>
 
-          {/* Checkout Action Button */}
-          <button
-            type="button"
-            onClick={onCheckout}
-            className="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-sm shadow-md shadow-emerald-700/20 flex items-center justify-center gap-2 transition-all"
-          >
-            <span>Proceed to Payment</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          {/* Action Buttons: Estimate (Kaccha Bill) + Checkout */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSaveEstimate}
+              className="px-3 h-11 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] shrink-0"
+              title="Save & Print Non-tax Estimate (Kaccha Bill)"
+            >
+              <FileText className="w-4 h-4 text-amber-700" />
+              <span>Kaccha Bill</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onCheckout}
+              className="flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-sm shadow-md shadow-emerald-700/20 flex items-center justify-center gap-2 transition-all"
+            >
+              <span>Proceed to Payment</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -371,7 +425,6 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
         }}
       />
 
-
       {/* Owner PIN Modal for Floor Price (MSP) Override */}
       {pinModalState.item && (
         <OwnerPinModal
@@ -382,6 +435,19 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
           productName={pinModalState.item.product.name}
           minPrice={pinModalState.item.product.min_selling_price || pinModalState.item.product.retail_price * 0.9}
           intendedPrice={pinModalState.intendedPrice}
+        />
+      )}
+
+      {/* Estimate Modal */}
+      {createdEstimate && (
+        <EstimateModal
+          estimate={createdEstimate}
+          isOpen={isEstimateModalOpen}
+          onClose={() => setIsEstimateModalOpen(false)}
+          onNewSale={() => {
+            clearCart();
+            setIsEstimateModalOpen(false);
+          }}
         />
       )}
     </div>

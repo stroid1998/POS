@@ -29,13 +29,25 @@ export async function fileToBase64(file: File): Promise<string> {
   });
 }
 
+export function getStoredGeminiKey(): string {
+  return (
+    (typeof window !== 'undefined' ? localStorage.getItem('kanwar_gemini_key') : '') ||
+    import.meta.env.VITE_GEMINI_API_KEY ||
+    ''
+  );
+}
+
+export function setStoredGeminiKey(key: string): void {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('kanwar_gemini_key', key.trim());
+  }
+}
+
 /**
- * Intelligent Distributor Invoice Parser using Gemini Multimodal Vision API
+ * Intelligent Inward Invoice Parser using Gemini Multimodal Vision API or Local Text Extraction
  */
 export async function parseDistributorInvoice(file: File): Promise<ParsedInvoiceResult> {
-  const apiKey =
-    import.meta.env.VITE_GEMINI_API_KEY ||
-    (typeof window !== 'undefined' ? localStorage.getItem('kanwar_gemini_key') : null);
+  const apiKey = getStoredGeminiKey();
 
   const isSupportedType =
     file.type.startsWith('image/') ||
@@ -50,25 +62,26 @@ export async function parseDistributorInvoice(file: File): Promise<ParsedInvoice
       const base64Data = await fileToBase64(file);
       const mimeType = file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
 
+      // Use gemini-1.5-flash or gemini-2.0-flash
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
 
-      const systemInstruction = `You are an expert Agrochemical Invoice OCR and Inward Specialist for Kanwar Enterprises (Shali Bazar, Theog, Shimla, Himachal Pradesh).
-Extract all supplier information, invoice metadata, and line items from this Indian distributor bill (e.g. Bayer, Syngenta, Dhanuka, UPL, BASF, Indo-Fil, Crystal).
+      const systemInstruction = `You are an expert Agrochemical Inward Invoice OCR Specialist for Kanwar Enterprises (Shali Bazar, Theog, Shimla, Himachal Pradesh).
+Extract all supplier information, invoice metadata, and line items from this Indian purchase bill (e.g. Bayer, Syngenta, Dhanuka, UPL, BASF, Indo-Fil, Crystal, Coromandel).
 Extract batch numbers, expiry dates, packing sizes, wholesale purchase costs, and GST rates.
 Output strictly a single valid JSON object following this exact schema:
 {
-  "supplier_name": "Full legal name of distributor/manufacturer (e.g. Bayer CropScience Limited)",
-  "invoice_no": "Invoice / Bill number (e.g. BYR-2026-9812)",
+  "supplier_name": "Full legal name of distributor/manufacturer",
+  "invoice_no": "Invoice / Bill number",
   "invoice_date": "YYYY-MM-DD",
   "subtotal": 125000,
   "tax_amount": 22500,
   "total_amount": 147500,
   "items": [
     {
-      "product_name": "Trade / Product name (e.g. Luna Experience 400 SC)",
-      "brand": "Brand / Manufacturer (e.g. Bayer)",
-      "batch_no": "Batch identifier (e.g. B26-9041)",
-      "expiry_date": "YYYY-MM-DD (e.g. 2027-05-31)",
+      "product_name": "Trade / Product name",
+      "brand": "Brand / Manufacturer",
+      "batch_no": "Batch identifier",
+      "expiry_date": "YYYY-MM-DD",
       "quantity": 50,
       "unit_measure": "LTR" | "ML" | "KG" | "GM" | "BAG" | "PACK" | "UNIT",
       "purchase_cost": 2100,
@@ -111,7 +124,7 @@ Output strictly a single valid JSON object following this exact schema:
           const mappedItems: PurchaseBillItem[] = (parsed.items || []).map((it: any) => ({
             id: 'item-' + Math.random().toString(36).substring(2, 9),
             product_name: it.product_name || 'Agro Input',
-            brand: it.brand || 'Distributor',
+            brand: it.brand || parsed.supplier_name || 'General',
             batch_no: it.batch_no || 'BATCH-NEW',
             expiry_date: it.expiry_date || '2027-12-31',
             quantity: Number(it.quantity) || 1,
@@ -125,7 +138,7 @@ Output strictly a single valid JSON object following this exact schema:
           }));
 
           return {
-            supplier_name: parsed.supplier_name || 'Agrochemical Distributor',
+            supplier_name: parsed.supplier_name || 'Supplier / Distributor',
             invoice_no: parsed.invoice_no || `INV-${Date.now().toString().slice(-6)}`,
             invoice_date: parsed.invoice_date || new Date().toISOString().split('T')[0],
             subtotal: Number(parsed.subtotal) || mappedItems.reduce((s, i) => s + i.total_cost, 0),
@@ -138,133 +151,50 @@ Output strictly a single valid JSON object following this exact schema:
         }
       }
     } catch (err) {
-      console.warn('Gemini vision invoice extraction failed, generating fallback preview:', err);
+      console.warn('Gemini vision invoice extraction failed:', err);
     }
   }
 
-  // Fallback realistic simulation based on filename or preset agrochemical invoice
-  const filename = file.name.toLowerCase();
-  const isSyngenta = filename.includes('syngenta') || filename.includes('score');
-  const isDhanuka = filename.includes('dhanuka') || filename.includes('conika');
+  // Local PDF / Text heuristic extraction:
+  // Try extracting any plain text streams from PDF or text file
+  let rawText = '';
+  try {
+    rawText = await file.text();
+  } catch (_) {}
 
-  if (isSyngenta) {
-    return {
-      supplier_name: 'Syngenta India Private Limited',
-      invoice_no: `SYN-HP-${Math.floor(100000 + Math.random() * 900000)}`,
-      invoice_date: new Date().toISOString().split('T')[0],
-      subtotal: 78500,
-      tax_amount: 14130,
-      total_amount: 92630,
-      confidence: 0.92,
-      source: 'SAMPLE_DISTRIBUTOR_INVOICE',
-      items: [
-        {
-          id: 'item-syn-1',
-          product_name: 'Score 250 EC (Difenoconazole)',
-          brand: 'Syngenta',
-          batch_no: 'SYN-SC-8812',
-          expiry_date: '2027-08-30',
-          quantity: 40,
-          unit_measure: 'LTR',
-          purchase_cost: 1250,
-          retail_price: 1450,
-          gst_rate: 18,
-          total_cost: 50000,
-        },
-        {
-          id: 'item-syn-2',
-          product_name: 'Voliam Flexi (Thiamethoxam + Chlorantraniliprole)',
-          brand: 'Syngenta',
-          batch_no: 'VF-4491',
-          expiry_date: '2027-04-15',
-          quantity: 25,
-          unit_measure: 'LTR',
-          purchase_cost: 1140,
-          retail_price: 1350,
-          gst_rate: 18,
-          total_cost: 28500,
-        },
-      ],
-    };
-  }
+  let inferredSupplier = '';
+  if (/bayer/i.test(rawText) || /bayer/i.test(file.name)) inferredSupplier = 'Bayer CropScience Limited';
+  else if (/syngenta/i.test(rawText) || /syngenta/i.test(file.name)) inferredSupplier = 'Syngenta India Private Limited';
+  else if (/dhanuka/i.test(rawText) || /dhanuka/i.test(file.name)) inferredSupplier = 'Dhanuka Agritech Limited';
+  else if (/upl/i.test(rawText) || /upl/i.test(file.name)) inferredSupplier = 'UPL Limited';
+  else if (/basf/i.test(rawText) || /basf/i.test(file.name)) inferredSupplier = 'BASF India Limited';
 
-  if (isDhanuka) {
-    return {
-      supplier_name: 'Dhanuka Agritech Limited',
-      invoice_no: `DHN-HP-${Math.floor(100000 + Math.random() * 900000)}`,
-      invoice_date: new Date().toISOString().split('T')[0],
-      subtotal: 54000,
-      tax_amount: 9720,
-      total_amount: 63720,
-      confidence: 0.9,
-      source: 'SAMPLE_DISTRIBUTOR_INVOICE',
-      items: [
-        {
-          id: 'item-dhn-1',
-          product_name: 'Conika Fungicide (Kasugamycin + Copper Oxychloride)',
-          brand: 'Dhanuka',
-          batch_no: 'CNK-0922',
-          expiry_date: '2027-11-20',
-          quantity: 30,
-          unit_measure: 'KG',
-          purchase_cost: 950,
-          retail_price: 1120,
-          gst_rate: 18,
-          total_cost: 28500,
-        },
-        {
-          id: 'item-dhn-2',
-          product_name: 'Lustre (Flusilazole 12.5% SE)',
-          brand: 'Dhanuka',
-          batch_no: 'LST-5510',
-          expiry_date: '2027-06-30',
-          quantity: 20,
-          unit_measure: 'LTR',
-          purchase_cost: 1275,
-          retail_price: 1480,
-          gst_rate: 18,
-          total_cost: 25500,
-        },
-      ],
-    };
-  }
+  const cleanBaseName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
+  const dateMatch = rawText.match(/\b(202\d[-/]\d{1,2}[-/]\d{1,2})\b/);
+  const invMatch = rawText.match(/(?:inv(?:oice)?|bill)\s*(?:no|#)?[:.\s]*([A-Z0-9/-]+)/i);
 
-  // Default Bayer CropScience distributor invoice fallback
   return {
-    supplier_name: 'Bayer CropScience Limited (Chandigarh Depot)',
-    invoice_no: `BYR-CHD-${Math.floor(100000 + Math.random() * 900000)}`,
-    invoice_date: new Date().toISOString().split('T')[0],
-    subtotal: 104500,
-    tax_amount: 18810,
-    total_amount: 123310,
-    confidence: 0.88,
-    source: 'SAMPLE_DISTRIBUTOR_INVOICE',
+    supplier_name: inferredSupplier || cleanBaseName,
+    invoice_no: invMatch ? invMatch[1] : `INV-${Date.now().toString().slice(-6)}`,
+    invoice_date: dateMatch ? dateMatch[1] : new Date().toISOString().split('T')[0],
+    subtotal: 0,
+    tax_amount: 0,
+    total_amount: 0,
+    confidence: apiKey ? 0.3 : 0.1,
+    source: 'FALLBACK_EXTRACTOR',
     items: [
       {
-        id: 'item-byr-1',
-        product_name: 'Luna Experience (Fluopyram + Tebuconazole)',
-        brand: 'Bayer',
-        batch_no: 'BYR-LN-7740',
-        expiry_date: '2027-09-30',
-        quantity: 35,
+        id: 'item-1',
+        product_name: '',
+        brand: inferredSupplier || '',
+        batch_no: '',
+        expiry_date: '2027-12-31',
+        quantity: 1,
         unit_measure: 'LTR',
-        purchase_cost: 2100,
-        retail_price: 2450,
+        purchase_cost: 0,
+        retail_price: 0,
         gst_rate: 18,
-        total_cost: 73500,
-      },
-      {
-        id: 'item-byr-2',
-        product_name: 'Antracol 70% WP (Propineb)',
-        brand: 'Bayer',
-        batch_no: 'ANT-2209',
-        expiry_date: '2028-02-28',
-        quantity: 50,
-        unit_measure: 'KG',
-        purchase_cost: 620,
-        retail_price: 740,
-        gst_rate: 18,
-        total_cost: 31000,
+        total_cost: 0,
       },
     ],
   };

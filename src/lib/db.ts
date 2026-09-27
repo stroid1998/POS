@@ -11,12 +11,13 @@ import {
   PaymentMode,
   Expense,
   CreditNote,
+  Estimate,
 } from '../types/database';
 
 export interface SyncQueueItem {
   id?: number;
   client_order_id: string;
-  endpoint: 'process_offline_order' | 'khata_settlement' | 'save_bundle';
+  endpoint: 'process_offline_order' | 'khata_settlement' | 'save_bundle' | 'supplier_payment';
   payload: any;
   status: 'pending' | 'syncing' | 'synced' | 'failed';
   retry_count: number;
@@ -42,6 +43,7 @@ export class KanwarPOSDatabase extends Dexie {
   shift_reports!: Table<ShiftReport, string>;
   expenses!: Table<Expense, string>;
   credit_notes!: Table<CreditNote, string>;
+  estimates!: Table<Estimate, string>;
 
   constructor() {
     super('KanwarPOSDB');
@@ -88,6 +90,22 @@ export class KanwarPOSDatabase extends Dexie {
       shift_reports: 'id, shift_date, cashier_id, closed_at',
       expenses: 'id, category, created_at',
       credit_notes: 'id, credit_note_no, customer_id, created_at',
+    });
+
+    this.version(5).stores({
+      products: 'id, sku, barcode, name, category, brand, technical_name, updated_at',
+      customers: 'id, phone, name, village, updated_at',
+      sync_queue: '++id, client_order_id, status, created_at',
+      sync_meta: 'key',
+      spray_bundles: 'id, stage, title, is_factory_preset, updated_at',
+      advisories: 'id, severity, is_active, created_at',
+      orders: 'id, invoice_no, client_order_id, customer_id, payment_mode, status, created_at',
+      suppliers: 'id, name, phone, gstin, is_active, updated_at',
+      purchase_bills: 'id, invoice_no, supplier_id, invoice_date, created_at',
+      shift_reports: 'id, shift_date, cashier_id, closed_at',
+      expenses: 'id, category, created_at',
+      credit_notes: 'id, credit_note_no, customer_id, created_at',
+      estimates: 'id, estimate_no, customer_id, status, created_at',
     });
   }
 }
@@ -673,5 +691,42 @@ export async function deleteExpense(id: string): Promise<void> {
 export async function getCreditNotes(): Promise<CreditNote[]> {
   const notes = await db.credit_notes.toArray();
   return notes.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/**
+ * Save an Estimate / Proforma (Kaccha Bill) - does not affect stock or taxes
+ */
+export async function saveLocalEstimate(
+  estimateData: Omit<Estimate, 'id' | 'created_at' | 'status'>
+): Promise<Estimate> {
+  const now = new Date().toISOString();
+  const id = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 'est-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+
+  const newEstimate: Estimate = {
+    id,
+    ...estimateData,
+    status: 'PENDING',
+    created_at: now,
+  };
+
+  await db.estimates.put(newEstimate);
+  return newEstimate;
+}
+
+/**
+ * Fetch all estimates sorted by date descending
+ */
+export async function getLocalEstimates(): Promise<Estimate[]> {
+  const list = await db.estimates.toArray();
+  return list.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/**
+ * Update estimate status (e.g. CONVERTED to Bill)
+ */
+export async function updateEstimateStatus(id: string, status: 'PENDING' | 'CONVERTED'): Promise<void> {
+  await db.estimates.update(id, { status });
 }
 

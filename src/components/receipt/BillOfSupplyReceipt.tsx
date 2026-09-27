@@ -345,6 +345,30 @@ export const BillOfSupplyReceipt: React.FC<BillOfSupplyReceiptProps> = ({
               </div>
             )}
 
+            {order.payment_mode === 'SPLIT' && order.split_breakdown && (
+              <div className="bg-emerald-50 p-1.5 rounded border border-emerald-200 text-[11px] space-y-0.5">
+                <span className="font-extrabold text-emerald-950 uppercase block text-[10px]">Split Payment Breakdown</span>
+                {order.split_breakdown.cash > 0 && (
+                  <div className="flex justify-between text-slate-800">
+                    <span>Cash</span>
+                    <span className="font-mono font-semibold">₹ {order.split_breakdown.cash.toFixed(2)}</span>
+                  </div>
+                )}
+                {order.split_breakdown.upi > 0 && (
+                  <div className="flex justify-between text-slate-800">
+                    <span>UPI</span>
+                    <span className="font-mono font-semibold">₹ {order.split_breakdown.upi.toFixed(2)}</span>
+                  </div>
+                )}
+                {order.split_breakdown.khata > 0 && (
+                  <div className="flex justify-between text-amber-900 font-bold">
+                    <span>Khata (Udhar)</span>
+                    <span className="font-mono">₹ {order.split_breakdown.khata.toFixed(2)}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Total Amount in words */}
             <div className="pt-2 border-t border-slate-200">
               <span className="text-[10px] text-slate-500 font-semibold uppercase block">

@@ -150,6 +150,37 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({ sale, paperWidth
             </div>
           </div>
         )}
+
+        {/* Split Tender breakdown if SPLIT mode */}
+        {order.payment_mode === 'SPLIT' && order.split_breakdown && (
+          <div className="pt-1 mt-1 border-t border-dotted border-black text-[10px] space-y-0.5 bg-gray-50 p-1">
+            <div className="font-bold text-[10px] text-black">SPLIT PAYMENT BREAKDOWN:</div>
+            {order.split_breakdown.cash > 0 && (
+              <div className="flex justify-between">
+                <span>CASH:</span>
+                <span>{formatINR(order.split_breakdown.cash)}</span>
+              </div>
+            )}
+            {order.split_breakdown.upi > 0 && (
+              <div className="flex justify-between">
+                <span>UPI:</span>
+                <span>{formatINR(order.split_breakdown.upi)}</span>
+              </div>
+            )}
+            {order.split_breakdown.khata > 0 && (
+              <div className="flex justify-between">
+                <span>ON KHATA (UDHAR):</span>
+                <span>{formatINR(order.split_breakdown.khata)}</span>
+              </div>
+            )}
+            {khataBalanceAfter !== undefined && order.split_breakdown.khata > 0 && (
+              <div className="flex justify-between font-bold text-[11px] pt-0.5 border-t border-gray-300">
+                <span>NEW TOTAL KHATA:</span>
+                <span>{formatINR(khataBalanceAfter)}</span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Regulatory Footer */}

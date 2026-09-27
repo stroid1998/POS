@@ -91,6 +91,7 @@ export interface Order {
   additional_charges?: number;
   additional_charges_label?: string;
   round_off_amount?: number;
+  split_breakdown?: { cash: number; upi: number; khata: number };
 }
 
 export interface OrderItem {
@@ -281,5 +282,34 @@ export interface CreditNote {
   reason?: string | null;
   items: CreditNoteItem[];
   recorded_by?: string | null;
+  created_at: string;
+}
+
+export interface EstimateItem {
+  product_id: string;
+  product_name: string;
+  brand: string;
+  batch_no?: string;
+  quantity: number;
+  unit_price: number;
+  tax_rate: number;
+  total_amount: number;
+  unit_measure?: string;
+}
+
+export interface Estimate {
+  id: string;
+  estimate_no: string;
+  customer_id?: string | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_village?: string | null;
+  subtotal: number;
+  discount_amount: number;
+  tax_amount: number;
+  net_amount: number;
+  items: EstimateItem[];
+  notes?: string | null;
+  status: 'PENDING' | 'CONVERTED';
   created_at: string;
 }

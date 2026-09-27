@@ -126,3 +126,37 @@ export function generateWhatsAppReceiptUrl(sale: CompletedSale): string {
   }
   return `https://wa.me/?text=${encodedMessage}`;
 }
+
+/**
+ * Generate WhatsApp Reminder deep link for Customer Khata Balance
+ */
+export function generateWhatsAppKhataReminderUrl(customer: Customer, storeSettings?: any): string {
+  const settings = storeSettings || getStoreSettings();
+  const targetPhone = customer.phone ? customer.phone.replace(/\D/g, '') : '';
+  const cleanPhone = targetPhone.length === 10 ? `91${targetPhone}` : targetPhone;
+
+  let text = `🙏 *नमस्ते ${customer.name} जी,*\n\n`;
+  text += `यह *${(settings.store_name || 'KANWAR ENTERPRISES').toUpperCase()}* (Shali Bazar, Theog) की तरफ से आपके खाद/दवाई खाते के बैलेंस का विनम्र स्मरण पत्र है।\n\n`;
+  text += `📋 *खाता विवरण:*\n`;
+  text += `• ग्राहक: *${customer.name}*\n`;
+  if (customer.village) {
+    text += `• गांव: *${customer.village}*\n`;
+  }
+  text += `• कुल बकाया राशि (Total Due): *${formatINR(customer.current_balance)}*\n\n`;
+  text += `💳 *UPI से भुगतान करने के लिए:*\n`;
+  text += `• UPI ID: \`${settings.upi_vpa || '8219740484@okbizaxis'}\`\n`;
+  text += `• Bank: *${settings.bank_name || 'UCO Bank, THEOG'}*\n`;
+  text += `• A/C No: \`${settings.bank_account_no || '13290500010156'}\` (IFSC: \`${settings.bank_ifsc || 'UCBA0001329'}\`)\n\n`;
+  text += `कृपया जल्द से जल्द भुगतान करके रसीद शेयर करें या दुकान पर पधारें।\n\n`;
+  text += `धन्यवाद,\n`;
+  text += `*${settings.store_name || 'Kanwar Enterprises'}*\n`;
+  text += `📍 ${settings.address || 'Shali Bazar, Theog, Shimla'}\n`;
+  text += `📞 संपर्क: ${settings.phone || '8219740484'}\n`;
+
+  const encodedMessage = encodeURIComponent(text);
+  if (cleanPhone) {
+    return `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
+  }
+  return `https://wa.me/?text=${encodedMessage}`;
+}
+
