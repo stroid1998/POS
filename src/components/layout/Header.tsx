@@ -11,7 +11,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionHub }) => {
-  const { profile, role, isOnline, isDemoMode, signOut, switchDemoRole } = useAuth();
+  const { profile, role, isOnline, signOut } = useAuth();
   const { isSyncing, pendingCount, triggerSync } = useSync();
 
   const [currentTime, setCurrentTime] = useState<string>(
@@ -58,9 +58,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
           <div className="flex items-center gap-1.5 sm:gap-2">
             <span className="font-black text-xs sm:text-base text-slate-900 tracking-tight truncate">
               KANWAR POS
-            </span>
-            <span className="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded bg-[#e8f3f4] text-[#0e525b]">
-              Theog, Shimla
             </span>
           </div>
           {/* Mobile Cashier & IST Time Bar */}
@@ -149,39 +146,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
               <UserCheck className="w-3.5 h-3.5" />
               <span className="text-[11px]">Cashier</span>
             </Badge>
-          )}
-
-          {/* Quick Demo Role Switcher for local development/testing */}
-          {isDemoMode && (
-            <div className="hidden lg:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
-              <button
-                type="button"
-                onClick={() => switchDemoRole('owner')}
-                className={`px-2 py-0.5 rounded font-semibold transition-colors ${
-                  role === 'owner' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Owner
-              </button>
-              <button
-                type="button"
-                onClick={() => switchDemoRole('manager')}
-                className={`px-2 py-0.5 rounded font-semibold transition-colors ${
-                  role === 'manager' ? 'bg-amber-600 text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Manager
-              </button>
-              <button
-                type="button"
-                onClick={() => switchDemoRole('staff')}
-                className={`px-2 py-0.5 rounded font-semibold transition-colors ${
-                  role === 'staff' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Cashier
-              </button>
-            </div>
           )}
 
           {/* Logout Action */}

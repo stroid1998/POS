@@ -3,14 +3,13 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
-import { Store, ShieldCheck, UserCheck, Lock, Mail, AlertCircle } from 'lucide-react';
+import { Store, Lock, Mail, AlertCircle } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [showDemoAccess, setShowDemoAccess] = useState(false);
 
   const { signIn } = useAuth();
   const navigate = useNavigate();
@@ -33,25 +32,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleQuickLogin = async (role: 'owner' | 'manager' | 'staff') => {
-    setError(null);
-    setLoading(true);
-    const demoEmail =
-      role === 'owner'
-        ? 'demo-owner@kanwar.com'
-        : role === 'manager'
-        ? 'demo-manager@kanwar.com'
-        : 'demo-staff@kanwar.com';
-    const result = await signIn(demoEmail, 'demo');
-    setLoading(false);
-
-    if (result.error) {
-      setError(result.error);
-    } else {
-      navigate(from, { replace: true });
-    }
-  };
-
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-emerald-500 selection:text-white">
       {/* Container */}
@@ -63,7 +43,7 @@ export const LoginPage: React.FC = () => {
           </div>
           <h1 className="text-2xl font-black text-white tracking-tight">KANWAR ENTERPRISES</h1>
           <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">
-            Shali Bazar, Theog • Agri POS & Mini-ERP
+            Agri POS & Mini-ERP
           </p>
           <p className="text-xs text-slate-400">
             Secure billing, orchard credit khata & FEFO batch control
@@ -117,62 +97,8 @@ export const LoginPage: React.FC = () => {
           </Button>
         </form>
 
-        {/* Quick Demo Logins */}
-        {/* Toggle between Live Auth & Demo Mode */}
-        <div className="pt-3 border-t border-slate-800 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              {showDemoAccess ? 'Evaluation Quick Access' : 'Demo Evaluation'}
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowDemoAccess(!showDemoAccess)}
-              className="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-2 transition-colors cursor-pointer"
-            >
-              {showDemoAccess ? 'Hide Demo Logins' : 'Show Demo Logins (1-Click)'}
-            </button>
-          </div>
-
-          {showDemoAccess && (
-            <div className="grid grid-cols-3 gap-2 animate-in fade-in duration-200">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleQuickLogin('owner')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800 transition-all text-center group cursor-pointer"
-              >
-                <ShieldCheck className="w-5 h-5 text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-bold text-white">Kanwar Ji</span>
-                <span className="text-[10px] text-emerald-400 font-medium">Owner</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleQuickLogin('manager')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-amber-500/50 hover:bg-slate-800 transition-all text-center group cursor-pointer"
-              >
-                <UserCheck className="w-5 h-5 text-amber-400 mb-1 group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-bold text-white">Virender</span>
-                <span className="text-[10px] text-amber-400 font-medium">Manager</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => handleQuickLogin('staff')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-sky-500/50 hover:bg-slate-800 transition-all text-center group cursor-pointer"
-              >
-                <UserCheck className="w-5 h-5 text-sky-400 mb-1 group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-bold text-white">Mohit</span>
-                <span className="text-[10px] text-sky-400 font-medium">Cashier</span>
-              </button>
-            </div>
-          )}
-        </div>
-
         {/* Regulatory footer */}
-        <div className="text-center text-[11px] text-slate-400 pt-2">
+        <div className="text-center text-[11px] text-slate-400 pt-2 border-t border-slate-800 mt-6">
           <span>Protected by Postgres Row Level Security (RLS) & IndexedDB Dexie Cache</span>
         </div>
       </div>
