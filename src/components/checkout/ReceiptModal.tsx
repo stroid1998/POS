@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Printer, MessageCircle, PlusCircle, CheckCircle2, X, FileText, Receipt } from 'lucide-react';
+import { Printer, MessageCircle, PlusCircle, CheckCircle2, X, FileText, Receipt, Share2 } from 'lucide-react';
 import { CompletedSale, generateWhatsAppReceiptUrl } from '../../lib/receipt';
 import { ThermalReceipt } from '../receipt/ThermalReceipt';
 import { BillOfSupplyReceipt } from '../receipt/BillOfSupplyReceipt';
 import { Button } from '../ui/Button';
 import { getStoreSettings, formatInvoiceNumber } from '../../lib/settings';
+import html2canvas from 'html2canvas';
 
 interface ReceiptModalProps {
   sale: CompletedSale | null;
@@ -27,21 +28,60 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     storeSettings.default_paper_width || '80mm'
   );
 
+  const [isCapturing, setIsCapturing] = useState(false);
+
   if (!isOpen || !sale) return null;
 
   const handlePrint = () => {
     window.print();
   };
 
-  const handleWhatsApp = () => {
-    const url = generateWhatsAppReceiptUrl(sale);
-    window.open(url, '_blank');
-  };
-
   const formattedInvoiceNo = formatInvoiceNumber(
     sale.order.invoice_no || sale.order.client_order_id.slice(0, 8),
     storeSettings.invoice_prefix
   );
+
+  const fallbackWhatsApp = () => {
+    const url = generateWhatsAppReceiptUrl(sale);
+    window.open(url, '_blank');
+  };
+
+  const handleWhatsApp = async () => {
+    const receiptElement = document.getElementById('receipt-capture-area');
+    
+    // Try to share as an image on mobile devices
+    if (navigator.share && navigator.canShare && receiptElement) {
+      setIsCapturing(true);
+      try {
+        const canvas = await html2canvas(receiptElement, { scale: 2, backgroundColor: '#ffffff' });
+        canvas.toBlob(async (blob) => {
+          if (blob) {
+            const file = new File([blob], `kanwar-invoice-${formattedInvoiceNo}.png`, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({
+                  files: [file],
+                  title: `Kanwar Enterprises Invoice #${formattedInvoiceNo}`,
+                });
+                setIsCapturing(false);
+                return;
+              } catch (shareErr) {
+                console.log('Share canceled or failed', shareErr);
+              }
+            }
+          }
+          setIsCapturing(false);
+          fallbackWhatsApp();
+        });
+      } catch (e) {
+        console.error('Canvas capture failed', e);
+        setIsCapturing(false);
+        fallbackWhatsApp();
+      }
+    } else {
+      fallbackWhatsApp();
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
@@ -129,15 +169,13 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
         {/* Invoice / Receipt Preview Scroll Container */}
         <div className="flex-1 overflow-y-auto p-2 sm:p-4 bg-slate-100/70 flex justify-center">
-          {billFormat === 'bill_of_supply' ? (
-            <div className="w-full">
+          <div id="receipt-capture-area" className={billFormat === 'bill_of_supply' ? 'w-full' : 'bg-white p-4 rounded-xl shadow-sm border border-slate-200 w-full max-w-[340px]'}>
+            {billFormat === 'bill_of_supply' ? (
               <BillOfSupplyReceipt sale={sale} settings={storeSettings} />
-            </div>
-          ) : (
-            <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 w-full max-w-[340px]">
+            ) : (
               <ThermalReceipt sale={sale} paperWidth={paperWidth} />
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Actions Footer (No-print) */}
@@ -156,10 +194,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             variant="primary"
             size="md"
             onClick={handleWhatsApp}
+            isLoading={isCapturing}
             className="bg-[#25D366] hover:bg-[#20ba5a] text-white gap-2 text-xs font-bold shadow-sm"
           >
-            <MessageCircle className="w-4 h-4 fill-white" />
-            <span>Share on WhatsApp</span>
+            <Share2 className="w-4 h-4 fill-white" />
+            <span>Share Image</span>
           </Button>
 
           <Button

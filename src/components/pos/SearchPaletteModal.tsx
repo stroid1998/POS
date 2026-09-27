@@ -22,6 +22,8 @@ export const SearchPaletteModal: React.FC<SearchPaletteModalProps> = ({ isOpen, 
   const pricingTier = useCartStore((state) => state.pricingTier);
   const selectedCustomer = useCartStore((state) => state.selectedCustomer);
 
+  const [isListening, setIsListening] = useState(false);
+
   // Load products matching query
   useEffect(() => {
     if (!isOpen) return;
@@ -48,8 +50,31 @@ export const SearchPaletteModal: React.FC<SearchPaletteModalProps> = ({ isOpen, 
     } else {
       setQuery('');
       setResults([]);
+      setIsListening(false);
     }
   }, [isOpen]);
+
+  const handleVoiceSearch = () => {
+    const SpeechRecognition = window.SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Voice search is not supported in this browser.');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+    
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setQuery(transcript);
+      inputRef.current?.focus();
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
+    
+    recognition.start();
+  };
 
   // Keyboard navigation
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -100,10 +125,19 @@ export const SearchPaletteModal: React.FC<SearchPaletteModalProps> = ({ isOpen, 
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type Brand, Trade Name, Technical Salt (e.g. Score, Difenoconazole, Urea)..."
+            placeholder={isListening ? "Listening..." : "Type or speak Brand, Trade Name, Salt..."}
             className="w-full bg-transparent border-none text-slate-900 placeholder:text-slate-400 focus:outline-none text-sm font-medium"
           />
           <div className="flex items-center gap-2">
+            <button
+              onClick={handleVoiceSearch}
+              className={`p-2 rounded-full transition-colors ${
+                isListening ? 'bg-rose-100 text-rose-600 animate-pulse' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+              }`}
+              title="Voice Search"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            </button>
             <span className="hidden sm:inline-block text-[11px] font-mono text-slate-400 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
               ESC
             </span>

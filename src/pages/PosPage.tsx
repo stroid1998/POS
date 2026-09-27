@@ -95,6 +95,17 @@ export const PosPage: React.FC = () => {
 
   // Live IST Clock
   const [currentTime, setCurrentTime] = useState<string>('');
+  // Prevent hardware Back button from exiting POS
+  useEffect(() => {
+    window.history.pushState(null, '', window.location.href);
+    const handlePopState = (e: PopStateEvent) => {
+      window.history.pushState(null, '', window.location.href);
+      setToast({ type: 'error', message: 'Use on-screen actions to navigate. Back button is disabled in POS.' });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
