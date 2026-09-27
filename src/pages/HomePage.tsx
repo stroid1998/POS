@@ -504,7 +504,7 @@ export const HomePage: React.FC = () => {
                         )}
                       </div>
                       <p className="text-xs text-slate-500 font-medium">
-                        {order.payment_mode === 'KHATA' ? 'Sales Invoice' : 'Received Payment'} #{formatInvoiceNumber(order.invoice_no || order.client_order_id.slice(0, 4))}
+                        {order.payment_mode === 'KHATA' ? 'Sales Invoice' : 'Received Payment'} #{formatInvoiceNumber(order.invoice_no || (order.client_order_id ? order.client_order_id.substring(0, 4) : '0000'))}
                       </p>
                       <p className="text-[11px] text-slate-500">
                         {new Date(order.created_at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
