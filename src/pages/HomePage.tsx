@@ -179,11 +179,6 @@ export const HomePage: React.FC = () => {
   };
 
   const executeEditOrder = async (order: Order) => {
-    const isConfirmed = window.confirm(
-      `Load Invoice #${order.invoice_no} into POS Cart for editing?\n\nThis will load all products and details into your active cart so you can add, remove, or modify items.\n\nNote: The existing invoice will be marked void/corrected to prevent double-billing.`
-    );
-    if (!isConfirmed) return;
-
     try {
       clearCart();
 
