@@ -236,36 +236,6 @@ export const HomePage: React.FC = () => {
   return (
 
     <div className="space-y-5 pb-6 animate-in fade-in duration-200">
-      {/* Cashier Welcome & Shift Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#0e525b]/10 text-[#0e525b] flex items-center justify-center font-black text-base shrink-0 border border-[#0e525b]/20">
-            {profile?.full_name ? profile.full_name.charAt(0).toUpperCase() : 'C'}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-                {profile?.full_name || 'Counter Cashier'}
-              </h2>
-              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                {role === 'owner' ? 'Store Owner' : role === 'manager' ? 'Store Manager' : 'Cashier'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
-              Theog Orchard Hub, H.P. • Terminal Ready
-            </p>
-          </div>
-        </div>
-
-        {/* Live IST Clock */}
-        <div className="flex items-center gap-2 self-start sm:self-center">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-mono text-xs">
-            <Clock className="w-3.5 h-3.5 text-slate-400" />
-            <span className="font-semibold">{currentTime} (IST)</span>
-          </div>
-        </div>
-      </div>
-
       {/* HERO CALL TO ACTION: Open POS System */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0e525b] via-[#0b434a] to-[#06262a] text-white p-6 sm:p-8 shadow-2xl border border-teal-800/40">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -473,71 +443,51 @@ export const HomePage: React.FC = () => {
               return (
                 <div
                   key={order.id}
-                  className="p-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                  className="bg-white p-4 border border-slate-200 rounded-xl mb-3 shadow-xs space-y-3 m-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`px-2 py-1 rounded-xl flex items-center justify-center font-mono font-bold text-[11px] shrink-0 ${
-                        isVoided
-                          ? 'bg-rose-100 text-rose-800 line-through'
-                          : 'bg-[#f0f5f7] text-[#0e525b]'
-                      }`}
-                    >
-                      {formatInvoiceNumber(order.invoice_no || order.client_order_id.slice(0, 4))}
-                    </div>
-                    <div className="min-w-0">
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <p className="font-bold text-xs text-slate-900 truncate">
-                          {cust ? cust.name : 'Walk-in Customer'}
-                        </p>
-                        {cust?.village && (
-                          <span className="text-[10px] text-slate-500 font-normal">
-                            ({cust.village})
-                          </span>
-                        )}
+                        <p className="font-bold text-slate-900 text-sm">{cust ? cust.name : 'Walk-in Customer'}</p>
                         {isVoided && (
-                          <span className="px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 font-bold text-[9px]">
-                            VOIDED
-                          </span>
+                          <span className="px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 font-bold text-[9px]">VOIDED</span>
                         )}
                       </div>
-                      <p className="text-[10px] text-slate-400 font-mono">
-                        {formatISTDate(order.created_at || new Date().toISOString())} • Mode:{' '}
-                        <span className="font-semibold text-slate-600">{order.payment_mode}</span>
-                        {order.items && ` • ${order.items.length} items`}
+                      <p className="text-xs text-slate-500 font-medium">
+                        {order.payment_mode === 'KHATA' ? 'Sales Invoice' : 'Received Payment'} #{formatInvoiceNumber(order.invoice_no || order.client_order_id.slice(0, 4))}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {new Date(order.created_at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                        {order.payment_mode === 'KHATA' && <span className="text-rose-500 ml-1 font-semibold">• Unpaid</span>}
                       </p>
                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    <p
-                      className={`text-sm font-black font-mono text-right ${
-                        isVoided ? 'text-rose-600 line-through' : 'text-slate-900'
-                      }`}
-                    >
-                      {formatINR(order.net_amount)}
-                    </p>
-
-                    <div className="flex items-center gap-1.5">
-                      {!isVoided && (
-                        <button
-                          type="button"
-                          onClick={() => handleEditOrder(order)}
-                          className="p-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#0e525b] border border-teal-200/80 transition-colors"
-                          title="Edit / Correct this bill in POS"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleReprint(order)}
-                        className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-                        title="Reprint receipt"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                      </button>
+                    <div className="text-right space-y-1">
+                      <p className={`font-bold text-sm ${isVoided ? 'text-rose-600 line-through' : 'text-slate-900'}`}>{formatINR(order.net_amount)}</p>
+                      <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${order.payment_mode === 'KHATA' ? 'bg-rose-400 text-white' : 'text-slate-500 bg-slate-100'}`}>
+                        {order.payment_mode === 'KHATA' ? 'Unpaid' : order.payment_mode}
+                      </span>
                     </div>
+                  </div>
+                  
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-indigo-700">
+                    {order.payment_mode === 'KHATA' && !isVoided ? (
+                      <>
+                        <button type="button" onClick={() => handleEditOrder(order)} className="flex items-center gap-1 hover:text-indigo-900">
+                          <Edit3 className="w-3.5 h-3.5" /> Record Manually
+                        </button>
+                        <button type="button" onClick={() => handleReprint(order)} className="flex items-center gap-1 text-teal-700 hover:text-teal-900">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                          Share Payment Link
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div />
+                        <button type="button" onClick={() => handleReprint(order)} className="flex items-center gap-1 hover:text-indigo-900">
+                          <Printer className="w-3.5 h-3.5" /> Send Receipt
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               );

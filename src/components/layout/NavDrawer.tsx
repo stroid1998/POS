@@ -105,6 +105,11 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
                 <h3 className="font-extrabold text-sm text-slate-900 leading-tight">
                   Kanwar Enterprises
                 </h3>
+                {role && (
+                  <p className="text-[11px] text-[#0e525b] font-medium capitalize mt-0.5 flex items-center gap-1">
+                    <Shield className="w-3 h-3" /> {role} Profile
+                  </p>
+                )}
               </div>
             </div>
             <button

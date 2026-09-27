@@ -60,14 +60,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
               KANWAR POS
             </span>
           </div>
-          {/* Mobile Cashier & IST Time Bar */}
-          <div className="flex items-center gap-1.5 text-[10px] sm:hidden text-slate-500 font-medium">
-            <span className="text-slate-800 font-bold truncate max-w-[90px]">
-              {profile?.full_name?.split(' ')[0] || 'Cashier'}
-            </span>
-            <span>•</span>
-            <span className="font-mono text-emerald-700 font-semibold">{currentTime.replace(/:\d\d\s/, ' ')}</span>
-          </div>
           <p className="text-[11px] text-slate-500 hidden sm:block">Agri-Retail POS & Mini-ERP</p>
         </div>
       </div>
