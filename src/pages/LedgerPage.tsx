@@ -25,6 +25,8 @@ import { formatINR } from '../lib/utils';
 import { CustomerStatementModal } from '../components/ledger/CustomerStatementModal';
 import { SettlementModal } from '../components/ledger/SettlementModal';
 import { MandiArhtiyaReportModal } from '../components/ledger/MandiArhtiyaReportModal';
+import { ReceiptModal } from '../components/checkout/ReceiptModal';
+import { CompletedSale } from '../lib/receipt';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export const LedgerPage: React.FC = () => {
@@ -36,6 +38,7 @@ export const LedgerPage: React.FC = () => {
   // Modals state
   const [selectedCustomerForStatement, setSelectedCustomerForStatement] = useState<Customer | null>(null);
   const [selectedCustomerForSettlement, setSelectedCustomerForSettlement] = useState<Customer | null>(null);
+  const [selectedSaleForReceipt, setSelectedSaleForReceipt] = useState<CompletedSale | null>(null);
   const [isNewCustomerModalOpen, setIsNewCustomerModalOpen] = useState(false);
   const [isMandiReportOpen, setIsMandiReportOpen] = useState(false);
 
@@ -75,6 +78,41 @@ export const LedgerPage: React.FC = () => {
     } catch (err) {
       console.warn('Error loading orders from Dexie:', err);
     }
+  };
+
+  const handleOpenReceiptModal = (order: Order) => {
+    const cust = customers.find((c) => c.id === order.customer_id);
+    const saleObj: CompletedSale = {
+      order,
+      items: (order.items || []).map((it) => ({
+        id: it.id,
+        order_id: it.order_id,
+        product_id: it.product_id,
+        batch_no: it.batch_no,
+        quantity: it.quantity,
+        unit_price: it.unit_price,
+        tax_rate: it.tax_rate,
+        total_amount: it.total_amount,
+        product: {
+          id: it.product_id,
+          name: it.product_name || 'Agri Product',
+          sku: 'SKU',
+          barcode: '00000000',
+          category: 'General',
+          brand: 'General',
+          pack_size: 1,
+          unit_measure: 'UNIT',
+          retail_price: it.unit_price,
+          gst_rate: it.tax_rate,
+          current_stock: 10,
+          batch_no: it.batch_no,
+          expiry_date: '2027-12-31',
+          is_active: true,
+        },
+      })),
+      customer: cust,
+    };
+    setSelectedSaleForReceipt(saleObj);
   };
 
   useEffect(() => {
@@ -302,8 +340,17 @@ export const LedgerPage: React.FC = () => {
               </div>
               <button
                 type="button"
+                onClick={() => setIsMandiReportOpen(true)}
+                className="p-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-2xl shadow-xs shrink-0"
+                title="Mandi Arhtiya Settlement Report"
+              >
+                <Building2 className="w-4 h-4 text-amber-700" />
+              </button>
+              <button
+                type="button"
                 onClick={() => setIsNewCustomerModalOpen(true)}
                 className="p-2.5 bg-[#0e525b] text-white rounded-2xl shadow-xs shrink-0"
+                title="New Customer Account"
               >
                 <UserPlus className="w-4 h-4" />
               </button>
@@ -659,12 +706,14 @@ export const LedgerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  window.print();
+                  const ord = selectedOrderForView;
+                  setSelectedOrderForView(null);
+                  handleOpenReceiptModal(ord);
                 }}
-                className="flex-1 py-2.5 bg-[#0e525b] text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm"
+                className="flex-1 py-2.5 bg-[#0e525b] hover:bg-[#093c43] text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Print Receipt</span>
+                <span>Bill of Supply & WhatsApp</span>
               </button>
             </div>
           </div>
@@ -838,6 +887,14 @@ export const LedgerPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Receipt Modal for Authentic Bill of Supply & WhatsApp */}
+      <ReceiptModal
+        sale={selectedSaleForReceipt}
+        isOpen={Boolean(selectedSaleForReceipt)}
+        onClose={() => setSelectedSaleForReceipt(null)}
+        onNewSale={() => setSelectedSaleForReceipt(null)}
+      />
     </div>
   );
 };

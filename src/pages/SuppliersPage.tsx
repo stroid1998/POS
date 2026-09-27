@@ -7,11 +7,13 @@ import {
   CheckCircle2,
   MapPin,
   X,
+  ArrowUpRight,
 } from 'lucide-react';
 import { Supplier } from '../types/database';
 import { getAllLocalSuppliers, saveLocalSupplier } from '../lib/db';
 import { formatINR } from '../lib/utils';
 import { playBeep, triggerHaptic } from '../lib/sound';
+import { SupplierPaymentModal } from '../components/suppliers/SupplierPaymentModal';
 
 const DEFAULT_SEED_SUPPLIERS: Supplier[] = [
   {
@@ -56,6 +58,10 @@ export const SuppliersPage: React.FC = () => {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Payment-Out Settlement Modal
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [paymentTargetSupplier, setPaymentTargetSupplier] = useState<Supplier | null>(null);
 
   // New / Edit Supplier Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -177,14 +183,28 @@ export const SuppliersPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenNew}
-          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-1.5 transition-all"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Distributor / Depot</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setPaymentTargetSupplier(null);
+              setIsPaymentModalOpen(true);
+            }}
+            className="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md shadow-rose-700/20 flex items-center gap-1.5 transition-all"
+          >
+            <ArrowUpRight className="w-4 h-4" />
+            <span>Record Payment-Out</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenNew}
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-1.5 transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Distributor</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Stats */}
@@ -228,8 +248,84 @@ export const SuppliersPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Suppliers Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      {/* Mobile Distributor Cards (md:hidden) */}
+      <div className="md:hidden space-y-2.5 pb-24">
+        {loading ? (
+          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
+            Loading distributor directory...
+          </div>
+        ) : filteredSuppliers.length === 0 ? (
+          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-slate-200 space-y-1">
+            <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="font-semibold text-slate-600">No distributors found</p>
+          </div>
+        ) : (
+          filteredSuppliers.map((supp) => (
+            <div
+              key={supp.id}
+              className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <Building2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <h3 className="font-extrabold text-sm text-slate-900 truncate">
+                      {supp.name}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-slate-600 font-medium mt-0.5">
+                    {supp.contact_person || 'Company Incharge'} • <span className="font-mono">{supp.phone}</span>
+                  </p>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Owed</span>
+                  <span className={`font-mono font-black text-sm ${supp.current_balance > 0 ? 'text-amber-700' : 'text-slate-800'}`}>
+                    {formatINR(supp.current_balance)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-slate-500 space-y-0.5 pt-1 border-t border-slate-100">
+                <div className="flex items-center gap-1 text-slate-600">
+                  <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                  <span className="truncate">{supp.address || 'Shimla / Solan Depot'}</span>
+                </div>
+                <div className="font-mono text-[10px] text-slate-400 flex items-center gap-2">
+                  <span>GSTIN: {supp.gstin || '—'}</span>
+                  <span>•</span>
+                  <span>Lic: {supp.license_no || '—'}</span>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaymentTargetSupplier(supp);
+                    setIsPaymentModalOpen(true);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition-colors"
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span>Pay Out</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleOpenEdit(supp)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold text-xs transition-colors"
+                >
+                  Edit Details
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Suppliers Table (hidden md:block) */}
+      <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
@@ -295,6 +391,18 @@ export const SuppliersPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentTargetSupplier(supp);
+                          setIsPaymentModalOpen(true);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] inline-flex items-center gap-1 transition-colors"
+                      >
+                        <ArrowUpRight className="w-3 h-3" />
+                        <span>Pay</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(supp)}
@@ -429,6 +537,20 @@ export const SuppliersPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Supplier Payment-Out Settlement Modal */}
+      <SupplierPaymentModal
+        supplier={paymentTargetSupplier}
+        allSuppliers={suppliers}
+        isOpen={isPaymentModalOpen}
+        onClose={() => {
+          setIsPaymentModalOpen(false);
+          setPaymentTargetSupplier(null);
+        }}
+        onPaymentRecorded={async () => {
+          await loadSuppliers();
+        }}
+      />
     </div>
   );
 };

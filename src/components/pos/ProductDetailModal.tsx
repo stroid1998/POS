@@ -8,11 +8,13 @@ import {
   Layers,
   FileText,
   ShoppingCart,
+  Edit3,
 } from 'lucide-react';
 
 import { Product } from '../../types/database';
 import { formatINR, formatQuantityWithUnit } from '../../lib/utils';
 import { useCartStore } from '../../store/useCartStore';
+import { useAuth } from '../../context/AuthContext';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 
 interface ProductDetailModalProps {
@@ -20,6 +22,7 @@ interface ProductDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddToCart?: (product: Product) => void;
+  onEdit?: (product: Product) => void;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
@@ -27,7 +30,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   isOpen,
   onClose,
   onAddToCart,
+  onEdit,
 }) => {
+  const { role } = useAuth();
   const addItem = useCartStore((state) => state.addItem);
   const cartItems = useCartStore((state) => state.items);
 
@@ -252,6 +257,21 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            {onEdit && (role === 'owner' || role === 'manager') && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onEdit(product);
+                }}
+                className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-100 flex items-center gap-1.5 transition-colors"
+                title="Edit Product Details & Prices"
+              >
+                <Edit3 className="w-3.5 h-3.5 text-slate-500" />
+                <span>Edit</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onClose}

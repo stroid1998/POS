@@ -65,11 +65,14 @@ export const Sidebar: React.FC = () => {
       icon: TrendingUp,
       description: 'Margins, Landed Cost & Risk',
     },
+  ];
+
+  const systemNavigation = [
     {
-      name: 'Settings & Data',
+      name: 'Store Settings',
       to: '/settings',
       icon: Settings,
-      description: 'Shop Profile, Print & CSV Import',
+      description: 'Printers, Sound & Store Profile',
     },
   ];
 
@@ -236,6 +239,55 @@ export const Sidebar: React.FC = () => {
           </div>
         )}
 
+        {/* System & Configuration Section */}
+        <div>
+          <div className="flex items-center justify-between px-3 mb-2">
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              System
+            </p>
+            <span className="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-mono font-bold">
+              CONFIG
+            </span>
+          </div>
+          <nav className="space-y-1">
+            {systemNavigation.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cn(
+                    'group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
+                    isActive
+                      ? 'bg-emerald-700 text-white shadow-md shadow-emerald-950/30'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <item.icon
+                      className={cn(
+                        'w-5 h-5 transition-colors',
+                        isActive ? 'text-white' : 'text-slate-400 group-hover:text-emerald-400'
+                      )}
+                    />
+                    <div className="flex flex-col">
+                      <span>{item.name}</span>
+                      <span
+                        className={cn(
+                          'text-[10px]',
+                          isActive ? 'text-emerald-100' : 'text-slate-500'
+                        )}
+                      >
+                        {item.description}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
       </div>
 
       {/* Footer / Location & Regulatory stamp */}

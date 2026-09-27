@@ -92,9 +92,9 @@ export const App: React.FC = () => {
             <Route
               path="settings"
               element={
-                <OwnerRoute>
+                <StaffRoute>
                   <SettingsPage />
-                </OwnerRoute>
+                </StaffRoute>
               }
             />
 

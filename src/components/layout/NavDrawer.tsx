@@ -21,7 +21,7 @@ interface NavDrawerProps {
 }
 
 export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
-  const { role } = useAuth();
+  const { role, isDemoMode, switchDemoRole } = useAuth();
 
   if (!isOpen) return null;
 
@@ -146,8 +146,8 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        {/* Footer info */}
-        <div className="p-4 border-t border-slate-100 bg-slate-50/50">
+        {/* Footer info & Quick Demo Role Switcher */}
+        <div className="p-4 border-t border-slate-100 bg-slate-50/50 space-y-3">
           <div className="flex items-center justify-between text-[11px] text-slate-500">
             <span className="flex items-center gap-1 font-semibold text-slate-700">
               <Shield className="w-3.5 h-3.5 text-[#0e525b]" />
@@ -157,6 +157,50 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
               v1.0 PWA
             </span>
           </div>
+
+          {/* Mobile Demo Role Toggle */}
+          {isDemoMode && (
+            <div className="space-y-1.5 pt-1 border-t border-slate-200/60">
+              <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                Switch Role (Demo Mode)
+              </p>
+              <div className="grid grid-cols-3 gap-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => switchDemoRole('staff')}
+                  className={`py-1.5 px-2 rounded-xl font-bold text-center transition-all ${
+                    role === 'staff'
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Cashier
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDemoRole('manager')}
+                  className={`py-1.5 px-2 rounded-xl font-bold text-center transition-all ${
+                    role === 'manager'
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Manager
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDemoRole('owner')}
+                  className={`py-1.5 px-2 rounded-xl font-bold text-center transition-all ${
+                    role === 'owner'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Owner
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
