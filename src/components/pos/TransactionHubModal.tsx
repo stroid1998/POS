@@ -10,7 +10,6 @@ import {
   ArrowUpRight,
   FileMinus,
   Wallet,
-  Users,
 } from 'lucide-react';
 
 interface TransactionHubModalProps {
@@ -20,6 +19,8 @@ interface TransactionHubModalProps {
   onOpenShiftClose?: () => void;
   onOpenPaymentIn?: () => void;
   onOpenSaleReturn?: () => void;
+  onOpenExpense?: () => void;
+  onOpenGstReport?: () => void;
 }
 
 export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
@@ -29,6 +30,8 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
   onOpenShiftClose,
   onOpenPaymentIn,
   onOpenSaleReturn,
+  onOpenExpense,
+  onOpenGstReport,
 }) => {
   const navigate = useNavigate();
   const { role } = useAuth();
@@ -55,7 +58,7 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
       {/* Modal Container */}
       <div className="relative w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl z-10 space-y-5 animate-in zoom-in-95 duration-200 border border-slate-100">
         <div className="text-center">
-          <h3 className="font-extrabold text-base text-slate-900">Transactions</h3>
+          <h3 className="font-extrabold text-base text-slate-900">Transactions Hub</h3>
           <p className="text-[11px] text-slate-500">Quick transactional hub & entries</p>
         </div>
 
@@ -143,13 +146,23 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
           </div>
         )}
 
-
-        {/* Section 3: Other Transactions */}
+        {/* Section 3: Petty Cash, Shifts & Compliance */}
         <div className="space-y-2">
           <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-            Other Transactions
+            Petty Cash & Shift Close
           </h4>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleAction(undefined, onOpenExpense)}
+              className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
+            >
+              <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-amber-600 font-extrabold text-sm">
+                ₹
+              </div>
+              <span className="text-[11px] font-bold text-slate-800">Expense</span>
+            </button>
+
             <button
               type="button"
               onClick={() => handleAction(undefined, onOpenShiftClose)}
@@ -158,18 +171,18 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
               <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-slate-700">
                 <Wallet className="w-4 h-4" />
               </div>
-              <span className="text-[11px] font-bold text-slate-800">Expenses / Shift</span>
+              <span className="text-[11px] font-bold text-slate-800">Shift Close</span>
             </button>
 
             <button
               type="button"
-              onClick={() => handleAction('/ledger')}
+              onClick={() => handleAction(undefined, onOpenGstReport)}
               className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
             >
-              <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-teal-700">
-                <Users className="w-4 h-4" />
+              <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#0e525b]">
+                <FileMinus className="w-4 h-4" />
               </div>
-              <span className="text-[11px] font-bold text-slate-800">Party Ledger</span>
+              <span className="text-[11px] font-bold text-slate-800">GST Report</span>
             </button>
           </div>
         </div>

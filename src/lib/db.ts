@@ -9,6 +9,8 @@ import {
   PurchaseBill,
   ShiftReport,
   PaymentMode,
+  Expense,
+  CreditNote,
 } from '../types/database';
 
 export interface SyncQueueItem {
@@ -38,6 +40,8 @@ export class KanwarPOSDatabase extends Dexie {
   suppliers!: Table<Supplier, string>;
   purchase_bills!: Table<PurchaseBill, string>;
   shift_reports!: Table<ShiftReport, string>;
+  expenses!: Table<Expense, string>;
+  credit_notes!: Table<CreditNote, string>;
 
   constructor() {
     super('KanwarPOSDB');
@@ -69,6 +73,21 @@ export class KanwarPOSDatabase extends Dexie {
       suppliers: 'id, name, phone, gstin, is_active, updated_at',
       purchase_bills: 'id, invoice_no, supplier_id, invoice_date, created_at',
       shift_reports: 'id, shift_date, cashier_id, closed_at',
+    });
+
+    this.version(4).stores({
+      products: 'id, sku, barcode, name, category, brand, technical_name, updated_at',
+      customers: 'id, phone, name, village, updated_at',
+      sync_queue: '++id, client_order_id, status, created_at',
+      sync_meta: 'key',
+      spray_bundles: 'id, stage, title, is_factory_preset, updated_at',
+      advisories: 'id, severity, is_active, created_at',
+      orders: 'id, invoice_no, client_order_id, customer_id, payment_mode, status, created_at',
+      suppliers: 'id, name, phone, gstin, is_active, updated_at',
+      purchase_bills: 'id, invoice_no, supplier_id, invoice_date, created_at',
+      shift_reports: 'id, shift_date, cashier_id, closed_at',
+      expenses: 'id, category, created_at',
+      credit_notes: 'id, credit_note_no, customer_id, created_at',
     });
   }
 }
@@ -556,13 +575,47 @@ export async function recordItemReturn(
 
   await db.orders.put(returnOrder);
 
-  // 4. Enqueue return payload for cloud sync
+  // 4. Create and persist formal Credit Note record
+  const yearSuffix = '25-26';
+  const countNotes = await db.credit_notes.count();
+  const creditNoteNo = `CN/${yearSuffix}/${String(countNotes + 1).padStart(3, '0')}`;
+  
+  let custName = 'Counter Customer';
+  if (customerId) {
+    const c = await db.customers.get(customerId);
+    if (c) custName = c.name;
+  }
+
+  const creditNoteRecord: CreditNote = {
+    id: returnOrderId,
+    credit_note_no: creditNoteNo,
+    customer_id: customerId || null,
+    customer_name: custName,
+    refund_mode: refundMode,
+    total_amount: totalRefund,
+    tax_amount: 0,
+    reason: reason || 'Customer returned items',
+    items: items.map((it) => ({
+      product_id: it.product_id,
+      product_name: it.product_name,
+      batch_no: it.batch_no,
+      quantity: it.quantity,
+      unit_price: it.unit_price,
+      tax_rate: 0,
+      total_amount: it.total_amount,
+    })),
+    created_at: now,
+  };
+  await db.credit_notes.put(creditNoteRecord);
+
+  // 5. Enqueue return payload for cloud sync
   await db.sync_queue.add({
     client_order_id: returnOrderId,
     endpoint: 'process_offline_order',
     payload: {
       action: 'SALES_RETURN',
       return_order: returnOrder,
+      credit_note: creditNoteRecord,
     },
     status: 'pending',
     retry_count: 0,
@@ -571,3 +624,54 @@ export async function recordItemReturn(
 
   return { success: true, returnOrderId };
 }
+
+/**
+ * Save out-of-till petty cash expense
+ */
+export async function saveExpense(
+  expenseData: Omit<Expense, 'id' | 'created_at'>
+): Promise<Expense> {
+  const now = new Date().toISOString();
+  const id = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : 'exp-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+
+  const newExpense: Expense = {
+    id,
+    ...expenseData,
+    created_at: now,
+  };
+
+  await db.expenses.put(newExpense);
+  return newExpense;
+}
+
+/**
+ * Fetch all expenses logged today (Asia/Kolkata date)
+ */
+export async function getTodayExpenses(): Promise<Expense[]> {
+  const all = await db.expenses.toArray();
+  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  return all
+    .filter((e) => {
+      const expDate = new Date(e.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      return expDate === todayStr;
+    })
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+/**
+ * Delete / void an expense entry
+ */
+export async function deleteExpense(id: string): Promise<void> {
+  await db.expenses.delete(id);
+}
+
+/**
+ * Fetch all formal credit notes
+ */
+export async function getCreditNotes(): Promise<CreditNote[]> {
+  const notes = await db.credit_notes.toArray();
+  return notes.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+

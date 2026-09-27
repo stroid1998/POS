@@ -7,12 +7,14 @@ import {
   FileText,
   CheckCircle2,
   Calendar,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { formatINR } from '../lib/utils';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { db } from '../lib/db';
 import { Customer, Product, Order } from '../types/database';
+import { GstReportModal } from '../components/reports/GstReportModal';
 
 interface ProductMarginItem {
   id: string;
@@ -32,6 +34,7 @@ export const AuditPage: React.FC = () => {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isGstModalOpen, setIsGstModalOpen] = useState(false);
 
   // Reconciliation states
   const [cashTotal, setCashTotal] = useState(0);
@@ -178,9 +181,19 @@ export const AuditPage: React.FC = () => {
             <h1 className="text-xl font-black text-slate-900 tracking-tight">Sales Report</h1>
             <p className="text-xs text-slate-500">POS summary & financial audit</p>
           </div>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#e2edf0] rounded-full text-xs font-bold text-slate-700 shadow-xs">
-            <Calendar className="w-3.5 h-3.5 text-[#0e525b]" />
-            <span>Today</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsGstModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#e8f3f4] text-[#0e525b] border border-[#0e525b]/20 rounded-full text-xs font-bold shadow-xs active:scale-95"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>GSTR-1</span>
+            </button>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#e2edf0] rounded-full text-xs font-bold text-slate-700 shadow-xs">
+              <Calendar className="w-3.5 h-3.5 text-[#0e525b]" />
+              <span>Today</span>
+            </div>
           </div>
         </div>
 
@@ -306,9 +319,19 @@ export const AuditPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-xs bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700 text-slate-300">
-            <Lock className="w-4 h-4 text-emerald-400" />
-            <span>Postgres RLS Active</span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsGstModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 active:scale-95 transition-all cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>GSTR-1 Tax Report & CA Export</span>
+            </button>
+            <div className="flex items-center gap-2 text-xs bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700 text-slate-300">
+              <Lock className="w-4 h-4 text-emerald-400" />
+              <span>Postgres RLS Active</span>
+            </div>
           </div>
         </div>
 
@@ -449,6 +472,12 @@ export const AuditPage: React.FC = () => {
         )}
       </div>
       </div>
+
+      {/* GSTR-1 & CA Tax Report Modal */}
+      <GstReportModal
+        isOpen={isGstModalOpen}
+        onClose={() => setIsGstModalOpen(false)}
+      />
     </div>
   );
 };

@@ -16,6 +16,8 @@ import {
   Edit3,
   ShieldAlert,
   X,
+  RotateCcw,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -25,6 +27,9 @@ import { useCartStore } from '../store/useCartStore';
 import { playBeep, triggerHaptic } from '../lib/sound';
 import { ShiftCloseModal } from '../components/pos/ShiftCloseModal';
 import { ReceiptModal } from '../components/checkout/ReceiptModal';
+import { InPosReturnModal } from '../components/pos/InPosReturnModal';
+import { ExpenseModal } from '../components/pos/ExpenseModal';
+import { GstReportModal } from '../components/reports/GstReportModal';
 import { CompletedSale } from '../lib/receipt';
 import { formatInvoiceNumber } from '../lib/settings';
 import { SettlementModal } from '../components/ledger/SettlementModal';
@@ -45,6 +50,9 @@ export const HomePage: React.FC = () => {
   const [reprintSale, setReprintSale] = useState<CompletedSale | null>(null);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const [selectedCustomerForPayment, setSelectedCustomerForPayment] = useState<Customer | null>(null);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [isGstModalOpen, setIsGstModalOpen] = useState(false);
 
   // 24-Hour Edit Authorization modal state
   const [selectedOrderForEdit, setSelectedOrderForEdit] = useState<Order | null>(null);
@@ -401,6 +409,51 @@ export const HomePage: React.FC = () => {
               </button>
             </>
           )}
+
+          {/* Sale Return / Credit Note */}
+          <button
+            type="button"
+            onClick={() => setIsReturnModalOpen(true)}
+            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+          >
+            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center mb-2">
+              <RotateCcw className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Sale Return</p>
+              <p className="text-[10px] text-slate-500">Restock item & Credit Note</p>
+            </div>
+          </button>
+
+          {/* Petty Cash Expenses */}
+          <button
+            type="button"
+            onClick={() => setIsExpenseModalOpen(true)}
+            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+          >
+            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center mb-2 font-black text-sm">
+              ₹
+            </div>
+            <div>
+              <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Petty Cash</p>
+              <p className="text-[10px] text-slate-500">Tea, labor & shop expenses</p>
+            </div>
+          </button>
+
+          {/* GST Reports & CA Export */}
+          <button
+            type="button"
+            onClick={() => setIsGstModalOpen(true)}
+            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+          >
+            <div className="w-9 h-9 rounded-xl bg-[#e8f3f4] text-[#0e525b] flex items-center justify-center mb-2">
+              <FileSpreadsheet className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-extrabold text-xs text-slate-900 group-hover:text-[#0e525b]">GST / CA Export</p>
+              <p className="text-[10px] text-slate-500">GSTR-1 tax & slab reports</p>
+            </div>
+          </button>
         </div>
       </div>
 
@@ -615,6 +668,30 @@ export const HomePage: React.FC = () => {
           setSelectedCustomerForPayment(null);
           loadData(); // refresh dashboard stats and list
         }}
+      />
+
+      {/* Sale Return Modal */}
+      <InPosReturnModal
+        isOpen={isReturnModalOpen}
+        onClose={() => setIsReturnModalOpen(false)}
+        onReturnCompleted={() => {
+          loadData();
+        }}
+      />
+
+      {/* Petty Cash Expense Modal */}
+      <ExpenseModal
+        isOpen={isExpenseModalOpen}
+        onClose={() => setIsExpenseModalOpen(false)}
+        onExpenseLogged={() => {
+          loadData();
+        }}
+      />
+
+      {/* GST Report Modal */}
+      <GstReportModal
+        isOpen={isGstModalOpen}
+        onClose={() => setIsGstModalOpen(false)}
       />
     </div>
   );

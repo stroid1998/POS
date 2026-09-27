@@ -10,6 +10,7 @@ import {
   Banknote,
   QrCode,
   BookOpen,
+  Printer,
 } from 'lucide-react';
 import { searchLocalProducts, searchLocalCustomers, recordItemReturn } from '../../lib/db';
 import { Product, Customer, PaymentMode } from '../../types/database';
@@ -202,21 +203,31 @@ export const InPosReturnModal: React.FC<InPosReturnModalProps> = ({
               </p>
             </div>
 
-            <div className="pt-2 flex gap-2">
+            <div className="pt-2 flex flex-col gap-2">
               <button
                 type="button"
-                onClick={handleReset}
-                className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
+                onClick={() => window.print()}
+                className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md shadow-amber-700/20 active:scale-95 flex items-center justify-center gap-1.5"
               >
-                New Return
+                <Printer className="w-4 h-4" />
+                <span>Print Credit Note Slip</span>
               </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex-1 py-2.5 rounded-xl bg-[#0e525b] hover:bg-[#093c43] text-white font-bold text-xs"
-              >
-                Close
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
+                >
+                  New Return
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex-1 py-2 rounded-xl bg-[#0e525b] hover:bg-[#093c43] text-white font-bold text-xs"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         ) : (

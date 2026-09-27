@@ -8,6 +8,8 @@ import { RecentSalesDrawer } from '../pos/RecentSalesDrawer';
 import { ShiftCloseModal } from '../pos/ShiftCloseModal';
 import { InPosSettlementModal } from '../pos/InPosSettlementModal';
 import { InPosReturnModal } from '../pos/InPosReturnModal';
+import { ExpenseModal } from '../pos/ExpenseModal';
+import { GstReportModal } from '../reports/GstReportModal';
 import { ReceiptModal } from '../checkout/ReceiptModal';
 import { useAuth } from '../../context/AuthContext';
 import { CompletedSale } from '../../lib/receipt';
@@ -23,6 +25,8 @@ export const AppLayout: React.FC = () => {
   const [isShiftCloseOpen, setIsShiftCloseOpen] = useState(false);
   const [isPaymentInOpen, setIsPaymentInOpen] = useState(false);
   const [isSaleReturnOpen, setIsSaleReturnOpen] = useState(false);
+  const [isExpenseOpen, setIsExpenseOpen] = useState(false);
+  const [isGstReportOpen, setIsGstReportOpen] = useState(false);
   const [reprintOrder, setReprintOrder] = useState<CompletedSale | null>(null);
 
   return (
@@ -70,6 +74,8 @@ export const AppLayout: React.FC = () => {
         onOpenShiftClose={() => setIsShiftCloseOpen(true)}
         onOpenPaymentIn={() => setIsPaymentInOpen(true)}
         onOpenSaleReturn={() => setIsSaleReturnOpen(true)}
+        onOpenExpense={() => setIsExpenseOpen(true)}
+        onOpenGstReport={() => setIsGstReportOpen(true)}
       />
 
       {/* Today's Bills & Corrections Drawer */}
@@ -134,6 +140,22 @@ export const AppLayout: React.FC = () => {
         <InPosReturnModal
           isOpen={isSaleReturnOpen}
           onClose={() => setIsSaleReturnOpen(false)}
+        />
+      )}
+
+      {/* Petty Cash / Out of Drawer Expense Modal */}
+      {isExpenseOpen && (
+        <ExpenseModal
+          isOpen={isExpenseOpen}
+          onClose={() => setIsExpenseOpen(false)}
+        />
+      )}
+
+      {/* GST Tax Report & CA Filing Export Modal */}
+      {isGstReportOpen && (
+        <GstReportModal
+          isOpen={isGstReportOpen}
+          onClose={() => setIsGstReportOpen(false)}
         />
       )}
 

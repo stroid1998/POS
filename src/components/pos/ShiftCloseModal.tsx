@@ -11,7 +11,7 @@ import {
   QrCode,
   BookOpen,
 } from 'lucide-react';
-import { getTodayOrders, saveShiftReport, getRecentShiftReports } from '../../lib/db';
+import { getTodayOrders, saveShiftReport, getRecentShiftReports, getTodayExpenses } from '../../lib/db';
 import { Order, ShiftReport } from '../../types/database';
 import { formatINR, formatISTDate } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
@@ -51,6 +51,11 @@ export const ShiftCloseModal: React.FC<ShiftCloseModalProps> = ({ isOpen, onClos
 
       const pastReports = await getRecentShiftReports(10);
       setRecentReports(pastReports);
+
+      // Auto-load today's petty expenses from Dexie
+      const expenses = await getTodayExpenses();
+      const expTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
+      setPettyExpenses(String(expTotal));
     } catch (err) {
       console.error('Failed to load shift data:', err);
     } finally {

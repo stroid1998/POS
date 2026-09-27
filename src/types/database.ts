@@ -238,3 +238,48 @@ export interface StoreSettings {
   state_code?: string;
   pincode?: string;
 }
+
+export type ExpenseCategory =
+  | 'TEA_REFRESHMENT'
+  | 'HAMALI_LABOR'
+  | 'FREIGHT_TRANSPORT'
+  | 'PACKAGING'
+  | 'ELECTRICITY_UTILITY'
+  | 'REPAIR_MAINTENANCE'
+  | 'MISC';
+
+export interface Expense {
+  id: string;
+  amount: number;
+  category: ExpenseCategory;
+  category_label?: string;
+  paid_to?: string | null;
+  notes?: string | null;
+  recorded_by?: string | null;
+  created_at: string;
+}
+
+export interface CreditNoteItem {
+  product_id: string;
+  product_name: string;
+  batch_no: string;
+  quantity: number;
+  unit_price: number;
+  tax_rate: number;
+  total_amount: number;
+}
+
+export interface CreditNote {
+  id: string;
+  credit_note_no: string;
+  original_invoice_no?: string | null;
+  customer_id?: string | null;
+  customer_name?: string | null;
+  refund_mode: PaymentMode;
+  total_amount: number;
+  tax_amount: number;
+  reason?: string | null;
+  items: CreditNoteItem[];
+  recorded_by?: string | null;
+  created_at: string;
+}
