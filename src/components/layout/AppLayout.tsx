@@ -11,7 +11,7 @@ import { InPosReturnModal } from '../pos/InPosReturnModal';
 import { ReceiptModal } from '../checkout/ReceiptModal';
 import { useAuth } from '../../context/AuthContext';
 import { CompletedSale } from '../../lib/receipt';
-import { WifiOff, AlertTriangle } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 
 export const AppLayout: React.FC = () => {
   const { isOnline } = useAuth();
