@@ -98,9 +98,9 @@ export const PosPage: React.FC = () => {
   // Prevent hardware Back button from exiting POS
   useEffect(() => {
     window.history.pushState(null, '', window.location.href);
-    const handlePopState = (e: PopStateEvent) => {
+    const handlePopState = (_e: any) => {
       window.history.pushState(null, '', window.location.href);
-      setToast({ type: 'error', message: 'Use on-screen actions to navigate. Back button is disabled in POS.' });
+      setToast({ type: 'warning', message: 'Use on-screen actions to navigate. Back button is disabled in POS.' });
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);

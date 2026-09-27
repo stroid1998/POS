@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Printer, MessageCircle, PlusCircle, CheckCircle2, X, FileText, Receipt, Share2 } from 'lucide-react';
+import { Printer,  PlusCircle, CheckCircle2, X, FileText, Receipt, Share2 } from 'lucide-react';
 import { CompletedSale, generateWhatsAppReceiptUrl } from '../../lib/receipt';
 import { ThermalReceipt } from '../receipt/ThermalReceipt';
 import { BillOfSupplyReceipt } from '../receipt/BillOfSupplyReceipt';

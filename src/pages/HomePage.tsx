@@ -12,7 +12,7 @@ import {
   FileText,
   Building2,
   Sparkles,
-  Clock,
+  
   Edit3,
   ShieldAlert,
   X,
@@ -27,6 +27,7 @@ import { ShiftCloseModal } from '../components/pos/ShiftCloseModal';
 import { ReceiptModal } from '../components/checkout/ReceiptModal';
 import { CompletedSale } from '../lib/receipt';
 import { formatInvoiceNumber } from '../lib/settings';
+import { SettlementModal } from '../components/ledger/SettlementModal';
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -43,6 +44,7 @@ export const HomePage: React.FC = () => {
   const [isShiftCloseOpen, setIsShiftCloseOpen] = useState(false);
   const [reprintSale, setReprintSale] = useState<CompletedSale | null>(null);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
+  const [selectedCustomerForPayment, setSelectedCustomerForPayment] = useState<Customer | null>(null);
 
   // 24-Hour Edit Authorization modal state
   const [selectedOrderForEdit, setSelectedOrderForEdit] = useState<Order | null>(null);
@@ -51,12 +53,12 @@ export const HomePage: React.FC = () => {
 
 
   // Live IST Clock
-  const [currentTime, setCurrentTime] = useState<string>('');
+  const [_currentTime, set_currentTime] = useState<string>('');
 
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      setCurrentTime(
+      set_currentTime(
         now.toLocaleTimeString('en-IN', {
           timeZone: 'Asia/Kolkata',
           hour: '2-digit',
@@ -468,7 +470,7 @@ export const HomePage: React.FC = () => {
                     {order.payment_mode === 'KHATA' && !isVoided ? (
                       <>
                         <div className="flex items-center gap-4">
-                          <button type="button" onClick={() => navigate('/ledger')} className="flex items-center gap-1 hover:text-indigo-900">
+                          <button type="button" onClick={() => setSelectedCustomerForPayment(customersMap[order.customer_id!] || null)} className="flex items-center gap-1 hover:text-indigo-900">
                             <span className="font-sans text-sm">₹</span> Record Manually
                           </button>
                           <button type="button" onClick={() => handleEditOrder(order)} className="flex items-center gap-1 text-slate-500 hover:text-slate-900">
@@ -603,6 +605,17 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Payment Settlement Modal */}
+      <SettlementModal
+        isOpen={Boolean(selectedCustomerForPayment)}
+        customer={selectedCustomerForPayment}
+        onClose={() => setSelectedCustomerForPayment(null)}
+        onSettlementLogged={() => {
+          setSelectedCustomerForPayment(null);
+          loadData(); // refresh dashboard stats and list
+        }}
+      />
     </div>
   );
 };
