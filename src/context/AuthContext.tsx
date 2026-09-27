@@ -59,9 +59,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .single();
 
       if (error || !data) {
-        // Fallback: If table doesn't exist yet or profile not inserted, default role based on email or owner
+        // Fallback: If table doesn't exist yet or profile not inserted, default role based on email
         const isOwnerEmail = userEmail?.toLowerCase().includes('owner') || userEmail?.toLowerCase().includes('kanwar');
-        const fallbackRole: UserRole = isOwnerEmail ? 'owner' : 'staff';
+        const isManagerEmail = userEmail?.toLowerCase().includes('manager');
+        const fallbackRole: UserRole = isOwnerEmail ? 'owner' : isManagerEmail ? 'manager' : 'staff';
         return {
           id: userId,
           full_name: userEmail?.split('@')[0] || 'Store User',

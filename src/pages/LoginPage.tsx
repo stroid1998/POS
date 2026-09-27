@@ -10,6 +10,7 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showDemoAccess, setShowDemoAccess] = useState(false);
 
   const { signIn } = useAuth();
   const navigate = useNavigate();
@@ -117,44 +118,57 @@ export const LoginPage: React.FC = () => {
         </form>
 
         {/* Quick Demo Logins */}
-        <div className="pt-4 border-t border-slate-800 space-y-3">
-          <p className="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-            Quick Demo / Evaluation Access
-          </p>
-          <div className="grid grid-cols-3 gap-2">
+        {/* Toggle between Live Auth & Demo Mode */}
+        <div className="pt-3 border-t border-slate-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              {showDemoAccess ? 'Evaluation Quick Access' : 'Demo Evaluation'}
+            </span>
             <button
               type="button"
-              disabled={loading}
-              onClick={() => handleQuickLogin('owner')}
-              className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800 transition-all text-center group"
+              onClick={() => setShowDemoAccess(!showDemoAccess)}
+              className="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-2 transition-colors cursor-pointer"
             >
-              <ShieldCheck className="w-5 h-5 text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-bold text-white">Kanwar Ji</span>
-              <span className="text-[10px] text-emerald-400 font-medium">Owner</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickLogin('manager')}
-              className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-amber-500/50 hover:bg-slate-800 transition-all text-center group"
-            >
-              <UserCheck className="w-5 h-5 text-amber-400 mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-bold text-white">Virender</span>
-              <span className="text-[10px] text-amber-400 font-medium">Manager</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickLogin('staff')}
-              className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-sky-500/50 hover:bg-slate-800 transition-all text-center group"
-            >
-              <UserCheck className="w-5 h-5 text-sky-400 mb-1 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-bold text-white">Mohit</span>
-              <span className="text-[10px] text-sky-400 font-medium">Cashier</span>
+              {showDemoAccess ? 'Hide Demo Logins' : 'Show Demo Logins (1-Click)'}
             </button>
           </div>
+
+          {showDemoAccess && (
+            <div className="grid grid-cols-3 gap-2 animate-in fade-in duration-200">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleQuickLogin('owner')}
+                className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800 transition-all text-center group cursor-pointer"
+              >
+                <ShieldCheck className="w-5 h-5 text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
+                <span className="text-xs font-bold text-white">Kanwar Ji</span>
+                <span className="text-[10px] text-emerald-400 font-medium">Owner</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleQuickLogin('manager')}
+                className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-amber-500/50 hover:bg-slate-800 transition-all text-center group cursor-pointer"
+              >
+                <UserCheck className="w-5 h-5 text-amber-400 mb-1 group-hover:scale-110 transition-transform" />
+                <span className="text-xs font-bold text-white">Virender</span>
+                <span className="text-[10px] text-amber-400 font-medium">Manager</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleQuickLogin('staff')}
+                className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-sky-500/50 hover:bg-slate-800 transition-all text-center group cursor-pointer"
+              >
+                <UserCheck className="w-5 h-5 text-sky-400 mb-1 group-hover:scale-110 transition-transform" />
+                <span className="text-xs font-bold text-white">Mohit</span>
+                <span className="text-[10px] text-sky-400 font-medium">Cashier</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Regulatory footer */}
