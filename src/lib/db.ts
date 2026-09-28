@@ -12,12 +12,14 @@ import {
   Expense,
   CreditNote,
   Estimate,
+  Lead,
+  CrmInteraction,
 } from '../types/database';
 
 export interface SyncQueueItem {
   id?: number;
   client_order_id: string;
-  endpoint: 'process_offline_order' | 'khata_settlement' | 'save_bundle' | 'supplier_payment';
+  endpoint: 'process_offline_order' | 'khata_settlement' | 'save_bundle' | 'supplier_payment' | 'save_lead';
   payload: any;
   status: 'pending' | 'syncing' | 'synced' | 'failed';
   retry_count: number;
@@ -44,6 +46,8 @@ export class KanwarPOSDatabase extends Dexie {
   expenses!: Table<Expense, string>;
   credit_notes!: Table<CreditNote, string>;
   estimates!: Table<Estimate, string>;
+  leads!: Table<Lead, string>;
+  crm_interactions!: Table<CrmInteraction, string>;
 
   constructor() {
     super('KanwarPOSDB');
@@ -106,6 +110,24 @@ export class KanwarPOSDatabase extends Dexie {
       expenses: 'id, category, created_at',
       credit_notes: 'id, credit_note_no, customer_id, created_at',
       estimates: 'id, estimate_no, customer_id, status, created_at',
+    });
+
+    this.version(6).stores({
+      products: 'id, sku, barcode, name, category, brand, technical_name, updated_at',
+      customers: 'id, phone, name, village, updated_at',
+      sync_queue: '++id, client_order_id, status, created_at',
+      sync_meta: 'key',
+      spray_bundles: 'id, stage, title, is_factory_preset, updated_at',
+      advisories: 'id, severity, is_active, created_at',
+      orders: 'id, invoice_no, client_order_id, customer_id, payment_mode, status, created_at',
+      suppliers: 'id, name, phone, gstin, is_active, updated_at',
+      purchase_bills: 'id, invoice_no, supplier_id, invoice_date, created_at',
+      shift_reports: 'id, shift_date, cashier_id, closed_at',
+      expenses: 'id, category, created_at',
+      credit_notes: 'id, credit_note_no, customer_id, created_at',
+      estimates: 'id, estimate_no, customer_id, status, created_at',
+      leads: 'id, phone, name, village, stage, is_active, updated_at',
+      crm_interactions: 'id, lead_id, customer_id, interaction_type, created_at',
     });
   }
 }

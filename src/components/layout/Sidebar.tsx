@@ -10,6 +10,7 @@ import {
   FileText,
   Building2,
   Settings,
+  Users,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -34,6 +35,12 @@ export const Sidebar: React.FC = () => {
       to: '/ledger',
       icon: BookOpen,
       description: 'Customer Khata & Credit',
+    },
+    {
+      name: 'Grower CRM',
+      to: '/crm',
+      icon: Users,
+      description: 'Leads & Orchard Pipeline',
     },
     {
       name: 'Products & Stock',

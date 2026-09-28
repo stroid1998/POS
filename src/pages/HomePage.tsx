@@ -18,6 +18,7 @@ import {
   X,
   RotateCcw,
   FileSpreadsheet,
+  Users,
 } from 'lucide-react';
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -360,6 +361,20 @@ export const HomePage: React.FC = () => {
             <div>
               <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Khata Ledger</p>
               <p className="text-[10px] text-slate-500">Customer accounts & balances</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/crm')}
+            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+          >
+            <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-800 flex items-center justify-center mb-2">
+              <Users className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-extrabold text-xs text-slate-900 group-hover:text-purple-700">Grower CRM</p>
+              <p className="text-[10px] text-slate-500">Orchard inquiries & leads</p>
             </div>
           </button>
 

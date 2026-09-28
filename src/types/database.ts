@@ -313,3 +313,157 @@ export interface Estimate {
   status: 'PENDING' | 'CONVERTED';
   created_at: string;
 }
+
+// ==============================================================================
+// CRM & GROWER PIPELINE
+// ==============================================================================
+export type LeadStage = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'PROPOSAL' | 'WON' | 'LOST';
+export type LeadSource = 'WALK_IN' | 'REFERRAL' | 'FIELD_VISIT' | 'PHONE' | 'CAMPAIGN' | 'OTHER';
+
+export interface Lead {
+  id: string;
+  name: string;
+  phone: string;
+  village?: string | null;
+  orchard_name?: string | null;
+  crop_type?: string | null;
+  land_size_acres?: number;
+  stage: LeadStage;
+  source?: LeadSource | string;
+  notes?: string | null;
+  assigned_to?: string | null;
+  expected_value?: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type CrmInteractionType = 'CALL' | 'VISIT' | 'WHATSAPP' | 'NOTE' | 'ADVISORY';
+
+export interface CrmInteraction {
+  id: string;
+  lead_id?: string | null;
+  customer_id?: string | null;
+  interaction_type: CrmInteractionType;
+  summary: string;
+  next_follow_up?: string | null;
+  created_by?: string | null;
+  created_at?: string;
+}
+
+// ==============================================================================
+// MARKETING & LOYALTY
+// ==============================================================================
+export type LoyaltyPointTransactionType = 'EARNED' | 'REDEEMED' | 'ADJUSTED';
+
+export interface LoyaltyPoint {
+  id: string;
+  customer_id: string;
+  points: number;
+  transaction_type: LoyaltyPointTransactionType;
+  reference_order_id?: string | null;
+  reason?: string | null;
+  created_at?: string;
+}
+
+export type DiscountType = 'PERCENTAGE' | 'FLAT';
+
+export interface DiscountCode {
+  id: string;
+  code: string;
+  description?: string | null;
+  discount_type: DiscountType;
+  discount_value: number;
+  min_order_amount?: number;
+  max_discount_amount?: number | null;
+  valid_from?: string;
+  valid_to?: string | null;
+  usage_limit?: number | null;
+  times_used?: number;
+  is_active: boolean;
+  created_at?: string;
+}
+
+// ==============================================================================
+// MULTI-WAREHOUSE & INVENTORY MOVEMENTS
+// ==============================================================================
+export interface Warehouse {
+  id: string;
+  name: string;
+  code: string;
+  location?: string | null;
+  manager_name?: string | null;
+  phone?: string | null;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export type StockMovementStatus = 'PENDING' | 'IN_TRANSIT' | 'RECEIVED' | 'CANCELLED';
+
+export interface StockMovement {
+  id: string;
+  movement_no: string;
+  source_warehouse_id?: string | null;
+  dest_warehouse_id?: string | null;
+  product_id: string;
+  batch_no?: string | null;
+  quantity: number;
+  unit_measure: string;
+  status: StockMovementStatus;
+  notes?: string | null;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+// ==============================================================================
+// GENERAL LEDGER & CHART OF ACCOUNTS
+// ==============================================================================
+export type AccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+
+export interface Account {
+  id: string;
+  code: string;
+  name: string;
+  type: AccountType;
+  parent_id?: string | null;
+  balance: number;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface JournalEntry {
+  id: string;
+  entry_no: string;
+  date: string;
+  account_id: string;
+  debit: number;
+  credit: number;
+  reference_type?: string | null;
+  reference_id?: string | null;
+  description?: string | null;
+  created_by?: string | null;
+  created_at?: string;
+}
+
+// ==============================================================================
+// HELP DESK & SUPPORT TICKETS
+// ==============================================================================
+export type TicketPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
+
+export interface SupportTicket {
+  id: string;
+  ticket_number: string;
+  customer_id?: string | null;
+  subject: string;
+  description: string;
+  priority: TicketPriority;
+  status: TicketStatus;
+  category?: string;
+  resolution_notes?: string | null;
+  assigned_to?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
