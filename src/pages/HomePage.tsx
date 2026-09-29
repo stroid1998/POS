@@ -20,6 +20,7 @@ import {
   FileSpreadsheet,
   Users,
   ShoppingBag,
+  Tag,
 } from 'lucide-react';
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -404,6 +405,20 @@ export const HomePage: React.FC = () => {
             <div>
               <p className="font-extrabold text-xs text-slate-900 group-hover:text-teal-700">Online Store</p>
               <p className="text-[10px] text-slate-500">Web catalog & cart orders</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/marketing')}
+            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+          >
+            <div className="w-9 h-9 rounded-xl bg-pink-50 text-pink-800 flex items-center justify-center mb-2">
+              <Tag className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-extrabold text-xs text-slate-900 group-hover:text-pink-700">Marketing & Loyalty</p>
+              <p className="text-[10px] text-slate-500">Coupons & grower rewards</p>
             </div>
           </button>
 
