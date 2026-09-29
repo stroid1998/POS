@@ -20,6 +20,7 @@ import {
   Truck,
   BarChart3,
   LifeBuoy,
+  Code2,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -125,6 +126,12 @@ export const Sidebar: React.FC = () => {
       to: '/bi-analytics',
       icon: BarChart3,
       description: 'Seasonal Curves & Margins',
+    },
+    {
+      name: 'Public API & Partners',
+      to: '/integrations',
+      icon: Code2,
+      description: 'REST Keys & Webhooks',
     },
   ];
 

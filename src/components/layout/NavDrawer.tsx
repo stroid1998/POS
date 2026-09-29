@@ -22,6 +22,7 @@ import {
   Truck,
   BarChart3,
   LifeBuoy,
+  Code2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -134,6 +135,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
       to: '/bi-analytics',
       icon: BarChart3,
       badge: 'Insights',
+    });
+    links.push({
+      name: 'Public API & Partners',
+      to: '/integrations',
+      icon: Code2,
+      badge: 'API',
     });
   }
 

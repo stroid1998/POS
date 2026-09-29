@@ -22,7 +22,7 @@ export const FEATURES = {
   DELIVERY: true,         // Phase 9: Route planning & delivery tracking
   BI_DASHBOARD: true,     // Phase 10: Deep analytics & business intelligence
   HELP_DESK: true,        // Phase 11: Support tickets & farmer queries
-  PUBLIC_API: false,      // Phase 12: Partner read-only integration API
+  PUBLIC_API: true,       // Phase 12: Partner read-only integration API
   VERIFICATION: false,    // Phase 13: External verification edge functions
 } as const;
 

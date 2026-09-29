@@ -28,6 +28,7 @@ import {
   Truck,
   BarChart3,
   LifeBuoy,
+  Code2,
 } from 'lucide-react';
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -555,6 +556,20 @@ export const HomePage: React.FC = () => {
                 <div>
                   <p className="font-extrabold text-xs text-slate-900 group-hover:text-purple-700">BI & Analytics</p>
                   <p className="text-[10px] text-slate-500">Seasonal curves & margins</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/integrations')}
+                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+              >
+                <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-800 flex items-center justify-center mb-2">
+                  <Code2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-cyan-700">Public API & Partners</p>
+                  <p className="text-[10px] text-slate-500">REST tokens & webhooks</p>
                 </div>
               </button>
             </>
