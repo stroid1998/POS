@@ -21,7 +21,7 @@ export const FEATURES = {
   FIELD_SALES: true,      // Phase 8: Mobile field agent offline order capture
   DELIVERY: true,         // Phase 9: Route planning & delivery tracking
   BI_DASHBOARD: true,     // Phase 10: Deep analytics & business intelligence
-  HELP_DESK: false,       // Phase 11: Support tickets & farmer queries
+  HELP_DESK: true,        // Phase 11: Support tickets & farmer queries
   PUBLIC_API: false,      // Phase 12: Partner read-only integration API
   VERIFICATION: false,    // Phase 13: External verification edge functions
 } as const;

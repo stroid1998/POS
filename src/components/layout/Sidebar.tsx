@@ -19,6 +19,7 @@ import {
   Smartphone,
   Truck,
   BarChart3,
+  LifeBuoy,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -73,6 +74,12 @@ export const Sidebar: React.FC = () => {
       to: '/delivery',
       icon: Truck,
       description: 'Mountain Runs & Dispatches',
+    },
+    {
+      name: 'Farmer Help-Desk',
+      to: '/help-desk',
+      icon: LifeBuoy,
+      description: 'Scab Advisory & Outbreaks',
     },
     {
       name: 'Products & Stock',

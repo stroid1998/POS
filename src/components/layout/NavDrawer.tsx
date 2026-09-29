@@ -21,6 +21,7 @@ import {
   Smartphone,
   Truck,
   BarChart3,
+  LifeBuoy,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -82,6 +83,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
       to: '/delivery',
       icon: Truck,
       badge: 'Runs',
+    },
+    {
+      name: 'Farmer Help-Desk',
+      to: '/help-desk',
+      icon: LifeBuoy,
+      badge: 'Support',
     },
     {
       name: 'Inventory & Catalog',

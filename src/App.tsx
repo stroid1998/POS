@@ -25,6 +25,7 @@ import { PurchasePlanningPage } from './pages/PurchasePlanningPage';
 import { FieldSalesPage } from './pages/FieldSalesPage';
 import { DeliveryPage } from './pages/DeliveryPage';
 import { BiDashboardPage } from './pages/BiDashboardPage';
+import { HelpDeskPage } from './pages/HelpDeskPage';
 
 export const App: React.FC = () => {
   return (
@@ -107,6 +108,14 @@ export const App: React.FC = () => {
               element={
                 <StaffRoute>
                   <DeliveryPage />
+                </StaffRoute>
+              }
+            />
+            <Route
+              path="help-desk"
+              element={
+                <StaffRoute>
+                  <HelpDeskPage />
                 </StaffRoute>
               }
             />
