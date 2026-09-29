@@ -15,8 +15,8 @@ export const FEATURES = {
   CRM: true,              // Phase 2: Lead tracking, grower conversion, interactions
   ONLINE_STORE: true,     // Phase 3: Public catalog and e-commerce portal
   MARKETING: true,        // Phase 4: Campaign manager, loyalty points & coupons
-  FINANCE: true,         // Phase 5: Chart of accounts, journal entries, AP/AR
-  WAREHOUSE: false,       // Phase 6: Multi-depot & stock transfer management
+  FINANCE: true,          // Phase 5: Chart of accounts, journal entries, AP/AR
+  WAREHOUSE: true,        // Phase 6: Multi-depot & stock transfer management
   PURCHASE_PLANNING: false,// Phase 7: Auto-reorder & supplier self-service portal
   FIELD_SALES: false,     // Phase 8: Mobile field agent offline order capture
   DELIVERY: false,        // Phase 9: Route planning & delivery tracking

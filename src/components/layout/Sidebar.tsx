@@ -14,6 +14,7 @@ import {
   ShoppingBag,
   Tag,
   Landmark,
+  Warehouse as WarehouseIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -77,6 +78,12 @@ export const Sidebar: React.FC = () => {
       to: '/suppliers',
       icon: Building2,
       description: 'Bayer, Syngenta & Payables',
+    },
+    {
+      name: 'Multi-Depot Warehouses',
+      to: '/warehouse',
+      icon: WarehouseIcon,
+      description: 'Godowns & Stock Transfers',
     },
     {
       name: 'Finance & Ledger',

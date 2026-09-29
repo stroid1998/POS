@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   Tag,
   Landmark,
+  Warehouse as WarehouseIcon,
 } from 'lucide-react';
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -451,6 +452,20 @@ export const HomePage: React.FC = () => {
                 <div>
                   <p className="font-extrabold text-xs text-slate-900 group-hover:text-rose-700">Suppliers & Depots</p>
                   <p className="text-[10px] text-slate-500">Bayer, Syngenta payables</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/warehouse')}
+                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+              >
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-800 flex items-center justify-center mb-2">
+                  <WarehouseIcon className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-blue-700">Multi-Depot Warehouses</p>
+                  <p className="text-[10px] text-slate-500">Godowns & transfers</p>
                 </div>
               </button>
 
