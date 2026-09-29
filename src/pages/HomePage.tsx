@@ -19,6 +19,7 @@ import {
   RotateCcw,
   FileSpreadsheet,
   Users,
+  ShoppingBag,
 } from 'lucide-react';
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -389,6 +390,20 @@ export const HomePage: React.FC = () => {
             <div>
               <p className="font-extrabold text-xs text-slate-900 group-hover:text-emerald-700">Products & Stock</p>
               <p className="text-[10px] text-slate-500">Inventory batches & pricing</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/store')}
+            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+          >
+            <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-800 flex items-center justify-center mb-2">
+              <ShoppingBag className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-extrabold text-xs text-slate-900 group-hover:text-teal-700">Online Store</p>
+              <p className="text-[10px] text-slate-500">Web catalog & cart orders</p>
             </div>
           </button>
 

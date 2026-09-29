@@ -17,6 +17,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { AuditPage } from './pages/AuditPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { CrmPage } from './pages/CrmPage';
+import { StorePage } from './pages/StorePage';
 
 export const App: React.FC = () => {
   return (
@@ -67,6 +68,14 @@ export const App: React.FC = () => {
               element={
                 <StaffRoute>
                   <CrmPage />
+                </StaffRoute>
+              }
+            />
+            <Route
+              path="store"
+              element={
+                <StaffRoute>
+                  <StorePage />
                 </StaffRoute>
               }
             />

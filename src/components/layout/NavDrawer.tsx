@@ -13,6 +13,7 @@ import {
   Shield,
   Store,
   Users,
+  ShoppingBag,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -50,6 +51,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
       to: '/crm',
       icon: Users,
       badge: 'Pipeline',
+    },
+    {
+      name: 'Online Store',
+      to: '/store',
+      icon: ShoppingBag,
+      badge: 'Store',
     },
     {
       name: 'Inventory & Catalog',

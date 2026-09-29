@@ -13,7 +13,7 @@ export const FEATURES = {
 
   // Modular Business Suite Additions
   CRM: true,              // Phase 2: Lead tracking, grower conversion, interactions
-  ONLINE_STORE: false,    // Phase 3: Public catalog and e-commerce portal
+  ONLINE_STORE: true,     // Phase 3: Public catalog and e-commerce portal
   MARKETING: false,       // Phase 4: Campaign manager, loyalty points & coupons
   FINANCE: false,         // Phase 5: Chart of accounts, journal entries, AP/AR
   WAREHOUSE: false,       // Phase 6: Multi-depot & stock transfer management

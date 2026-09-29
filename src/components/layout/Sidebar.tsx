@@ -11,6 +11,7 @@ import {
   Building2,
   Settings,
   Users,
+  ShoppingBag,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -41,6 +42,12 @@ export const Sidebar: React.FC = () => {
       to: '/crm',
       icon: Users,
       description: 'Leads & Orchard Pipeline',
+    },
+    {
+      name: 'Online Store',
+      to: '/store',
+      icon: ShoppingBag,
+      description: 'Catalog & Web Orders',
     },
     {
       name: 'Products & Stock',
