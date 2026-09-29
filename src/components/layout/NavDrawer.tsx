@@ -15,6 +15,7 @@ import {
   Users,
   ShoppingBag,
   Tag,
+  Landmark,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -85,6 +86,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
       to: '/suppliers',
       icon: Building2,
       badge: '18 Depots',
+    });
+    links.push({
+      name: 'Finance & Accounts',
+      to: '/finance',
+      icon: Landmark,
+      badge: 'Ledger',
     });
   }
 

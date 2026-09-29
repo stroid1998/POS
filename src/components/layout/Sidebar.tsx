@@ -13,6 +13,7 @@ import {
   Users,
   ShoppingBag,
   Tag,
+  Landmark,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -76,6 +77,12 @@ export const Sidebar: React.FC = () => {
       to: '/suppliers',
       icon: Building2,
       description: 'Bayer, Syngenta & Payables',
+    },
+    {
+      name: 'Finance & Ledger',
+      to: '/finance',
+      icon: Landmark,
+      description: 'Chart of Accounts & GST',
     },
   ];
 
