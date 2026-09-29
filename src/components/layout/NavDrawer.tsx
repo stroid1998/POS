@@ -20,6 +20,7 @@ import {
   ClipboardList,
   Smartphone,
   Truck,
+  BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -120,6 +121,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
       to: '/finance',
       icon: Landmark,
       badge: 'Ledger',
+    });
+    links.push({
+      name: 'BI & Analytics',
+      to: '/bi-analytics',
+      icon: BarChart3,
+      badge: 'Insights',
     });
   }
 

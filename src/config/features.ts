@@ -20,7 +20,7 @@ export const FEATURES = {
   PURCHASE_PLANNING: true,// Phase 7: Auto-reorder & supplier self-service portal
   FIELD_SALES: true,      // Phase 8: Mobile field agent offline order capture
   DELIVERY: true,         // Phase 9: Route planning & delivery tracking
-  BI_DASHBOARD: false,    // Phase 10: Deep analytics & business intelligence
+  BI_DASHBOARD: true,     // Phase 10: Deep analytics & business intelligence
   HELP_DESK: false,       // Phase 11: Support tickets & farmer queries
   PUBLIC_API: false,      // Phase 12: Partner read-only integration API
   VERIFICATION: false,    // Phase 13: External verification edge functions

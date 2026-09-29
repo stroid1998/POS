@@ -18,6 +18,7 @@ import {
   ClipboardList,
   Smartphone,
   Truck,
+  BarChart3,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -111,6 +112,12 @@ export const Sidebar: React.FC = () => {
       to: '/finance',
       icon: Landmark,
       description: 'Chart of Accounts & GST',
+    },
+    {
+      name: 'BI & Analytics',
+      to: '/bi-analytics',
+      icon: BarChart3,
+      description: 'Seasonal Curves & Margins',
     },
   ];
 

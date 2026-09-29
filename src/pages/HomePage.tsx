@@ -26,6 +26,7 @@ import {
   ClipboardList,
   Smartphone,
   Truck,
+  BarChart3,
 } from 'lucide-react';
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -525,6 +526,20 @@ export const HomePage: React.FC = () => {
                 <div>
                   <p className="font-extrabold text-xs text-slate-900 group-hover:text-emerald-700">Finance & Ledger</p>
                   <p className="text-[10px] text-slate-500">Chart of Accounts & GST</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/bi-analytics')}
+                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+              >
+                <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-800 flex items-center justify-center mb-2">
+                  <BarChart3 className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-purple-700">BI & Analytics</p>
+                  <p className="text-[10px] text-slate-500">Seasonal curves & margins</p>
                 </div>
               </button>
             </>
