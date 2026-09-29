@@ -16,6 +16,7 @@ import {
   Landmark,
   Warehouse as WarehouseIcon,
   ClipboardList,
+  Smartphone,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -58,6 +59,12 @@ export const Sidebar: React.FC = () => {
       to: '/marketing',
       icon: Tag,
       description: 'Coupons & Grower Points',
+    },
+    {
+      name: 'Mobile Field-Sales',
+      to: '/field-sales',
+      icon: Smartphone,
+      description: 'Orchard Orders & Scouting',
     },
     {
       name: 'Products & Stock',

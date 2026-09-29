@@ -18,6 +18,7 @@ import {
   Landmark,
   Warehouse as WarehouseIcon,
   ClipboardList,
+  Smartphone,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -67,6 +68,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
       to: '/marketing',
       icon: Tag,
       badge: 'Rewards',
+    },
+    {
+      name: 'Mobile Field-Sales',
+      to: '/field-sales',
+      icon: Smartphone,
+      badge: 'Orchards',
     },
     {
       name: 'Inventory & Catalog',

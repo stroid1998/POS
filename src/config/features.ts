@@ -18,7 +18,7 @@ export const FEATURES = {
   FINANCE: true,          // Phase 5: Chart of accounts, journal entries, AP/AR
   WAREHOUSE: true,        // Phase 6: Multi-depot & stock transfer management
   PURCHASE_PLANNING: true,// Phase 7: Auto-reorder & supplier self-service portal
-  FIELD_SALES: false,     // Phase 8: Mobile field agent offline order capture
+  FIELD_SALES: true,      // Phase 8: Mobile field agent offline order capture
   DELIVERY: false,        // Phase 9: Route planning & delivery tracking
   BI_DASHBOARD: false,    // Phase 10: Deep analytics & business intelligence
   HELP_DESK: false,       // Phase 11: Support tickets & farmer queries
