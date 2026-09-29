@@ -25,6 +25,7 @@ import {
   Warehouse as WarehouseIcon,
   ClipboardList,
   Smartphone,
+  Truck,
 } from 'lucide-react';
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -437,6 +438,20 @@ export const HomePage: React.FC = () => {
             <div>
               <p className="font-extrabold text-xs text-slate-900 group-hover:text-cyan-700">Mobile Field-Sales</p>
               <p className="text-[10px] text-slate-500">Orchard visits & offline orders</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/delivery')}
+            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+          >
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-800 flex items-center justify-center mb-2">
+              <Truck className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="font-extrabold text-xs text-slate-900 group-hover:text-indigo-700">Delivery & Routes</p>
+              <p className="text-[10px] text-slate-500">Mountain runs & COD proof</p>
             </div>
           </button>
 

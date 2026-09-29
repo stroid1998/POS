@@ -19,7 +19,7 @@ export const FEATURES = {
   WAREHOUSE: true,        // Phase 6: Multi-depot & stock transfer management
   PURCHASE_PLANNING: true,// Phase 7: Auto-reorder & supplier self-service portal
   FIELD_SALES: true,      // Phase 8: Mobile field agent offline order capture
-  DELIVERY: false,        // Phase 9: Route planning & delivery tracking
+  DELIVERY: true,         // Phase 9: Route planning & delivery tracking
   BI_DASHBOARD: false,    // Phase 10: Deep analytics & business intelligence
   HELP_DESK: false,       // Phase 11: Support tickets & farmer queries
   PUBLIC_API: false,      // Phase 12: Partner read-only integration API
