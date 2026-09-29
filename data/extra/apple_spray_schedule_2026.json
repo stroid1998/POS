@@ -1,0 +1,121 @@
+{
+  "title": "HP Horticulture & Dr. YS Parmar UHF Nauni Recommended Apple Spray Schedule",
+  "season": "2026",
+  "crop": "Apple (Malus domestica)",
+  "region": "Shimla, Kullu, Mandi, Kinnaur (Himachal Pradesh)",
+  "stages": [
+    {
+      "stage_id": "STAGE_1_DORMANCY",
+      "stage_name": "Dormant Stage (Dec - Feb)",
+      "target_pests_diseases": ["San Jose Scale", "Mites Overwintering Eggs", "Lichen / Moss"],
+      "recommended_options": [
+        {
+          "chemical_name": "Tree Spray Oil (Horticultural Mineral Oil)",
+          "formulation": "TSO / HMO",
+          "dosage_per_200l": "4 to 5 Litres",
+          "matched_sku_hint": "Tree Spray Oil"
+        },
+        {
+          "chemical_name": "Copper Oxychloride 50% WP",
+          "formulation": "COC 50% WP",
+          "dosage_per_200l": "600 grams",
+          "matched_sku_hint": "Copper Oxychloride"
+        }
+      ]
+    },
+    {
+      "stage_id": "STAGE_2_GREEN_TIP",
+      "stage_name": "Green Tip Stage (Early to Mid March)",
+      "target_pests_diseases": ["Primary Apple Scab (Venturia inaequalis)"],
+      "recommended_options": [
+        {
+          "chemical_name": "Dodine 65% WP",
+          "formulation": "WP",
+          "dosage_per_200l": "150 grams",
+          "matched_sku_hint": "Dodine"
+        },
+        {
+          "chemical_name": "Captan 50% WP",
+          "formulation": "WP",
+          "dosage_per_200l": "600 grams",
+          "matched_sku_hint": "Captan"
+        },
+        {
+          "chemical_name": "Mancozeb 75% WP",
+          "formulation": "WP",
+          "dosage_per_200l": "600 grams",
+          "matched_sku_hint": "Mancozeb"
+        }
+      ]
+    },
+    {
+      "stage_id": "STAGE_3_PINK_BUD",
+      "stage_name": "Pink Bud Stage (Early April)",
+      "target_pests_diseases": ["Apple Scab", "Powdery Mildew (Podosphaera leucotricha)", "Thrips"],
+      "recommended_options": [
+        {
+          "chemical_name": "Difenoconazole 25% EC",
+          "formulation": "Score 25 EC",
+          "dosage_per_200l": "30 to 40 ml",
+          "matched_sku_hint": "Score"
+        },
+        {
+          "chemical_name": "Hexaconazole 5% EC",
+          "formulation": "Contaf Plus",
+          "dosage_per_200l": "100 ml",
+          "matched_sku_hint": "Contaf"
+        },
+        {
+          "chemical_name": "Solubor / Boron 20%",
+          "formulation": "Disodium Octaborate",
+          "dosage_per_200l": "200 grams",
+          "matched_sku_hint": "Boron"
+        }
+      ]
+    },
+    {
+      "stage_id": "STAGE_4_PETAL_FALL",
+      "stage_name": "Petal Fall Stage (Late April - Early May)",
+      "target_pests_diseases": ["Apple Scab", "Powdery Mildew", "European Red Mite"],
+      "recommended_options": [
+        {
+          "chemical_name": "Tebuconazole 50% + Trifloxystrobin 25% WG",
+          "formulation": "Nativo 75 WG",
+          "dosage_per_200l": "80 grams",
+          "matched_sku_hint": "Nativo"
+        },
+        {
+          "chemical_name": "Kresoxim-methyl 44.3% SC",
+          "formulation": "Ergon",
+          "dosage_per_200l": "100 ml",
+          "matched_sku_hint": "Kresoxim"
+        },
+        {
+          "chemical_name": "Water Soluble NPK 19:19:19",
+          "formulation": "WSF",
+          "dosage_per_200l": "1 kg",
+          "matched_sku_hint": "19:19:19"
+        }
+      ]
+    },
+    {
+      "stage_id": "STAGE_5_FRUIT_DEVELOPMENT",
+      "stage_name": "Fruit Development & Walnut Stage (Late May - June)",
+      "target_pests_diseases": ["Marssonina Blight", "Alternaria Leaf Spot", "San Jose Scale 1st Crawlers"],
+      "recommended_options": [
+        {
+          "chemical_name": "Mancozeb 75% WP",
+          "formulation": "M-45",
+          "dosage_per_200l": "600 grams",
+          "matched_sku_hint": "Mancozeb"
+        },
+        {
+          "chemical_name": "Water Soluble Calcium Nitrate",
+          "formulation": "15.5-0-0 + 18.8% Ca",
+          "dosage_per_200l": "1 kg",
+          "matched_sku_hint": "CALCINIT"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "title": "Apple Orchard Tree Nutrition and Fertilizer Guidelines",
+  "source": "Department of Horticulture, Himachal Pradesh & Dr. YSP UHF Nauni",
+  "tree_age_brackets": [
+    {
+      "bracket": "1 to 3 Years (Young Saplings)",
+      "application_timing": "December (Basal) & March (Spurt)",
+      "nutrients": [
+        { "nutrient": "Well Rotten Farm Yard Manure (FYM)", "quantity_per_tree": "10 to 15 kg" },
+        { "nutrient": "Single Super Phosphate (SSP)", "quantity_per_tree": "150 grams" },
+        { "nutrient": "Muriate of Potash (MOP) or SOP", "quantity_per_tree": "100 grams" },
+        { "nutrient": "Calcium Ammonium Nitrate (CAN)", "quantity_per_tree": "150 grams (split into 2 doses)" }
+      ]
+    },
+    {
+      "bracket": "4 to 7 Years (Pre-Bearing / Initial Flowering)",
+      "application_timing": "December - January (Basal) & April (Post-Petal Fall)",
+      "nutrients": [
+        { "nutrient": "Well Rotten FYM", "quantity_per_tree": "30 to 40 kg" },
+        { "nutrient": "Single Super Phosphate (SSP)", "quantity_per_tree": "500 grams" },
+        { "nutrient": "Sulphate of Potash (SOP 0:0:50)", "quantity_per_tree": "400 grams" },
+        { "nutrient": "Calcium Ammonium Nitrate (CAN)", "quantity_per_tree": "500 grams" },
+        { "nutrient": "Boric Acid / Solubor Foliar", "quantity_per_tree": "100g per 200L barrel foliar" }
+      ]
+    },
+    {
+      "bracket": "10+ Years (Full Bearing Commercial Trees)",
+      "application_timing": "Post-Harvest (Nov-Dec Basal) & Pink Bud to Walnut Stage",
+      "nutrients": [
+        { "nutrient": "Well Rotten FYM", "quantity_per_tree": "70 to 100 kg" },
+        { "nutrient": "Single Super Phosphate (SSP)", "quantity_per_tree": "1.5 kg" },
+        { "nutrient": "Potassium Schoenite / SOP 0:0:50", "quantity_per_tree": "1.0 kg" },
+        { "nutrient": "Calcium Ammonium Nitrate (CAN) or Urea", "quantity_per_tree": "1.0 kg" },
+        { "nutrient": "Water Soluble CALCINIT (Calcium Nitrate)", "quantity_per_tree": "1kg per 200L spray" }
+      ]
+    }
+  ]
+}
