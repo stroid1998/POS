@@ -5,19 +5,18 @@
 
 ---
 
-## 1. Executive Summary
+## 1. Executive Summary & Purpose
 
-This document serves as the comprehensive technical handover for the custom agri-retail enterprise suite designed and engineered for **Kanwar Enterprises**. The application is tailored specifically for the apple-growing belt of Shimla (Theog, Sandhu, Narkanda, Kotkhai, Rohru), providing full-spectrum retail operations, high-altitude mountain delivery routing, multi-depot inventory tracking, seasonal Khata ledgering, double-entry financial accounting, and agronomy disease diagnosis.
+This handover document provides a complete technical evaluation and operational reference for the custom Agri-Retail POS and Mini-ERP system built for **Kanwar Enterprises**. The application is designed to solve the real-world operational challenges of the high-altitude apple belt in Shimla, Himachal Pradesh:
 
-### Core Architectural Highlights
-- **100% Offline-First Resilience:** Zero-latency POS operation during high-altitude network dropouts via Dexie IndexedDB mirror and background idempotency queues (`client_order_id`).
-- **Complete Business Modularity:** 13 progressively activated business suite applications spanning retail, warehouse, wholesale, field sales, and partner APIs.
-- **Strict Indian Agronomy Localization:** Native measures (`BAG`, `KG`, `GM`, `LTR`, `ML`, `PACK`, `UNIT`), Indian Rupee formatting (`₹ / en-IN`), and IST (`Asia/Kolkata`) fallback time calculation.
-- **Security & Data Immutability:** Financial ledger entries and inventory movements are append-only. Wholesale costs and supplier margins are isolated behind PostgreSQL Row Level Security (RLS).
+1. **Mountain Network Drops:** Operates 100% offline via client-side IndexedDB mirroring and background idempotency queues (`client_order_id`).
+2. **Apple Crop Lifecycle Integration:** Features modules customized for apple phenological stages (Dormancy, Green Tip, Pink Bud, Petal Fall, Fruit Growth, Harvest).
+3. **Seasonal Credit Realization:** Integrates native Indian Khata credit ledgering with WhatsApp statement generation and post-harvest payment settlement.
+4. **All-in-One Modularity:** Encompasses 13 modular business subsystems from retail counter billing to multi-depot godown transfers, mobile orchard order capture, route delivery with COD proof, and public REST API integrations.
 
 ---
 
-## 2. Technology Stack & Lock-in
+## 2. Technology Stack & Architecture
 
 | Layer | Technology | Key Implementation Role |
 |---|---|---|
@@ -31,115 +30,53 @@ This document serves as the comprehensive technical handover for the custom agri
 
 ---
 
-## 3. Demo Credentials & Access Tiers
+## 3. Demo Credentials & Operational Personas
 
-The system implements Role-Based Access Control (RBAC) across three operational personas. The login screen features **1-Click Demo Authentication** buttons for instant testing:
+The application features **1-Click Quick Login** buttons on the [`/login`](src/pages/LoginPage.tsx) screen for instant testing:
 
-| Role | Demo Email | Password | Access Rights & Route Gating |
+| Persona | Demo Email | Password | Access Rights & Route Permissions |
 |---|---|---|---|
-| 👑 **Owner** | `demo-owner@kanwar.com` | `demo` | Unrestricted access across all modules + **Owner Audit (`/audit`)** (wholesale costs, gross margins, risk exposure, P&L statements). |
+| 👑 **Owner** | `demo-owner@kanwar.com` | `demo` | Unrestricted access across all 13 modules + **Owner Audit (`/audit`)** to view sensitive wholesale distributor costs, dealer margins, and P&L statements. |
 | 💼 **Manager** | `demo-manager@kanwar.com` | `demo` | Inward Purchases (`/purchases`), Suppliers (`/suppliers`), Multi-Depots (`/warehouse`), Finance (`/finance`), BI Analytics (`/bi-analytics`), Public API (`/integrations`). |
-| 🛒 **Cashier / Staff** | `demo-staff@kanwar.com` | `demo` | Daily Terminal POS (`/pos`), Khata Ledger (`/ledger`), Products (`/products`), CRM (`/crm`), Online Store (`/store`), Marketing (`/marketing`), Field-Sales (`/field-sales`), Delivery (`/delivery`), Help-Desk (`/help-desk`). |
+| 🛒 **Cashier / Staff** | `demo-staff@kanwar.com` | `demo` | Terminal POS (`/pos`), Khata Ledger (`/ledger`), Products (`/products`), CRM (`/crm`), Online Store (`/store`), Marketing (`/marketing`), Field-Sales (`/field-sales`), Delivery (`/delivery`), Help-Desk (`/help-desk`). |
 
 ---
 
-## 4. Complete Application Directory & Code Map
+## 4. Complete Code Map & URL Route Directory
 
-### Core POS & Retail Foundations
-- **Cashier POS Terminal (`/pos`):**
-  - Page: [`src/pages/PosPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/PosPage.tsx)
-  - State: [`src/store/useCartStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useCartStore.ts)
-  - Receipt Engine: [`src/lib/receipt.ts`](file:///d:/Antigravity/Kanwar/src/lib/receipt.ts)
-  - Features: Barcode & formulation search, multi-pay (Cash, UPI, Khata), sound & haptic feedback, split billing, offline queuing.
-- **Khata Ledger (`/ledger`):**
-  - Page: [`src/pages/LedgerPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/LedgerPage.tsx)
-  - Features: Customer khata balance tracking, seasonal harvest billing, WhatsApp statement generator, repayment settlement modal.
-- **Inventory & Batches (`/products`):**
-  - Page: [`src/pages/ProductsPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/ProductsPage.tsx)
-  - Features: Real-time stock counts, pesticide expiry alerts, technical formulation matching, barcode label printing.
-- **Inward Purchases & AI OCR (`/purchases`):**
-  - Page: [`src/pages/PurchasesPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/PurchasesPage.tsx)
-  - Service: [`src/services/aiInvoiceService.ts`](file:///d:/Antigravity/Kanwar/src/services/aiInvoiceService.ts)
-  - Features: Distributor invoice ingestion, OCR line-item extraction, GST input credit logging.
-- **Suppliers & Depots (`/suppliers`):**
-  - Page: [`src/pages/SuppliersPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/SuppliersPage.tsx)
-  - Features: Payables management for Bayer, Syngenta, Yara, HPCL, and regional distributor depots.
-- **Owner Audit (`/audit`):**
-  - Page: [`src/pages/AuditPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/AuditPage.tsx)
-  - Security: Gated via `OwnerRoute.tsx` and Postgres RLS to prevent staff access to wholesale costs and dealer margins.
+### Core Retail POS Engine
+| Feature | URL Route | Key Files | Capabilities |
+|---|---|---|---|
+| **Cashier POS Terminal** | `/pos` | `src/pages/PosPage.tsx`<br>`src/store/useCartStore.ts`<br>`src/lib/receipt.ts` | High-speed barcode/item search, voice checklist, multi-payment (Cash, UPI, Khata), sound & haptic feedback, split payments, 58mm/80mm thermal receipts. |
+| **Khata Ledger** | `/ledger` | `src/pages/LedgerPage.tsx`<br>`src/lib/db.ts` | Farmer credit balance tracking, seasonal harvest billing, WhatsApp statement generator, repayment settlement modal. |
+| **Products & Inventory** | `/products` | `src/pages/ProductsPage.tsx` | Batch expiry alerts, barcode label printing, technical formulation matching, native agri units (BAG, KG, GM, LTR, ML). |
+| **Inward Purchases & OCR** | `/purchases` | `src/pages/PurchasesPage.tsx`<br>`src/services/aiInvoiceService.ts` | Distributor bill ingestion, AI OCR line-item extraction, GST input credit logging. |
+| **Suppliers & Depots** | `/suppliers` | `src/pages/SuppliersPage.tsx` | Payables tracking for Bayer, Syngenta, Yara, HPCL, and regional distributor godowns. |
+| **Owner Audit & Margins** | `/audit` | `src/pages/AuditPage.tsx` | Wholesale costs, landed cost calculations, margin percentages, sensitive business audit controls (RLS protected). |
 
 ---
 
-### The 13 Progressive Business Suite Modules
-
-#### Phase 1 & 2: Grower CRM (`/crm`)
-- **Files:** [`src/pages/CrmPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/CrmPage.tsx), [`src/services/crmService.ts`](file:///d:/Antigravity/Kanwar/src/services/crmService.ts), [`src/store/useCrmStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useCrmStore.ts)
-- **Database Tables:** `leads`, `crm_interactions`
-- **Features:** Orchard acreage profiling, high-altitude village tagging (Sandhu, Narkanda, Kotkhai), tree age bracket tracking, lead-to-khata conversion.
-
-#### Phase 3: Online Store & Public E-Commerce (`/store`)
-- **Files:** [`src/pages/StorePage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/StorePage.tsx), [`src/services/storeService.ts`](file:///d:/Antigravity/Kanwar/src/services/storeService.ts), [`src/store/useStoreCartStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useStoreCartStore.ts)
-- **Components:** `ProductCard.tsx`, `StoreCartDrawer.tsx`, `StoreCheckoutModal.tsx`, `OrderConfirmationModal.tsx`
-- **Features:** Unified product catalog, dynamic cart drawer, COD and UPI checkout, instant POS order bridge.
-
-#### Phase 4: Marketing Automation & Loyalty (`/marketing`)
-- **Files:** [`src/pages/MarketingPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/MarketingPage.tsx), [`src/services/marketingService.ts`](file:///d:/Antigravity/Kanwar/src/services/marketingService.ts), [`src/store/useMarketingStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useMarketingStore.ts)
-- **Database Tables:** `loyalty_points`, `discount_codes`
-- **Features:** Discount coupon generator with validity bounds, 1 pt per ₹100 loyalty point ledger, SMS/WhatsApp broadcast simulator.
-
-#### Phase 5: Finance & General Ledger (`/finance`)
-- **Files:** [`src/pages/FinancePage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/FinancePage.tsx), [`src/services/financeService.ts`](file:///d:/Antigravity/Kanwar/src/services/financeService.ts), [`src/store/useFinanceStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useFinanceStore.ts)
-- **Database Tables:** `accounts`, `journal_entries`
-- **Features:** 5-category Chart of Accounts (Asset, Liability, Equity, Revenue, Expense), balanced double-entry journal vouchers, Accounts Payable/Receivable aging, GST summary engine.
-
-#### Phase 6: Multi-Depot Warehouses (`/warehouse`)
-- **Files:** [`src/pages/WarehousePage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/WarehousePage.tsx), [`src/services/warehouseService.ts`](file:///d:/Antigravity/Kanwar/src/services/warehouseService.ts), [`src/store/useWarehouseStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useWarehouseStore.ts)
-- **Database Tables:** `warehouses`, `stock_movements`
-- **Features:** Multi-godown tracking (Theog Shali Bazar Main Godown, Sandhu Depot, Kotkhai Valley Hub), inter-depot stock transfers, transit status workflow (`PENDING` ➔ `IN_TRANSIT` ➔ `RECEIVED`).
-
-#### Phase 7: Purchase Planning & Auto-Reorder (`/purchase-planning`)
-- **Files:** [`src/pages/PurchasePlanningPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/PurchasePlanningPage.tsx), [`src/services/purchasePlanningService.ts`](file:///d:/Antigravity/Kanwar/src/services/purchasePlanningService.ts), [`src/store/usePurchasePlanningStore.ts`](file:///d:/Antigravity/Kanwar/src/store/usePurchasePlanningStore.ts)
-- **Features:** 30-day seasonal run-rate forecasting, auto-indent purchase order generator, distributor self-service portal preview.
-
-#### Phase 8: Mobile Field-Sales & Village Order Capture (`/field-sales`)
-- **Files:** [`src/pages/FieldSalesPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/FieldSalesPage.tsx), [`src/services/fieldSalesService.ts`](file:///d:/Antigravity/Kanwar/src/services/fieldSalesService.ts), [`src/store/useFieldSalesStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useFieldSalesStore.ts)
-- **Components:** `FieldOrderModal.tsx`, `OrchardVisitModal.tsx`
-- **Features:** 100% offline order booking directly inside farmer orchards, GPS coordinates tagging, crop stage scouting logs, background synchronization.
-
-#### Phase 9: Delivery & Route Management (`/delivery`)
-- **Files:** [`src/pages/DeliveryPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/DeliveryPage.tsx), [`src/services/deliveryService.ts`](file:///d:/Antigravity/Kanwar/src/services/deliveryService.ts), [`src/store/useDeliveryStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useDeliveryStore.ts), [`src/types/delivery.ts`](file:///d:/Antigravity/Kanwar/src/types/delivery.ts)
-- **Components:** `CreateRunModal.tsx`, `ProofOfDeliveryModal.tsx`
-- **Features:** Mountain fleet dispatch (Bolero Camper 4x4, Mahindra Pickup), high-altitude route stop sequencing, Proof of Delivery (POD) with digital signature confirmation, live Cash on Delivery (COD) cash-in-transit reconciliation.
-
-#### Phase 10: BI Dashboard & Deep Agri Analytics (`/bi-analytics`)
-- **Files:** [`src/pages/BiDashboardPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/BiDashboardPage.tsx), [`src/services/biService.ts`](file:///d:/Antigravity/Kanwar/src/services/biService.ts), [`src/store/useBiStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useBiStore.ts), [`src/types/bi.ts`](file:///d:/Antigravity/Kanwar/src/types/bi.ts)
-- **Features:** Apple phenological revenue curves (Dormancy, Green Tip, Pink Bud, Petal Fall, Fruit Growth, Harvest), category profitability matrix, village market share heatmap, product runout velocity warnings, CSV report export.
-
-#### Phase 11: Farmer Help-Desk & Support Ticketing (`/help-desk`)
-- **Files:** [`src/pages/HelpDeskPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/HelpDeskPage.tsx), [`src/services/helpDeskService.ts`](file:///d:/Antigravity/Kanwar/src/services/helpDeskService.ts), [`src/store/useHelpDeskStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useHelpDeskStore.ts), [`src/types/helpDesk.ts`](file:///d:/Antigravity/Kanwar/src/types/helpDesk.ts)
-- **Components:** `CreateTicketModal.tsx`, `ResolveTicketModal.tsx`
-- **Database Tables:** `support_tickets`
-- **Features:** Triage for Apple Scab outbreaks, Marssonina premature defoliation, chemical spray phytotoxicity, power sprayer workshop repairs, agronomy prescription workflows.
-
-#### Phase 12: Public API & Partner Integrations (`/integrations`)
-- **Files:** [`src/pages/IntegrationsPage.tsx`](file:///d:/Antigravity/Kanwar/src/pages/IntegrationsPage.tsx), [`src/services/apiIntegrationService.ts`](file:///d:/Antigravity/Kanwar/src/services/apiIntegrationService.ts), [`src/store/useApiIntegrationStore.ts`](file:///d:/Antigravity/Kanwar/src/store/useApiIntegrationStore.ts), [`src/types/apiIntegration.ts`](file:///d:/Antigravity/Kanwar/src/types/apiIntegration.ts)
-- **Components:** `GenerateKeyModal.tsx`, `WebhookModal.tsx`
-- **Features:** Read-only partner API key token issuance (`knw_live_...`), rate-limit enforcement, webhook subscriptions (`order.created`, `ticket.urgent`, `stock.low`), interactive live API testing console with JSON responses (`GET /api/v1/catalog`, `GET /api/v1/mandi-rates`, `GET /api/v1/weather-advisory`).
-
-#### Phase 13: External Agricultural Data Verification (`/settings` Tab 4)
-- **Data Folder:** [`data/extra/`](file:///d:/Antigravity/Kanwar/data/extra/)
-  - [`data/extra/apple_spray_schedule_2026.json`](file:///d:/Antigravity/Kanwar/data/extra/apple_spray_schedule_2026.json): Official Dr. YS Parmar UHF Nauni / HP State apple spray schedule.
-  - [`data/extra/fertilizer_dosage_guidelines.json`](file:///d:/Antigravity/Kanwar/data/extra/fertilizer_dosage_guidelines.json): Tree nutrition matrix by age bracket (1-3 yrs, 4-7 yrs, 10+ yrs).
-- **Automation CLI:** [`scripts/importExtraData.ts`](file:///d:/Antigravity/Kanwar/scripts/importExtraData.ts)
-- **Verification UI:** [`src/components/verification/ExternalDataVerificationCard.tsx`](file:///d:/Antigravity/Kanwar/src/components/verification/ExternalDataVerificationCard.tsx)
-- **Service:** [`src/services/verificationService.ts`](file:///d:/Antigravity/Kanwar/src/services/verificationService.ts)
-- **Features:** Audits store inventory against university spray schedules, computes inventory coverage readiness percentage, flags missing curative molecules, supports custom JSON drag-and-drop.
+### The 13 Modular Business Applications
+| Phase | Module | URL Route | Primary Code Files | Business Capability |
+|---|---|---|---|---|
+| **Phase 1-2** | **Grower CRM** | `/crm` | `src/pages/CrmPage.tsx`<br>`src/services/crmService.ts`<br>`src/store/useCrmStore.ts` | Orchard acreage profiling, high-altitude village tagging (Sandhu, Narkanda, Kotkhai), tree age tracking, lead-to-khata conversion. |
+| **Phase 3** | **Online Store & E-Commerce** | `/store` | `src/pages/StorePage.tsx`<br>`src/services/storeService.ts`<br>`src/store/useStoreCartStore.ts` | Public web catalog, dynamic cart drawer, Cash on Delivery & UPI checkout, instant POS order bridge. |
+| **Phase 4** | **Marketing Automation & Loyalty** | `/marketing` | `src/pages/MarketingPage.tsx`<br>`src/services/marketingService.ts`<br>`src/store/useMarketingStore.ts` | Coupon code generator, 1 point per ₹100 loyalty ledger, WhatsApp/SMS broadcast simulator. |
+| **Phase 5** | **Finance & General Ledger** | `/finance` | `src/pages/FinancePage.tsx`<br>`src/services/financeService.ts`<br>`src/store/useFinanceStore.ts` | 5-category Chart of Accounts (Asset, Liability, Equity, Revenue, Expense), double-entry journal vouchers, AP/AR aging, GST engine. |
+| **Phase 6** | **Multi-Depot Warehouses** | `/warehouse` | `src/pages/WarehousePage.tsx`<br>`src/services/warehouseService.ts`<br>`src/store/useWarehouseStore.ts` | Theog Shali Bazar Godown, Sandhu Depot, Kotkhai Valley Hub, stock transfer dispatches & receipts with transit tracking. |
+| **Phase 7** | **Purchase Planning & Indents** | `/purchase-planning` | `src/pages/PurchasePlanningPage.tsx`<br>`src/services/purchasePlanningService.ts` | 30-day run-rate forecasting, auto-indent PO generator, distributor self-service extranet view. |
+| **Phase 8** | **Mobile Field-Sales & Orders** | `/field-sales` | `src/pages/FieldSalesPage.tsx`<br>`src/services/fieldSalesService.ts`<br>`src/store/useFieldSalesStore.ts` | Offline order booking in orchards, GPS tagging, and crop scouting logs with background sync. |
+| **Phase 9** | **Delivery & Route Management** | `/delivery` | `src/pages/DeliveryPage.tsx`<br>`src/services/deliveryService.ts`<br>`src/store/useDeliveryStore.ts` | Mountain fleet dispatch (Bolero Camper, Pickup), stop sequence, Proof of Delivery (POD) with COD cash tally. |
+| **Phase 10** | **BI Dashboard & Analytics** | `/bi-analytics` | `src/pages/BiDashboardPage.tsx`<br>`src/services/biService.ts`<br>`src/store/useBiStore.ts` | Phenological curves (Dormancy to Harvest), category gross margins, village market share, stock runout velocity. |
+| **Phase 11** | **Farmer Support & Help-Desk** | `/help-desk` | `src/pages/HelpDeskPage.tsx`<br>`src/services/helpDeskService.ts`<br>`src/store/useHelpDeskStore.ts` | Apple Scab outbreak tickets, spray burns, power sprayer repair workshop logs, and curative spray prescriptions. |
+| **Phase 12** | **Public API & Webhooks** | `/integrations` | `src/pages/IntegrationsPage.tsx`<br>`src/services/apiIntegrationService.ts` | Read-only API key issuance (`knw_live_...`), webhooks (`order.created`, `ticket.urgent`), interactive test console. |
+| **Phase 13** | **Data Verification & Upload** | `/settings` *(Tab 4)* | `src/components/verification/ExternalDataVerificationCard.tsx`<br>`scripts/importExtraData.ts` | Verification of store inventory against Dr. YS Parmar UHF Nauni spray calendars and custom JSON/CSV spreadsheets. |
 
 ---
 
-## 5. Database Schema & Migration Sequence
+## 5. PostgreSQL Schema & Migrations
 
-The backend runs on PostgreSQL 15+ hosted on Supabase. Migrations are executed in sequential order:
+All migrations reside in `supabase/migrations/`:
 
 ```
 supabase/migrations/
@@ -152,50 +89,33 @@ supabase/migrations/
 └── 07_auxiliary_business_suite_schema.sql # Leads, CRM, Loyalty, Discounts, Warehouses, Accounts, Vouchers, Tickets
 ```
 
-### PostgreSQL Row Level Security (RLS)
-- All business suite tables (`leads`, `loyalty_points`, `warehouses`, `stock_movements`, `accounts`, `journal_entries`, `support_tickets`) have RLS enabled.
-- Authenticated staff/managers have full access for operational mutations.
-- `product_margins` is restricted strictly to authenticated `owner` profiles.
-
 ---
 
 ## 6. How to Run, Test, and Verify
 
-### Prerequisites
-- Node.js 18+ (tested on Node.js v24)
-- npm / npx
-
-### Installation & Local Development
+### 1. Launch the Local Development Server
 ```powershell
-# Navigate to workspace
-cd d:\Antigravity\Kanwar
-
-# Install dependencies (if not already installed)
-npm install
-
-# Start local development server
 npm run dev
-# -> Terminal will provide URL (typically http://localhost:5173)
 ```
+Open your browser at `http://localhost:5173`. Click any 1-Click login button (`Owner`, `Manager`, `Cashier`) to explore the system.
 
-### Production Build Verification
+### 2. Verify Production Build & TypeScript Strictness
 ```powershell
-# Type-check and build production bundle
 npm run build
-# -> Verifies zero TypeScript errors and compiles PWA service worker into dist/
 ```
+Executes `tsc && vite build`. Compiles the PWA service worker with zero TypeScript errors.
 
-### Standalone CLI Knowledge Verification Script
+### 3. Run Standalone Agricultural Schedule Verification Script
 ```powershell
-# Run the automated university spray schedule audit script
 npx tsx scripts/importExtraData.ts
 ```
+Directly verifies the Dr. YS Parmar UHF Nauni apple spray schedule from `data/extra/apple_spray_schedule_2026.json` against product formulations with 100% schema conformance.
 
 ---
 
-## 7. Operational Guardrails Followed
+## 7. Key Operational Guardrails
 
-1. **Zero Data Loss:** All financial vouchers and inventory movements are append-only.
-2. **Aadhaar Protection:** Indian national identity numbers are strictly prohibited from storage. Identifiers are restricted to Phone Numbers, GSTIN, or generated Customer UUIDs.
-3. **Idempotency:** Every order generates a client-side `client_order_id` UUID prior to persistence to ensure network retries never produce duplicate billing charges.
-4. **Git Integrity:** All 13 phases have been committed non-destructively and pushed to `origin/main`.
+- **Zero Data Loss:** All financial records and ledger entries are strictly append-only.
+- **Aadhaar Privacy:** Indian national identity numbers are never collected or stored. Farmers are identified by Phone Number, GSTIN, or Customer UUIDs.
+- **Offline Idempotency:** Every order generates a client-side `client_order_id` UUID to prevent duplicate charging during network reconnections.
+- **Full Version Control:** All work has been committed to branch `main` and pushed to remote `origin`.
