@@ -22,7 +22,10 @@
 -- ------------------------------------------------------------------------------
 
 ALTER TABLE public.profiles 
-ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
+ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN IF NOT EXISTS phone TEXT,
+ADD COLUMN IF NOT EXISTS avatar_url TEXT,
+ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now());
 
 -- Deduplicate multiple owners for the same tenant before index creation
 -- (Keep the primary earliest owner, and gracefully demote duplicate secondary test accounts to 'manager')
