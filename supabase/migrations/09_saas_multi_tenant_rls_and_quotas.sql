@@ -164,7 +164,9 @@ ADD COLUMN IF NOT EXISTS subscription_status TEXT NOT NULL DEFAULT 'active',
 ADD COLUMN IF NOT EXISTS grace_until TIMESTAMPTZ,
 ADD COLUMN IF NOT EXISTS max_staff INTEGER NOT NULL DEFAULT 2,
 ADD COLUMN IF NOT EXISTS invoice_prefix TEXT DEFAULT 'K1',
-ADD COLUMN IF NOT EXISTS b2b_interstate_rule TEXT NOT NULL DEFAULT 'INTRA';
+ADD COLUMN IF NOT EXISTS b2b_interstate_rule TEXT NOT NULL DEFAULT 'INTRA',
+ADD COLUMN IF NOT EXISTS address TEXT,
+ADD COLUMN IF NOT EXISTS phone TEXT;
 
 DO $$ BEGIN
     ALTER TABLE public.tenants 
@@ -522,6 +524,32 @@ WITH CHECK (
 -- Invoices cannot be modified or deleted once issued. Alterations require Credit Notes.
 REVOKE UPDATE, DELETE, TRUNCATE ON public.orders FROM authenticated, anon;
 
+-- Convert legacy SERIAL/INT invoice_no to TEXT if needed
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_schema = 'public' AND table_name = 'orders' AND column_name = 'invoice_no' AND data_type != 'text'
+    ) THEN
+        ALTER TABLE public.orders ALTER COLUMN invoice_no TYPE TEXT USING invoice_no::TEXT;
+    END IF;
+EXCEPTION WHEN others THEN null; END $$;
+
+-- Drop NOT NULL on legacy columns so sync_ingest_order doesn't fail
+DO $$ BEGIN
+    ALTER TABLE public.orders ALTER COLUMN subtotal DROP NOT NULL;
+    ALTER TABLE public.orders ALTER COLUMN tax_amount DROP NOT NULL;
+    ALTER TABLE public.orders ALTER COLUMN net_amount DROP NOT NULL;
+EXCEPTION WHEN others THEN null; END $$;
+
+-- Order Items Table Extensions
+ALTER TABLE public.order_items 
+ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(12,2) DEFAULT 0.00,
+ADD COLUMN IF NOT EXISTS tax_amount NUMERIC(12,2) DEFAULT 0.00;
+
+DO $$ BEGIN
+    ALTER TABLE public.order_items ALTER COLUMN batch_no DROP NOT NULL;
+EXCEPTION WHEN others THEN null; END $$;
+
 -- Order Items Table & RLS
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
@@ -622,6 +650,11 @@ ALTER TABLE public.khata_ledger
 ADD COLUMN IF NOT EXISTS client_payment_id UUID,
 ADD COLUMN IF NOT EXISTS amount_paise BIGINT NOT NULL DEFAULT 0,
 ADD COLUMN IF NOT EXISTS balance_after_paise BIGINT NOT NULL DEFAULT 0;
+
+DO $$ BEGIN
+    ALTER TABLE public.khata_ledger ALTER COLUMN amount DROP NOT NULL;
+    ALTER TABLE public.khata_ledger ALTER COLUMN balance_after DROP NOT NULL;
+EXCEPTION WHEN others THEN null; END $$;
 
 DO $$ BEGIN
     ALTER TABLE public.khata_ledger 
@@ -826,6 +859,10 @@ BEGIN
         client_order_id,
         customer_id,
         payment_mode,
+        subtotal,
+        discount_amount,
+        tax_amount,
+        net_amount,
         subtotal_paise,
         discount_paise,
         tax_paise,
@@ -845,6 +882,10 @@ BEGIN
         v_client_order_id,
         NULLIF(p_order->>'customer_id', '')::UUID,
         (p_order->>'payment_mode')::payment_mode,
+        ((p_order->>'subtotal_paise')::BIGINT)::NUMERIC / 100.0,
+        COALESCE(((p_order->>'discount_paise')::BIGINT)::NUMERIC / 100.0, 0),
+        COALESCE(((p_order->>'tax_paise')::BIGINT)::NUMERIC / 100.0, 0),
+        ((p_order->>'net_amount_paise')::BIGINT)::NUMERIC / 100.0,
         (p_order->>'subtotal_paise')::BIGINT,
         COALESCE((p_order->>'discount_paise')::BIGINT, 0),
         COALESCE((p_order->>'tax_paise')::BIGINT, 0),
@@ -970,6 +1011,8 @@ BEGIN
             customer_id,
             order_id,
             entry_type,
+            amount,
+            balance_after,
             amount_paise,
             balance_after_paise,
             notes,
@@ -979,6 +1022,8 @@ BEGIN
             v_customer_id,
             v_order_id,
             'DEBIT_PURCHASE',
+            v_ledger_amount_paise::NUMERIC / 100.0,
+            v_new_balance_paise::NUMERIC / 100.0,
             v_ledger_amount_paise,
             v_new_balance_paise,
             p_ledger_entry->>'notes',
