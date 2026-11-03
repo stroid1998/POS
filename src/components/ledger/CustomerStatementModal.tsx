@@ -4,6 +4,7 @@ import { Customer, KhataLedgerEntry } from '../../types/database';
 import { formatINR, formatISTDate } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { buildSafeWhatsAppUrl } from '../../lib/safeLinks';
 
 interface CustomerStatementModalProps {
   customer: Customer | null;
@@ -66,7 +67,7 @@ export const CustomerStatementModal: React.FC<CustomerStatementModalProps> = ({
     msg += `-------------------------------------------\n`;
     msg += `_For detailed bill receipts or settlements, visit our shop or contact +91 98160 00000._\n`;
 
-    const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+    const url = buildSafeWhatsAppUrl(cleanPhone, msg);
     window.open(url, '_blank');
   };
 

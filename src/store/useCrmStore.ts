@@ -10,13 +10,13 @@ interface CrmState {
   selectedStage: LeadStage | 'ALL';
   selectedVillage: string | 'ALL';
   selectedLead: Lead | null;
-  activeTab: 'kanban' | 'list' | 'followups';
+  activeTab: 'kanban' | 'list' | 'followups' | 'analytics';
 
   // Actions
   setSearchQuery: (query: string) => void;
   setSelectedStage: (stage: LeadStage | 'ALL') => void;
   setSelectedVillage: (village: string | 'ALL') => void;
-  setActiveTab: (tab: 'kanban' | 'list' | 'followups') => void;
+  setActiveTab: (tab: 'kanban' | 'list' | 'followups' | 'analytics') => void;
   setSelectedLead: (lead: Lead | null) => void;
 
   fetchLeads: () => Promise<void>;

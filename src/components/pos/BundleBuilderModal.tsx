@@ -6,6 +6,7 @@ import {
   Trash2,
   CheckCircle2,
   Search,
+  Wand2,
 } from 'lucide-react';
 import { CustomSprayBundle, BundleItemRequirement, Product } from '../../types/database';
 import { saveLocalBundle, deleteLocalBundle } from '../../lib/db';
@@ -30,6 +31,51 @@ const STAGE_OPTIONS = [
   { stage: 'Custom Stage', emoji: '⚡', color: 'border-purple-300 bg-purple-50 text-purple-800 hover:bg-purple-100' },
 ];
 
+// Dictionary for auto-transliterating / translating popular Himachal apple farming terms
+const HINDI_MAP: Record<string, string> = {
+  'pink bud': 'गुलाबी कली (पिंक बड)',
+  'petal fall': 'पंखुड़ी गिरना (पैटल फॉल)',
+  'walnut stage': 'अखरोट अवस्था (वॉलनट)',
+  'post-harvest': 'तुड़ान के बाद (पोस्ट-हार्वेस्ट)',
+  'foliar nutrition': 'पत्तों का पोषण (फोलियर)',
+  'combo': 'कॉम्बो',
+  'bundle': 'स्प्रे बंडल',
+  'spray': 'स्प्रे',
+  'scab': 'स्कैब निवारक',
+  'boron': 'बोरोन',
+  'calcium': 'कैल्शियम',
+  'mancozeb': 'मैंकोजेब',
+  'dodine': 'डोडिन',
+  'score': 'स्कोर',
+  'nativo': 'नैटिवो',
+  'contiv': 'कॉन्टिव',
+  'bavistin': 'बाविस्टिन',
+  'syllit': 'सिलिट',
+  'special': 'विशेष',
+  'protectant': 'सुरक्षा कवच',
+};
+
+function autoGenerateHindiTitle(englishTitle: string, stage: string): string {
+  if (!englishTitle.trim()) return '';
+
+  let generated = englishTitle;
+  // Check exact phrases first
+  Object.keys(HINDI_MAP).forEach((phrase) => {
+    const reg = new RegExp(phrase, 'gi');
+    generated = generated.replace(reg, HINDI_MAP[phrase]);
+  });
+
+  // If stage wasn't in title, optionally suffix stage hindi
+  if (!englishTitle.toLowerCase().includes(stage.toLowerCase())) {
+    const stageHindi = HINDI_MAP[stage.toLowerCase()];
+    if (stageHindi) {
+      generated = `${stageHindi} - ${generated}`;
+    }
+  }
+
+  return generated;
+}
+
 export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
   isOpen,
   onClose,
@@ -40,7 +86,10 @@ export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
 }) => {
   const [title, setTitle] = useState('');
   const [hindiTitle, setHindiTitle] = useState('');
+  const [isHindiManuallyEdited, setIsHindiManuallyEdited] = useState(false);
   const [selectedStage, setSelectedStage] = useState('Pink Bud');
+  const [isCustomStageMode, setIsCustomStageMode] = useState(false);
+  const [customStageName, setCustomStageName] = useState('');
   const [stageEmoji, setStageEmoji] = useState('🌸');
   const [badgeColor, setBadgeColor] = useState(STAGE_OPTIONS[0].color);
   const [timing, setTiming] = useState('');
@@ -58,7 +107,18 @@ export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
     if (bundleToEdit) {
       setTitle(bundleToEdit.title);
       setHindiTitle(bundleToEdit.hindi_title || '');
-      setSelectedStage(bundleToEdit.stage);
+      setIsHindiManuallyEdited(Boolean(bundleToEdit.hindi_title));
+      
+      const foundPreset = STAGE_OPTIONS.find((s) => s.stage === bundleToEdit.stage);
+      if (foundPreset) {
+        setSelectedStage(bundleToEdit.stage);
+        setIsCustomStageMode(false);
+      } else {
+        setSelectedStage('Custom Stage');
+        setIsCustomStageMode(true);
+        setCustomStageName(bundleToEdit.stage);
+      }
+      
       setStageEmoji(bundleToEdit.stage_emoji || '🌸');
       setBadgeColor(bundleToEdit.badge_color || STAGE_OPTIONS[0].color);
       setTiming(bundleToEdit.timing || '');
@@ -67,8 +127,11 @@ export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
     } else {
       // Default template for a new bundle variation
       setTitle('Pink Bud Combo 2');
-      setHindiTitle('पिंक बड कॉम्बो 2');
+      setHindiTitle('गुलाबी कली (पिंक बड) कॉम्बो 2');
+      setIsHindiManuallyEdited(false);
       setSelectedStage('Pink Bud');
+      setIsCustomStageMode(false);
+      setCustomStageName('');
       setStageEmoji('🌸');
       setBadgeColor(STAGE_OPTIONS[0].color);
       setTiming('Early April / Pink Bud');
@@ -83,6 +146,38 @@ export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
     setSelectedStage(opt.stage);
     setStageEmoji(opt.emoji);
     setBadgeColor(opt.color);
+    if (opt.stage === 'Custom Stage') {
+      setIsCustomStageMode(true);
+    } else {
+      setIsCustomStageMode(false);
+    }
+
+    // Auto-update Hindi title if not manually customized
+    if (!isHindiManuallyEdited) {
+      const effectiveStage = opt.stage === 'Custom Stage' ? (customStageName || 'Custom Stage') : opt.stage;
+      setHindiTitle(autoGenerateHindiTitle(title, effectiveStage));
+    }
+  };
+
+  const handleTitleChange = (newTitle: string) => {
+    setTitle(newTitle);
+    if (!isHindiManuallyEdited) {
+      const effectiveStage = isCustomStageMode ? (customStageName || 'Custom Stage') : selectedStage;
+      setHindiTitle(autoGenerateHindiTitle(newTitle, effectiveStage));
+    }
+  };
+
+  const handleManualHindiChange = (val: string) => {
+    setHindiTitle(val);
+    setIsHindiManuallyEdited(true);
+  };
+
+  const handleAutoTranslateClick = () => {
+    const effectiveStage = isCustomStageMode ? (customStageName || 'Custom Stage') : selectedStage;
+    const gen = autoGenerateHindiTitle(title, effectiveStage);
+    setHindiTitle(gen);
+    setIsHindiManuallyEdited(false);
+    playBeep(2200, 80);
   };
 
   const handleAddItemToBundle = () => {
@@ -122,6 +217,10 @@ export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
       return;
     }
 
+    const effectiveStageName = isCustomStageMode && customStageName.trim()
+      ? customStageName.trim()
+      : selectedStage;
+
     setIsSubmitting(true);
     try {
       const bundleId = bundleToEdit?.id || `bundle-${Date.now()}`;
@@ -129,7 +228,7 @@ export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
         id: bundleId,
         title: title.trim(),
         hindi_title: hindiTitle.trim() || undefined,
-        stage: selectedStage,
+        stage: effectiveStageName,
         stage_emoji: stageEmoji,
         badge_color: badgeColor,
         timing: timing.trim() || undefined,
@@ -226,9 +325,16 @@ export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
         <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           {/* Stage Selector Pills */}
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
-              Orchard Stage Category *
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+                Orchard Stage Category *
+              </label>
+              {isCustomStageMode && (
+                <span className="text-[10px] text-purple-700 font-bold bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
+                  + Custom Stage Active
+                </span>
+              )}
+            </div>
             <div className="grid grid-cols-3 gap-2">
               {STAGE_OPTIONS.map((opt) => (
                 <button
@@ -246,9 +352,41 @@ export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
                 </button>
               ))}
             </div>
+
+            {/* Custom Category Input if selected */}
+            {isCustomStageMode && (
+              <div className="mt-2 p-2.5 bg-purple-50/70 border border-purple-200 rounded-xl space-y-1 animate-in fade-in">
+                <label className="font-bold text-purple-900 text-[10px] uppercase">
+                  Write New Custom Category / Stage Name *
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Silver Tip, Fruit Development, Dormancy Spray..."
+                    value={customStageName}
+                    onChange={(e) => {
+                      setCustomStageName(e.target.value);
+                      if (!isHindiManuallyEdited) {
+                        setHindiTitle(autoGenerateHindiTitle(title, e.target.value));
+                      }
+                    }}
+                    className="flex-1 bg-white border border-purple-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-purple-600"
+                  />
+                  <input
+                    type="text"
+                    title="Category Emoji"
+                    maxLength={2}
+                    value={stageEmoji}
+                    onChange={(e) => setStageEmoji(e.target.value)}
+                    className="w-10 bg-white border border-purple-300 rounded-lg text-center text-sm py-1 font-bold"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Bundle Title & Hindi Title */}
+          {/* Bundle Title & Hindi Title with Auto-Generate */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
@@ -259,21 +397,32 @@ export const BundleBuilderModal: React.FC<BundleBuilderModalProps> = ({
                 required
                 placeholder="e.g. Pink Bud Combo 2 (Dodine)"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => handleTitleChange(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-600 focus:bg-white"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
-                Hindi / Local Title
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+                  Hindi / Local Title
+                </label>
+                <button
+                  type="button"
+                  onClick={handleAutoTranslateClick}
+                  className="text-[10px] font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200"
+                  title="Auto translate title into Hindi"
+                >
+                  <Wand2 className="w-3 h-3 text-emerald-600" />
+                  <span>Auto-Translate</span>
+                </button>
+              </div>
               <input
                 type="text"
-                placeholder="e.g. पिंक बड कॉम्बो 2 (डोडिन)"
+                placeholder="Auto-generated or type Hindi title..."
                 value={hindiTitle}
-                onChange={(e) => setHindiTitle(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-emerald-600 focus:bg-white"
+                onChange={(e) => handleManualHindiChange(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-emerald-600 focus:bg-white font-medium"
               />
             </div>
           </div>

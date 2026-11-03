@@ -6,6 +6,7 @@ import { ProductCard } from '../components/store/ProductCard';
 import { StoreCartDrawer } from '../components/store/StoreCartDrawer';
 import { StoreCheckoutModal } from '../components/store/StoreCheckoutModal';
 import { OrderConfirmationModal } from '../components/store/OrderConfirmationModal';
+import { useTenant } from '../context/TenantContext';
 import {
   Search,
   ShoppingBag,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 
 export const StorePage: React.FC = () => {
+  const { tenant } = useTenant();
   const [catalog, setCatalog] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
@@ -110,7 +112,7 @@ export const StorePage: React.FC = () => {
           <div className="space-y-2 max-w-xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-emerald-200 text-xs font-bold border border-white/10">
               <Leaf className="w-3.5 h-3.5" />
-              <span>Kanwar Enterprises — Shali Bazar, Theog</span>
+              <span>{tenant.business_name} {tenant.store_settings.address ? `— ${tenant.store_settings.address}` : ''}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
               Online Store & Product Catalog

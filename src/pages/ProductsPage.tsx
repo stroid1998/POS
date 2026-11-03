@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Package, Plus, Search, AlertCircle, Database, Edit3, Barcode, FileSpreadsheet } from 'lucide-react';
+import { Package, Plus, Search, AlertCircle, Database, Edit3, Barcode, FileSpreadsheet, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
@@ -12,6 +12,7 @@ import { ProductDetailModal } from '../components/pos/ProductDetailModal';
 import { ProductFormModal } from '../components/inventory/ProductFormModal';
 import { BarcodeStickerModal } from '../components/inventory/BarcodeStickerModal';
 import { ProductCsvImportModal } from '../components/inventory/ProductCsvImportModal';
+import { MasterCatalogModal } from '../components/inventory/MasterCatalogModal';
 
 export const ProductsPage: React.FC = () => {
   const { role } = useAuth();
@@ -23,6 +24,7 @@ export const ProductsPage: React.FC = () => {
   const [isBarcodeModalOpen, setIsBarcodeModalOpen] = useState(false);
   const [barcodeProduct, setBarcodeProduct] = useState<Product | null>(null);
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
+  const [isMasterCatalogOpen, setIsMasterCatalogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [loading, setLoading] = useState(true);
@@ -95,6 +97,16 @@ export const ProductsPage: React.FC = () => {
 
           {(role === 'owner' || role === 'manager') && (
             <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 border-amber-300 text-amber-900 bg-amber-50 hover:bg-amber-100 font-bold"
+                onClick={() => setIsMasterCatalogOpen(true)}
+              >
+                <Sparkles className="w-4 h-4 text-amber-600" />
+                <span>Master Catalog Library</span>
+              </Button>
+
               <Button
                 variant="outline"
                 size="sm"
@@ -419,6 +431,17 @@ export const ProductsPage: React.FC = () => {
         <ProductCsvImportModal
           isOpen={isCsvModalOpen}
           onClose={() => setIsCsvModalOpen(false)}
+          onImportComplete={async () => {
+            await loadProducts();
+          }}
+        />
+      )}
+
+      {/* 1-Click Master Catalog Library Importer */}
+      {isMasterCatalogOpen && (
+        <MasterCatalogModal
+          isOpen={isMasterCatalogOpen}
+          onClose={() => setIsMasterCatalogOpen(false)}
           onImportComplete={async () => {
             await loadProducts();
           }}

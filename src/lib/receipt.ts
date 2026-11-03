@@ -1,5 +1,6 @@
 import { Customer, Order, OrderItem, Product } from '../types/database';
 import { formatINR } from './utils';
+import { buildSafeUpiUri, buildSafeWhatsAppUrl, sanitizeIndianPhone } from './safeLinks';
 
 export interface CompletedSale {
   order: Order;
@@ -43,8 +44,6 @@ import { amountToIndianWords } from './numberToWords';
 export function generateWhatsAppReceiptUrl(sale: CompletedSale): string {
   const settings = getStoreSettings();
   const { order, items, customer, khataBalanceAfter } = sale;
-  const targetPhone = customer?.phone ? customer.phone.replace(/\D/g, '') : '';
-  const cleanPhone = targetPhone.length === 10 ? `91${targetPhone}` : targetPhone;
 
   // DD/MM/YYYY date formatting matching the Bill of Supply
   const d = order.created_at ? new Date(order.created_at) : new Date();
@@ -120,43 +119,78 @@ export function generateWhatsAppReceiptUrl(sale: CompletedSale): string {
   text += `───────────────────────────\n`;
   text += `_${settings.terms_and_conditions || 'Thanks for doing business with us!'}_ 🍎\n`;
 
-  const encodedMessage = encodeURIComponent(text);
-  if (cleanPhone) {
-    return `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
-  }
-  return `https://wa.me/?text=${encodedMessage}`;
+  const safePhone = sanitizeIndianPhone(customer?.phone);
+  return buildSafeWhatsAppUrl(safePhone, text);
 }
+
+export type ReminderTone = 'GENTLE' | 'STANDARD' | 'URGENT';
 
 /**
  * Generate WhatsApp Reminder deep link for Customer Khata Balance
  */
-export function generateWhatsAppKhataReminderUrl(customer: Customer, storeSettings?: any): string {
+export function generateWhatsAppKhataReminderUrl(
+  customer: Customer,
+  storeSettings?: any,
+  tone: ReminderTone = 'STANDARD'
+): string {
   const settings = storeSettings || getStoreSettings();
-  const targetPhone = customer.phone ? customer.phone.replace(/\D/g, '') : '';
-  const cleanPhone = targetPhone.length === 10 ? `91${targetPhone}` : targetPhone;
+  const storeName = settings.store_name || settings.business_name || 'DukaanHQ Store';
+  const upiId = settings.upi_vpa || '8219740484@okbizaxis';
+  const dueAmt = Math.round(customer.current_balance || 0);
 
-  let text = `🙏 *नमस्ते ${customer.name} जी,*\n\n`;
-  text += `यह *${(settings.store_name || 'KANWAR ENTERPRISES').toUpperCase()}* (Shali Bazar, Theog) की तरफ से आपके खाद/दवाई खाते के बैलेंस का विनम्र स्मरण पत्र है।\n\n`;
-  text += `📋 *खाता विवरण:*\n`;
-  text += `• ग्राहक: *${customer.name}*\n`;
-  if (customer.village) {
-    text += `• गांव: *${customer.village}*\n`;
+  // Generate Hardened NPCI UPI Intent Link with Strict VPA Validation
+  const upiPayLink = buildSafeUpiUri({
+    vpa: upiId,
+    name: storeName,
+    amountRupees: dueAmt,
+    note: `Khata Payment - ${customer.name}`,
+  });
+
+  let text = '';
+
+  if (tone === 'GENTLE') {
+    text = `🙏 *नमस्ते ${customer.name} जी,*\n\n`;
+    text += `आशा है आपकी फसल और बागवानी बहुत अच्छी चल रही होगी।\n`;
+    text += `*${storeName}* की तरफ से आपके खाते का वर्तमान बैलेंस *${formatINR(dueAmt)}* है।\n\n`;
+    text += `सुविधा अनुसार आप नीचे दिए लिंक से सीधे UPI द्वारा भुगतान कर सकते हैं:\n`;
+    text += `👉 *1-Click UPI Pay Link:* ${upiPayLink}\n\n`;
+    text += `• UPI ID: \`${upiId}\`\n`;
+    if (settings.bank_name) {
+      text += `• Bank: *${settings.bank_name}* (A/C: \`${settings.bank_account_no || ''}\` IFSC: \`${settings.bank_ifsc || ''}\`)\n`;
+    }
+  } else if (tone === 'URGENT') {
+    text = `⚠️ *अति आवश्यक भुगतान सूचना (URGENT PAYMENT NOTICE)*\n\n`;
+    text += `श्रीमान *${customer.name} जी*,\n`;
+    text += `*${storeName}* में आपका बकाया खाता बैलेंस क्रेडिट सीमा पार कर चुका है:\n`;
+    text += `💰 *कुल बकाया राशि (Overdue Amount): ${formatINR(dueAmt)}*\n\n`;
+    text += `अग्रिम बिलिंग और खाद/दवाई सुविधा जारी रखने हेतु कृपया तुरंत भुगतान करें:\n`;
+    text += `👉 *Tap to Pay via UPI Now:* ${upiPayLink}\n\n`;
+    text += `• UPI VPA: \`${upiId}\`\n`;
+  } else {
+    // STANDARD
+    text = `🙏 *नमस्ते ${customer.name} जी,*\n\n`;
+    text += `यह *${storeName.toUpperCase()}* की तरफ से आपके खाते के बैलेंस का विनम्र स्मरण पत्र है।\n\n`;
+    text += `📋 *खाता विवरण:*\n`;
+    text += `• ग्राहक: *${customer.name}*\n`;
+    if (customer.village) {
+      text += `• गांव / क्षेत्र: *${customer.village}*\n`;
+    }
+    text += `• कुल बकाया राशि (Total Due): *${formatINR(dueAmt)}*\n\n`;
+    text += `💳 *1-क्लिक UPI भुगतान लिंक:* \n`;
+    text += `👉 ${upiPayLink}\n\n`;
+    text += `• UPI ID: \`${upiId}\`\n`;
+    if (settings.bank_name) {
+      text += `• Bank A/C: \`${settings.bank_account_no || ''}\` (IFSC: \`${settings.bank_ifsc || ''}\`)\n`;
+    }
   }
-  text += `• कुल बकाया राशि (Total Due): *${formatINR(customer.current_balance)}*\n\n`;
-  text += `💳 *UPI से भुगतान करने के लिए:*\n`;
-  text += `• UPI ID: \`${settings.upi_vpa || '8219740484@okbizaxis'}\`\n`;
-  text += `• Bank: *${settings.bank_name || 'UCO Bank, THEOG'}*\n`;
-  text += `• A/C No: \`${settings.bank_account_no || '13290500010156'}\` (IFSC: \`${settings.bank_ifsc || 'UCBA0001329'}\`)\n\n`;
-  text += `कृपया जल्द से जल्द भुगतान करके रसीद शेयर करें या दुकान पर पधारें।\n\n`;
+
+  text += `\nभुगतान करने के बाद कृपया स्क्रीनशॉट साझा करें।\n\n`;
   text += `धन्यवाद,\n`;
-  text += `*${settings.store_name || 'Kanwar Enterprises'}*\n`;
-  text += `📍 ${settings.address || 'Shali Bazar, Theog, Shimla'}\n`;
-  text += `📞 संपर्क: ${settings.phone || '8219740484'}\n`;
+  text += `*${storeName}*\n`;
+  if (settings.address) text += `📍 ${settings.address}\n`;
+  if (settings.phone) text += `📞 संपर्क: ${settings.phone}\n`;
 
-  const encodedMessage = encodeURIComponent(text);
-  if (cleanPhone) {
-    return `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
-  }
-  return `https://wa.me/?text=${encodedMessage}`;
+  const safePhone = sanitizeIndianPhone(customer?.phone);
+  return buildSafeWhatsAppUrl(safePhone, text);
 }
 

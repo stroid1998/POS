@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   BookOpen,
   UserPlus,
@@ -15,6 +15,10 @@ import {
   Calendar,
   Printer,
   Share2,
+  PieChart,
+  BarChart3,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -22,16 +26,252 @@ import { Badge } from '../components/ui/Badge';
 import { useSync } from '../hooks/useSync';
 import { searchLocalCustomers, db } from '../lib/db';
 import { Customer, Order } from '../types/database';
-import { formatINR } from '../lib/utils';
+import { formatINR, cn } from '../lib/utils';
 import { CustomerStatementModal } from '../components/ledger/CustomerStatementModal';
 import { SettlementModal } from '../components/ledger/SettlementModal';
 import { MandiArhtiyaReportModal } from '../components/ledger/MandiArhtiyaReportModal';
 import { ReceiptModal } from '../components/checkout/ReceiptModal';
-import { CompletedSale, generateWhatsAppKhataReminderUrl } from '../lib/receipt';
+import { SendReminderModal } from '../components/ledger/SendReminderModal';
+import { useTenant } from '../context/TenantContext';
+import { CompletedSale } from '../lib/receipt';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+
+const CREDIT_HEALTH_CONFIG = [
+  { id: 'SETTLED', label: 'Zero Debt (Settled)', stroke: '#10b981', badge: 'bg-emerald-100 text-emerald-800' },
+  { id: 'SAFE', label: 'Safe Debt (<50%)', stroke: '#0ea5e9', badge: 'bg-sky-100 text-sky-800' },
+  { id: 'MODERATE', label: 'Moderate (50-80%)', stroke: '#f59e0b', badge: 'bg-amber-100 text-amber-800' },
+  { id: 'CRITICAL', label: 'Critical / Over Limit', stroke: '#f43f5e', badge: 'bg-rose-100 text-rose-800' },
+];
+
+// Responsive SVG Customer Credit Risk Donut Chart
+const CustomerCreditHealthDonut: React.FC<{
+  stats: { settled: number; safe: number; moderate: number; critical: number };
+  total: number;
+}> = ({ stats, total }) => {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  if (total === 0) return null;
+
+  const size = 150;
+  const thickness = 20;
+  const radius = (size - thickness) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const center = size / 2;
+
+  const counts = [stats.settled, stats.safe, stats.moderate, stats.critical];
+  let accumulatedLength = 0;
+
+  const activeItem = hoveredIdx !== null ? CREDIT_HEALTH_CONFIG[hoveredIdx] : null;
+
+  return (
+    <div className="flex flex-col sm:flex-row items-center gap-4 w-full">
+      <div className="relative shrink-0" style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="rotate-[-90deg]">
+          <circle cx={center} cy={center} r={radius} fill="none" stroke="#f1f5f9" strokeWidth={thickness} />
+          {CREDIT_HEALTH_CONFIG.map((item, i) => {
+            const count = counts[i];
+            const sliceLength = (count / total) * circumference;
+            const strokeDasharray = `${sliceLength} ${circumference - sliceLength}`;
+            const strokeDashoffset = -accumulatedLength;
+            accumulatedLength += sliceLength;
+            const isHovered = hoveredIdx === i;
+
+            return (
+              <circle
+                key={item.id}
+                cx={center}
+                cy={center}
+                r={radius}
+                fill="none"
+                stroke={item.stroke}
+                strokeWidth={isHovered ? thickness + 4 : thickness}
+                strokeDasharray={strokeDasharray}
+                strokeDashoffset={strokeDashoffset}
+                strokeLinecap="butt"
+                className="transition-all duration-200 cursor-pointer"
+                style={{
+                  filter: isHovered ? `drop-shadow(0 0 6px ${item.stroke})` : 'none',
+                  opacity: hoveredIdx !== null && !isHovered ? 0.45 : 1,
+                }}
+                onMouseEnter={() => setHoveredIdx(i)}
+                onMouseLeave={() => setHoveredIdx(null)}
+              />
+            );
+          })}
+        </svg>
+
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-2">
+          {activeItem ? (
+            <div className="animate-in fade-in zoom-in-95 duration-150">
+              <span className="text-[10px] font-bold uppercase tracking-wider block text-slate-500 truncate max-w-[90px]">
+                {activeItem.label.split(' ')[0]}
+              </span>
+              <span className="text-base font-black font-mono text-slate-900 block leading-tight">
+                {counts[hoveredIdx!]}
+              </span>
+              <span className="text-[10px] font-bold font-mono text-emerald-600">
+                {Math.round((counts[hoveredIdx!] / total) * 100)}%
+              </span>
+            </div>
+          ) : (
+            <div>
+              <span className="text-lg font-black font-mono text-slate-900 block leading-tight">
+                {total}
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mt-0.5">
+                Accounts
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-1.5 w-full text-xs">
+        {CREDIT_HEALTH_CONFIG.map((item, i) => {
+          const count = counts[i];
+          const pct = Math.round((count / total) * 100);
+          const isHovered = hoveredIdx === i;
+
+          return (
+            <div
+              key={item.id}
+              onMouseEnter={() => setHoveredIdx(i)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className={cn(
+                'p-1.5 rounded-lg border flex items-center justify-between transition-colors cursor-pointer',
+                isHovered ? 'bg-slate-100 border-slate-300' : 'bg-slate-50 border-slate-200'
+              )}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.stroke }} />
+                <span className="text-[11px] font-semibold text-slate-700 truncate">{item.label}</span>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-slate-500 ml-1">{pct}%</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// Responsive SVG Customer Top Debts Bar Graph
+const CustomerTopDebtBarGraph: React.FC<{
+  topDebtors: Customer[];
+}> = ({ topDebtors }) => {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  if (topDebtors.length === 0) {
+    return (
+      <div className="h-32 flex items-center justify-center text-xs text-slate-400 border border-dashed rounded-xl">
+        No active customer debts outstanding.
+      </div>
+    );
+  }
+
+  const maxVal = Math.max(...topDebtors.map((c) => c.current_balance || 0), 1000);
+  const chartHeight = 100;
+  const chartWidth = 440;
+  const spacing = (chartWidth - 40) / topDebtors.length;
+  const barWidth = 26;
+
+  return (
+    <div className="space-y-1.5 w-full">
+      <div className="overflow-x-auto">
+        <svg viewBox={`0 0 ${chartWidth} 150`} className="w-full h-32 select-none overflow-visible">
+          {[0.33, 0.66, 1].map((ratio) => {
+            const y = 115 - ratio * chartHeight;
+            return (
+              <line
+                key={ratio}
+                x1="25"
+                y1={y}
+                x2={chartWidth - 10}
+                y2={y}
+                stroke="#e2e8f0"
+                strokeDasharray="3 3"
+                strokeWidth="1"
+              />
+            );
+          })}
+
+          {topDebtors.map((c, i) => {
+            const val = c.current_balance || 0;
+            const h = (val / maxVal) * chartHeight;
+            const x = 30 + i * spacing;
+            const y = 115 - h;
+            const isHovered = hoveredIdx === i;
+
+            return (
+              <g
+                key={c.id}
+                className="cursor-pointer transition-all duration-150"
+                onMouseEnter={() => setHoveredIdx(i)}
+                onMouseLeave={() => setHoveredIdx(null)}
+              >
+                {isHovered && (
+                  <rect
+                    x={x - 4}
+                    y={10}
+                    width={barWidth + 8}
+                    height={110}
+                    rx="6"
+                    fill="rgba(245, 158, 11, 0.1)"
+                  />
+                )}
+
+                <rect
+                  x={x}
+                  y={y}
+                  width={barWidth}
+                  height={Math.max(h, 4)}
+                  rx="4"
+                  fill={isHovered ? '#d97706' : '#f59e0b'}
+                  style={{
+                    filter: isHovered ? 'drop-shadow(0 2px 6px rgba(245, 158, 11, 0.4))' : 'none',
+                  }}
+                />
+
+                <text
+                  x={x + barWidth / 2}
+                  y={Math.max(y - 4, 12)}
+                  textAnchor="middle"
+                  fontSize="7.5"
+                  fontWeight="bold"
+                  fill="#b45309"
+                  fontFamily="monospace"
+                >
+                  ₹{Math.round(val / 1000)}k
+                </text>
+
+                <text
+                  x={x + barWidth / 2}
+                  y="132"
+                  textAnchor="middle"
+                  fontSize="8"
+                  fontWeight={isHovered ? 'bold' : 'normal'}
+                  fill={isHovered ? '#0f172a' : '#64748b'}
+                  className="truncate"
+                >
+                  {c.name.split(' ')[0].slice(0, 7)}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
+        <span>* Top customer balances in ₹ Thousands</span>
+        <span className="font-mono text-amber-700 font-bold">Top {topDebtors.length} Debts</span>
+      </div>
+    </div>
+  );
+};
 
 export const LedgerPage: React.FC = () => {
   const { isSyncing } = useSync();
+  const { tenant } = useTenant();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -39,6 +279,7 @@ export const LedgerPage: React.FC = () => {
   // Modals state
   const [selectedCustomerForStatement, setSelectedCustomerForStatement] = useState<Customer | null>(null);
   const [selectedCustomerForSettlement, setSelectedCustomerForSettlement] = useState<Customer | null>(null);
+  const [selectedCustomerForReminder, setSelectedCustomerForReminder] = useState<Customer | null>(null);
   const [selectedSaleForReceipt, setSelectedSaleForReceipt] = useState<CompletedSale | null>(null);
   const [isNewCustomerModalOpen, setIsNewCustomerModalOpen] = useState(false);
   const [isMandiReportOpen, setIsMandiReportOpen] = useState(false);
@@ -60,6 +301,40 @@ export const LedgerPage: React.FC = () => {
   const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY'>('ALL');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
   const [selectedOrderForView, setSelectedOrderForView] = useState<Order | null>(null);
+  const [showCreditCharts, setShowCreditCharts] = useState(false);
+
+  // Customer Credit Health & Top Debts analytics
+  const customerHealthStats = useMemo(() => {
+    let settled = 0;
+    let safe = 0;
+    let moderate = 0;
+    let critical = 0;
+
+    customers.forEach((c) => {
+      const bal = c.current_balance || 0;
+      const limit = c.credit_limit || 50000;
+      const ratio = limit > 0 ? bal / limit : 0;
+
+      if (bal <= 0) {
+        settled++;
+      } else if (ratio <= 0.5) {
+        safe++;
+      } else if (ratio <= 0.8) {
+        moderate++;
+      } else {
+        critical++;
+      }
+    });
+
+    return { settled, safe, moderate, critical };
+  }, [customers]);
+
+  const topDebtors = useMemo(() => {
+    return [...customers]
+      .filter((c) => (c.current_balance || 0) > 0)
+      .sort((a, b) => (b.current_balance || 0) - (a.current_balance || 0))
+      .slice(0, 5);
+  }, [customers]);
 
   const loadCustomers = async () => {
     try {
@@ -369,6 +644,44 @@ export const LedgerPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Mobile Visual Charts Toggle Button */}
+            {customers.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowCreditCharts(!showCreditCharts)}
+                className="w-full py-2 px-3 bg-white hover:bg-slate-50 border border-[#e2edf0] rounded-xl text-xs font-bold text-slate-700 flex items-center justify-between shadow-2xs transition-all cursor-pointer"
+              >
+                <div className="flex items-center gap-1.5">
+                  <PieChart className="w-3.5 h-3.5 text-purple-600" />
+                  <span>Customer Credit Risk & Top Debts Charts</span>
+                </div>
+                <div className="flex items-center gap-1 text-[11px] text-slate-400 font-semibold">
+                  <span>{showCreditCharts ? 'Hide' : 'Show'}</span>
+                  {showCreditCharts ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </div>
+              </button>
+            )}
+
+            {/* Mobile Collapsible Charts Container */}
+            {showCreditCharts && customers.length > 0 && (
+              <div className="p-3.5 bg-white border border-[#e2edf0] rounded-2xl shadow-xs space-y-4 animate-in fade-in duration-200">
+                <div className="space-y-2">
+                  <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <PieChart className="w-3.5 h-3.5 text-purple-600" />
+                    Customer Credit Health Donut
+                  </h4>
+                  <CustomerCreditHealthDonut stats={customerHealthStats} total={customers.length} />
+                </div>
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <BarChart3 className="w-3.5 h-3.5 text-amber-600" />
+                    Top Customer Debtors
+                  </h4>
+                  <CustomerTopDebtBarGraph topDebtors={topDebtors} />
+                </div>
+              </div>
+            )}
+
             {/* Customer Cards List */}
             <div className="space-y-2.5">
               {customers.length === 0 ? (
@@ -425,14 +738,11 @@ export const LedgerPage: React.FC = () => {
                         {c.current_balance > 0 && (
                           <button
                             type="button"
-                            onClick={() => {
-                              const url = generateWhatsAppKhataReminderUrl(c);
-                              window.open(url, '_blank');
-                            }}
-                            className="p-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors shrink-0 shadow-xs flex items-center justify-center"
-                            title="Send WhatsApp Payment Reminder"
+                            onClick={() => setSelectedCustomerForReminder(c)}
+                            className="p-1.5 text-xs font-bold bg-[#25D366] hover:bg-[#20ba5a] text-white rounded-xl transition-colors shrink-0 shadow-xs flex items-center justify-center cursor-pointer"
+                            title="Send WhatsApp Payment Reminder with 1-Click UPI"
                           >
-                            <Share2 className="w-4 h-4" />
+                            <Share2 className="w-4 h-4 fill-white" />
                           </button>
                         )}
                       </div>
@@ -516,6 +826,72 @@ export const LedgerPage: React.FC = () => {
           <p className="text-[11px] text-slate-400">Maximum seasonal borrowing cap</p>
         </div>
       </div>
+
+      {/* Section Header with Toggle for Credit Risk Analytics */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-black text-slate-800 uppercase tracking-wider">
+            Customer Khata Accounts
+          </h2>
+          <span className="text-xs font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+            {customers.length} Accounts
+          </span>
+        </div>
+
+        {customers.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowCreditCharts(!showCreditCharts)}
+            className={cn(
+              "px-3.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-2xs self-start sm:self-auto",
+              showCreditCharts
+                ? "bg-purple-50 text-purple-700 border-purple-200"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            )}
+          >
+            <PieChart className="w-3.5 h-3.5 text-purple-600" />
+            <span>{showCreditCharts ? 'Hide Credit Risk Analytics' : 'View Credit Risk & Debt Charts'}</span>
+            {showCreditCharts ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        )}
+      </div>
+
+      {/* Expandable Customer Users Credit Risk & Debt Analytics (Donut & Bar Graph) */}
+      {showCreditCharts && customers.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-in fade-in duration-200">
+          {/* Credit Health Donut Chart (5 Cols) */}
+          <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2">
+                <PieChart className="w-4 h-4 text-purple-600" />
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                  Customer Credit Health Donut
+                </h3>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-slate-400">
+                {customers.length} Accounts
+              </span>
+            </div>
+            <CustomerCreditHealthDonut stats={customerHealthStats} total={customers.length} />
+          </div>
+
+          {/* Top Customer Debts Bar Graph (7 Cols) */}
+          <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-amber-600" />
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                  Top Customer Udhar Exposure (Bar Graph)
+                </h3>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                {formatINR(totalOutstandingCredit)} Total Exposure
+              </span>
+            </div>
+            <CustomerTopDebtBarGraph topDebtors={topDebtors} />
+          </div>
+        </div>
+      )}
 
       {/* Search Bar */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
@@ -629,14 +1005,11 @@ export const LedgerPage: React.FC = () => {
                         {c.current_balance > 0 && (
                           <button
                             type="button"
-                            onClick={() => {
-                              const url = generateWhatsAppKhataReminderUrl(c);
-                              window.open(url, '_blank');
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-green-600 hover:bg-green-500 text-white font-semibold text-[11px] inline-flex items-center gap-1 transition-colors shadow-xs"
-                            title="Send WhatsApp Payment Reminder"
+                            onClick={() => setSelectedCustomerForReminder(c)}
+                            className="px-2.5 py-1 rounded-lg bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-[11px] inline-flex items-center gap-1 transition-colors shadow-xs cursor-pointer"
+                            title="Send WhatsApp Payment Reminder with 1-Click UPI"
                           >
-                            <Share2 className="w-3 h-3 text-white" />
+                            <Share2 className="w-3 h-3 fill-white" />
                             <span>WhatsApp</span>
                           </button>
                         )}
@@ -923,6 +1296,22 @@ export const LedgerPage: React.FC = () => {
         isOpen={Boolean(selectedSaleForReceipt)}
         onClose={() => setSelectedSaleForReceipt(null)}
         onNewSale={() => setSelectedSaleForReceipt(null)}
+      />
+
+      {/* WhatsApp Khata Reminder with 1-Click UPI Payment Modal */}
+      <SendReminderModal
+        customer={selectedCustomerForReminder}
+        storeSettings={{
+          store_name: tenant.business_name,
+          address: tenant.store_settings.address,
+          phone: tenant.store_settings.phone,
+          upi_vpa: tenant.store_settings.upi_vpa,
+          bank_name: tenant.store_settings.bank_name,
+          bank_account_no: tenant.store_settings.bank_account_no,
+          bank_ifsc: tenant.store_settings.bank_ifsc,
+        }}
+        isOpen={Boolean(selectedCustomerForReminder)}
+        onClose={() => setSelectedCustomerForReminder(null)}
       />
     </div>
   );

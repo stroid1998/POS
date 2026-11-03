@@ -14,6 +14,18 @@ export interface CartItem {
   is_custom_price?: boolean;
 }
 
+export interface HeldCart {
+  id: string;
+  items: CartItem[];
+  selectedCustomer: Customer | null;
+  pricingTier: PricingTier;
+  discountType: 'percentage' | 'flat';
+  discountValue: number;
+  heldAt: string;
+  totalAmount: number;
+  note?: string;
+}
+
 export interface CartState {
   items: CartItem[];
   selectedCustomer: Customer | null;
@@ -24,6 +36,7 @@ export interface CartState {
   additionalChargesLabel: string;
   isRoundOff: boolean;
   errorMessage: string | null;
+  heldCarts: HeldCart[];
 
   // Actions
   addItem: (product: Product, quantity?: number) => { success: boolean; message?: string };
@@ -38,6 +51,9 @@ export interface CartState {
   toggleRoundOff: () => void;
   clearCart: () => void;
   clearError: () => void;
+  parkCurrentCart: (note?: string) => { success: boolean; message: string; heldCartId?: string };
+  recallHeldCart: (id: string) => { success: boolean; message: string };
+  removeHeldCart: (id: string) => void;
 
   // Getters
   getSubtotal: () => number;
@@ -93,6 +109,7 @@ export const useCartStore = create<CartState>((set, get) => ({
   additionalChargesLabel: 'Delivery / Freight',
   isRoundOff: true,
   errorMessage: null,
+  heldCarts: [],
 
   addItem: (product: Product, quantityToAdd: number = 1) => {
     const state = get();
@@ -100,12 +117,8 @@ export const useCartStore = create<CartState>((set, get) => ({
     const currentQtyInCart = existingIndex >= 0 ? state.items[existingIndex].quantity : 0;
     const newTotalQty = currentQtyInCart + quantityToAdd;
 
-    // Out-of-stock validation against local stock
-    if (newTotalQty > product.current_stock) {
-      const msg = `Cannot add ${quantityToAdd} ${product.unit_measure}. Only ${product.current_stock} available in stock (Batch: ${product.batch_no}).`;
-      set({ errorMessage: msg });
-      return { success: false, message: msg };
-    }
+    // Allow cashier to sell zero-stock / additional physical shelf stock
+    // In retail, godown/shop often has leftover/unrecorded physical stock
 
     if (existingIndex >= 0) {
       const updatedItems = [...state.items];
@@ -368,6 +381,70 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   clearError: () => set({ errorMessage: null }),
+
+  parkCurrentCart: (note?: string) => {
+    const state = get();
+    if (state.items.length === 0) {
+      return { success: false, message: 'Cart is empty. Nothing to park/hold.' };
+    }
+
+    const heldId = 'HELD-' + Date.now().toString().slice(-6);
+    const newHeldCart: HeldCart = {
+      id: heldId,
+      items: [...state.items],
+      selectedCustomer: state.selectedCustomer,
+      pricingTier: state.pricingTier,
+      discountType: state.discountType,
+      discountValue: state.discountValue,
+      heldAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      totalAmount: state.getNetAmount(),
+      note: note || (state.selectedCustomer ? `${state.selectedCustomer.name}'s Cart` : `Walk-in (${state.items.length} items)`),
+    };
+
+    set({
+      heldCarts: [newHeldCart, ...state.heldCarts],
+      items: [],
+      selectedCustomer: null,
+      pricingTier: 'CASH',
+      discountType: 'flat',
+      discountValue: 0,
+      additionalCharges: 0,
+      additionalChargesLabel: 'Delivery / Freight',
+      isRoundOff: true,
+      errorMessage: null,
+    });
+
+    return {
+      success: true,
+      message: `Cart parked as #${heldId}. Ready for next customer!`,
+      heldCartId: heldId,
+    };
+  },
+
+  recallHeldCart: (id: string) => {
+    const state = get();
+    const target = state.heldCarts.find((c) => c.id === id);
+    if (!target) {
+      return { success: false, message: 'Held cart not found.' };
+    }
+
+    set({
+      items: target.items,
+      selectedCustomer: target.selectedCustomer,
+      pricingTier: target.pricingTier,
+      discountType: target.discountType,
+      discountValue: target.discountValue,
+      heldCarts: state.heldCarts.filter((c) => c.id !== id),
+    });
+
+    return { success: true, message: `Restored cart #${id} with ${target.items.length} items.` };
+  },
+
+  removeHeldCart: (id: string) => {
+    set((state) => ({
+      heldCarts: state.heldCarts.filter((c) => c.id !== id),
+    }));
+  },
 
   getSubtotal: () => {
     const { items } = get();

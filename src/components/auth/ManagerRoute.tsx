@@ -17,7 +17,7 @@ export const ManagerRoute: React.FC<{ children: React.ReactNode }> = ({ children
     );
   }
 
-  if (role !== 'owner' && role !== 'manager') {
+  if (role !== 'owner' && role !== 'manager' && role !== 'super_admin') {
     return <Navigate to="/unauthorized" state={{ from: location }} replace />;
   }
 

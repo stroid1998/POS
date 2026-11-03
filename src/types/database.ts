@@ -1,4 +1,4 @@
-export type UserRole = 'owner' | 'manager' | 'staff';
+export type UserRole = 'super_admin' | 'owner' | 'manager' | 'staff' | 'field';
 
 export type UnitMeasure = 'KG' | 'GM' | 'LTR' | 'ML' | 'BAG' | 'PACK' | 'UNIT';
 
@@ -10,12 +10,14 @@ export interface Profile {
   id: string;
   full_name: string;
   role: UserRole;
+  tenant_id?: string;
   pin_hash?: string | null;
   created_at?: string;
 }
 
 export interface Product {
   id: string;
+  tenant_id?: string;
   sku: string;
   barcode?: string | null;
   name: string;
@@ -56,6 +58,7 @@ export interface ProductMargin {
 
 export interface Customer {
   id: string;
+  tenant_id?: string;
   name: string;
   phone: string;
   village: string;
@@ -66,12 +69,15 @@ export interface Customer {
   mandi_name?: string | null;
   arhtiya_name?: string | null;
   is_active: boolean;
+  blind_tokens?: string[];
+  _is_encrypted?: boolean;
   created_at?: string;
   updated_at?: string;
 }
 
 export interface Order {
   id: string;
+  tenant_id?: string;
   client_order_id: string;
   invoice_no?: number | string;
   cashier_id?: string | null;
@@ -108,6 +114,7 @@ export interface OrderItem {
 
 export interface KhataLedgerEntry {
   id: string;
+  tenant_id?: string;
   customer_id: string;
   order_id?: string | null;
   entry_type: LedgerType;
@@ -171,6 +178,7 @@ export interface ShiftReport {
 
 export interface Supplier {
   id: string;
+  tenant_id?: string;
   name: string;
   contact_person?: string | null;
   phone: string;
@@ -203,6 +211,7 @@ export interface PurchaseBillItem {
 
 export interface PurchaseBill {
   id: string;
+  tenant_id?: string;
   supplier_id?: string;
   supplier_name: string;
   invoice_no: string;
@@ -223,7 +232,11 @@ export interface StoreSettings {
   phone: string;
   email?: string;
   gstin: string;
+  pan_no?: string;
   license_no: string;
+  fssai_license?: string;
+  drug_license?: string;
+  pesticide_license?: string;
   upi_vpa: string;
   default_paper_width: '80mm' | '58mm';
   sound_enabled: boolean;
@@ -234,6 +247,9 @@ export interface StoreSettings {
   bank_account_holder?: string;
   invoice_prefix?: string;
   default_invoice_format?: 'bill_of_supply' | 'thermal';
+  custom_receipt_header?: string;
+  custom_receipt_footer?: string;
+  thermal_logo_print?: boolean;
   terms_and_conditions?: string;
   state?: string;
   state_code?: string;

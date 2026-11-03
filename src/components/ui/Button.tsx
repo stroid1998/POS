@@ -21,10 +21,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1 select-none';
+      'inline-flex items-center justify-center font-medium transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 select-none';
 
     const variantStyles = {
-      primary: 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-700/20 active:bg-emerald-800',
+      primary: 'bg-primary hover:bg-primary-dark text-white shadow-sm shadow-slate-900/10 active:opacity-90',
       secondary: 'bg-slate-800 hover:bg-slate-900 text-white shadow-sm',
       outline: 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 hover:border-slate-400',
       danger: 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-700/20',

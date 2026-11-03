@@ -17,7 +17,8 @@ export const OwnerRoute: React.FC<{ children: React.ReactNode }> = ({ children }
     );
   }
 
-  if (role !== 'owner') {
+  // Allow platform super_admin as well as store owner
+  if (role !== 'owner' && role !== 'super_admin') {
     return <Navigate to="/unauthorized" state={{ from: location }} replace />;
   }
 

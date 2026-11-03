@@ -7,6 +7,12 @@ import { AuthContextType } from '../types/auth';
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const DEMO_PROFILES: Record<UserRole, Profile> = {
+  super_admin: {
+    id: 'demo-superadmin-uuid-0000',
+    full_name: 'Platform Super Admin',
+    role: 'super_admin',
+    created_at: new Date().toISOString(),
+  },
   owner: {
     id: 'demo-owner-uuid-0001',
     full_name: 'Kanwar Ji (Store Owner)',
@@ -23,6 +29,12 @@ const DEMO_PROFILES: Record<UserRole, Profile> = {
     id: 'demo-staff-uuid-0002',
     full_name: 'Mohit Sharma (Cashier Staff)',
     role: 'staff',
+    created_at: new Date().toISOString(),
+  },
+  field: {
+    id: 'demo-field-uuid-0004',
+    full_name: 'Pankaj Jhina (Orchard Field Agent)',
+    role: 'field',
     created_at: new Date().toISOString(),
   },
 };
@@ -60,9 +72,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (error || !data) {
         // Fallback: If table doesn't exist yet or profile not inserted, default role based on email
+        const isSuperAdminEmail = userEmail?.toLowerCase().includes('admin');
         const isOwnerEmail = userEmail?.toLowerCase().includes('owner') || userEmail?.toLowerCase().includes('kanwar');
         const isManagerEmail = userEmail?.toLowerCase().includes('manager');
-        const fallbackRole: UserRole = isOwnerEmail ? 'owner' : isManagerEmail ? 'manager' : 'staff';
+        const isFieldEmail = userEmail?.toLowerCase().includes('field') || userEmail?.toLowerCase().includes('agent');
+        const fallbackRole: UserRole = isSuperAdminEmail ? 'super_admin' : isOwnerEmail ? 'owner' : isManagerEmail ? 'manager' : isFieldEmail ? 'field' : 'staff';
         return {
           id: userId,
           full_name: userEmail?.split('@')[0] || 'Store User',
@@ -146,9 +160,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, pinOrPassword: string): Promise<{ error?: string }> => {
     setIsLoading(true);
     try {
-      // Demo / Quick Login Mode support
-      if (email.toLowerCase().startsWith('demo-') || pinOrPassword === 'demo') {
-        const demoRole: UserRole = email.includes('manager')
+      // Demo / Quick Login Mode support (strictly isolated to local development or unconfigured sandbox)
+      const isDevOrSandbox = import.meta.env.DEV || !isSupabaseConfigured;
+      if (isDevOrSandbox && (email.toLowerCase().startsWith('demo-') || pinOrPassword === 'demo')) {
+        const demoRole: UserRole = email.toLowerCase().includes('admin') || email.toLowerCase().includes('super')
+          ? 'super_admin'
+          : email.includes('manager')
           ? 'manager'
           : email.includes('staff')
           ? 'staff'
@@ -205,6 +222,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsDemoMode(false);
       localStorage.removeItem('kanwar_demo_mode');
       localStorage.removeItem('kanwar_demo_role');
+      localStorage.setItem('saas_active_tenant_id', '00000000-0000-0000-0000-000000000001');
     }
   };
 

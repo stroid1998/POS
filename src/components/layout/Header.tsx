@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
 import { useSync } from '../../hooks/useSync';
 import { Badge } from '../ui/Badge';
-import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus } from 'lucide-react';
+import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus, Store, Shield } from 'lucide-react';
 import { formatISTDate } from '../../lib/utils';
 
 interface HeaderProps {
@@ -12,6 +13,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionHub }) => {
   const { profile, role, isOnline, signOut } = useAuth();
+  const { tenant } = useTenant();
   const { isSyncing, pendingCount, triggerSync } = useSync();
 
   const [currentTime, setCurrentTime] = useState<string>(
@@ -54,6 +56,15 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
             <Menu className="w-5 h-5 text-slate-700" />
           </button>
         )}
+        <div className="md:hidden flex items-center gap-1.5 min-w-0">
+          <div
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0"
+            style={{ backgroundColor: tenant.theme.primary }}
+          >
+            <Store className="w-4 h-4" />
+          </div>
+          <span className="font-extrabold text-xs text-slate-800 truncate">{tenant.business_name}</span>
+        </div>
       </div>
 
       {/* Center / Actions */}
@@ -63,7 +74,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
           <button
             type="button"
             onClick={onOpenTransactionHub}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-md shadow-emerald-700/20 active:scale-95 transition-all shrink-0"
+            style={{ backgroundColor: tenant.theme.primary }}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-white font-extrabold text-xs shadow-md hover:brightness-110 active:scale-95 transition-all shrink-0 cursor-pointer"
             title="Quick Transaction Hub (Sale, Payment In, Return, Shift)"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
@@ -77,14 +89,27 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
           <span className="font-mono font-medium">{currentTime} (IST)</span>
         </div>
 
+        {/* Pinned Super Admin Module Link (Strictly isolated to authenticated platform Super Admins) */}
+        {role === 'super_admin' && (
+          <a
+            href="/admin/analytics"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-900 text-xs font-black transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
+            title="Open Super Admin Platform HQ"
+          >
+            <Shield className="w-3.5 h-3.5 text-amber-600 fill-amber-500/30" />
+            <span className="hidden sm:inline">Super Admin HQ</span>
+            <span className="sm:hidden font-mono">HQ</span>
+          </a>
+        )}
+
         {/* Sync Trigger & Pending Counter */}
         <button
           onClick={triggerSync}
           disabled={isSyncing}
           title="Synchronize Catalog & Queued Bills"
-          className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50 cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isSyncing ? 'animate-spin text-emerald-500' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} style={{ color: tenant.theme.primary }} />
           <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync'}</span>
           {pendingCount > 0 && (
             <span className="bg-amber-500 text-white font-mono text-[10px] px-1.5 py-0.2 rounded-full font-bold">
@@ -109,14 +134,19 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
         {/* User Role Badge */}
         <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
           <div className="text-right hidden sm:block">
-            <p className="text-xs font-semibold text-slate-800">{profile?.full_name || 'Counter User'}</p>
+            <p className="text-xs font-semibold text-slate-800">{profile?.full_name || 'Terminal User'}</p>
             <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">
-              {role === 'owner' ? 'Store Owner' : role === 'manager' ? 'Store Manager' : 'Counter Cashier'}
+              {role === 'super_admin' ? 'Super Admin' : role === 'owner' ? 'Store Owner' : role === 'manager' ? 'Store Manager' : 'Counter Cashier'}
             </p>
           </div>
 
-          {role === 'owner' ? (
-            <Badge variant="success" className="bg-emerald-600 text-white border-transparent gap-1">
+          {role === 'super_admin' ? (
+            <Badge variant="warning" className="bg-amber-600 text-white border-transparent gap-1">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span className="text-[11px]">SuperAdmin</span>
+            </Badge>
+          ) : role === 'owner' ? (
+            <Badge variant="success" style={{ backgroundColor: tenant.theme.primary }} className="text-white border-transparent gap-1">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span className="text-[11px]">Owner</span>
             </Badge>
@@ -136,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
           <button
             onClick={() => signOut()}
             title="Sign Out"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-1"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-1 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>
