@@ -24,6 +24,19 @@
 ALTER TABLE public.profiles 
 ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
 
+-- Deduplicate multiple owners for the same tenant before index creation
+-- (Keep the primary earliest owner, and gracefully demote duplicate secondary test accounts to 'manager')
+WITH ranked_owners AS (
+    SELECT id, tenant_id,
+           ROW_NUMBER() OVER (PARTITION BY tenant_id ORDER BY created_at ASC NULLS LAST, id ASC) as rn
+    FROM public.profiles
+    WHERE role = 'owner' AND tenant_id IS NOT NULL
+)
+UPDATE public.profiles p
+SET role = 'manager'
+FROM ranked_owners r
+WHERE p.id = r.id AND r.rn > 1;
+
 -- Enforce exactly ONE owner per tenant at database level
 CREATE UNIQUE INDEX IF NOT EXISTS uq_one_owner_per_tenant 
 ON public.profiles(tenant_id) 
