@@ -1069,7 +1069,7 @@ RETURNS TABLE (
     SELECT 
         t.tablename::TEXT AS table_name,
         t.rowsecurity AS has_rls,
-        COUNT(p.policyname)::BIGINT AS policy_count
+        COUNT(p.polname)::BIGINT AS policy_count
     FROM pg_tables t
     LEFT JOIN pg_policy p ON p.polrelid = (quote_ident(t.schemaname) || '.' || quote_ident(t.tablename))::regclass
     WHERE t.schemaname = 'public'
