@@ -480,6 +480,32 @@ ADD COLUMN IF NOT EXISTS synced_during_lock BOOLEAN NOT NULL DEFAULT false,
 ADD COLUMN IF NOT EXISTS audit_flags TEXT[] NOT NULL DEFAULT '{}',
 ADD COLUMN IF NOT EXISTS invoice_status TEXT NOT NULL DEFAULT 'ISSUED';
 
+-- Convert legacy SERIAL/INT invoice_no to TEXT first so Rule 46 string checks work
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_schema = 'public' AND table_name = 'orders' AND column_name = 'invoice_no' AND data_type != 'text'
+    ) THEN
+        ALTER TABLE public.orders ALTER COLUMN invoice_no TYPE TEXT USING invoice_no::TEXT;
+    END IF;
+EXCEPTION WHEN others THEN null; END $$;
+
+-- Drop NOT NULL on legacy columns so sync_ingest_order doesn't fail
+DO $$ BEGIN
+    ALTER TABLE public.orders ALTER COLUMN subtotal DROP NOT NULL;
+    ALTER TABLE public.orders ALTER COLUMN tax_amount DROP NOT NULL;
+    ALTER TABLE public.orders ALTER COLUMN net_amount DROP NOT NULL;
+EXCEPTION WHEN others THEN null; END $$;
+
+-- Order Items Table Extensions
+ALTER TABLE public.order_items 
+ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(12,2) DEFAULT 0.00,
+ADD COLUMN IF NOT EXISTS tax_amount NUMERIC(12,2) DEFAULT 0.00;
+
+DO $$ BEGIN
+    ALTER TABLE public.order_items ALTER COLUMN batch_no DROP NOT NULL;
+EXCEPTION WHEN others THEN null; END $$;
+
 DO $$ BEGIN
     ALTER TABLE public.orders 
     ADD CONSTRAINT chk_invoice_status 
@@ -490,7 +516,7 @@ EXCEPTION WHEN duplicate_object THEN null; END $$;
 DO $$ BEGIN
     ALTER TABLE public.orders 
     ADD CONSTRAINT chk_invoice_no_rule46 
-    CHECK (char_length(invoice_no) <= 16 AND invoice_no ~ '^[A-Z0-9/-]+$');
+    CHECK (char_length(invoice_no::TEXT) <= 16 AND invoice_no::TEXT ~ '^[A-Z0-9/-]+$');
 EXCEPTION WHEN duplicate_object THEN null; END $$;
 
 -- Uniqueness constraint per tenant, FY, and invoice number
@@ -523,32 +549,6 @@ WITH CHECK (
 
 -- Invoices cannot be modified or deleted once issued. Alterations require Credit Notes.
 REVOKE UPDATE, DELETE, TRUNCATE ON public.orders FROM authenticated, anon;
-
--- Convert legacy SERIAL/INT invoice_no to TEXT if needed
-DO $$ BEGIN
-    IF EXISTS (
-        SELECT 1 FROM information_schema.columns 
-        WHERE table_schema = 'public' AND table_name = 'orders' AND column_name = 'invoice_no' AND data_type != 'text'
-    ) THEN
-        ALTER TABLE public.orders ALTER COLUMN invoice_no TYPE TEXT USING invoice_no::TEXT;
-    END IF;
-EXCEPTION WHEN others THEN null; END $$;
-
--- Drop NOT NULL on legacy columns so sync_ingest_order doesn't fail
-DO $$ BEGIN
-    ALTER TABLE public.orders ALTER COLUMN subtotal DROP NOT NULL;
-    ALTER TABLE public.orders ALTER COLUMN tax_amount DROP NOT NULL;
-    ALTER TABLE public.orders ALTER COLUMN net_amount DROP NOT NULL;
-EXCEPTION WHEN others THEN null; END $$;
-
--- Order Items Table Extensions
-ALTER TABLE public.order_items 
-ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(12,2) DEFAULT 0.00,
-ADD COLUMN IF NOT EXISTS tax_amount NUMERIC(12,2) DEFAULT 0.00;
-
-DO $$ BEGIN
-    ALTER TABLE public.order_items ALTER COLUMN batch_no DROP NOT NULL;
-EXCEPTION WHEN others THEN null; END $$;
 
 -- Order Items Table & RLS
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
