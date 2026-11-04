@@ -26,11 +26,12 @@ import { playBeep, triggerHaptic } from '../lib/sound';
 import { syncEngine } from '../services/syncEngine';
 import { DEFAULT_STORE_SETTINGS, getStoreSettings, saveStoreSettings } from '../lib/settings';
 import { ExternalDataVerificationCard } from '../components/verification/ExternalDataVerificationCard';
+import { SecuritySettingsCard } from '../components/settings/SecuritySettingsCard';
 
 export const SettingsPage: React.FC = () => {
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [activeTab, setActiveTab] = useState<'STORE' | 'HARDWARE' | 'IMPORT' | 'VERIFICATION'>('STORE');
+  const [activeTab, setActiveTab] = useState<'STORE' | 'HARDWARE' | 'IMPORT' | 'VERIFICATION' | 'SECURITY'>('STORE');
 
   // Mobile Active Edit Sheet
   const [mobileActiveSetting, setMobileActiveSetting] = useState<
@@ -862,6 +863,19 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
             <FileCheck2 className="w-4 h-4" />
             <span>External Verification & Spray Schedules</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('SECURITY')}
+            className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
+              activeTab === 'SECURITY'
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Shield className="w-4 h-4" />
+            <span>Security, TPM & Cloud Escrow</span>
+          </button>
         </div>
 
         {/* TAB 1: STORE PROFILE & BANK DETAILS */}
@@ -1374,6 +1388,11 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
           <div className="pt-2">
             <ExternalDataVerificationCard />
           </div>
+        )}
+
+        {/* TAB 5: SECURITY, HARDWARE TPM & CLOUD DEK ESCROW */}
+        {activeTab === 'SECURITY' && (
+          <SecuritySettingsCard />
         )}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { NavDrawer } from './NavDrawer';
@@ -12,11 +12,15 @@ import { ExpenseModal } from '../pos/ExpenseModal';
 import { GstReportModal } from '../reports/GstReportModal';
 import { ReceiptModal } from '../checkout/ReceiptModal';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
 import { CompletedSale } from '../../lib/receipt';
-import { WifiOff } from 'lucide-react';
+import { BroadcastTicker } from '../pos/BroadcastTicker';
+import { WifiOff, Shield, ArrowLeft } from 'lucide-react';
 
 export const AppLayout: React.FC = () => {
-  const { isOnline } = useAuth();
+  const { isOnline, role } = useAuth();
+  const { tenant } = useTenant();
+  const navigate = useNavigate();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isTransactionHubOpen, setIsTransactionHubOpen] = useState(false);
 
@@ -36,11 +40,35 @@ export const AppLayout: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        {/* Super Admin Impersonation Floating Banner */}
+        {role === 'super_admin' && (
+          <div className="bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 text-slate-950 px-4 py-2 text-xs font-bold flex items-center justify-between shadow-md sticky top-0 z-50 border-b border-amber-600/40">
+            <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 fill-slate-950" />
+              <span>
+                DukaanHQ Super Admin Mode: Viewing store{' '}
+                <span className="underline decoration-slate-950/40">{tenant.business_name}</span> ({tenant.sector})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/tenants')}
+              className="px-2.5 py-1 rounded-lg bg-slate-950 text-amber-300 hover:bg-slate-900 text-xs font-bold transition-all flex items-center gap-1 shadow-xs cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Back to DukaanHQ Super Admin HQ</span>
+            </button>
+          </div>
+        )}
+
         {/* Top Header */}
         <Header
           onOpenDrawer={() => setIsDrawerOpen(true)}
           onOpenTransactionHub={() => setIsTransactionHubOpen(true)}
         />
+
+        {/* Global Super Admin Broadcast Announcement Ticker */}
+        <BroadcastTicker />
 
         {/* Offline Warning Banner (Non-intrusive notification) */}
         {!isOnline && (
@@ -48,7 +76,7 @@ export const AppLayout: React.FC = () => {
             <div className="flex items-center gap-2">
               <WifiOff className="w-4 h-4 text-slate-950" />
               <span>
-                Network disconnected. Kanwar POS is operating in local Dexie mode. Transactions will be queued and synced automatically once connection returns.
+                Network disconnected. DukaanHQ is operating in local Dexie mode. Transactions will be queued and synced automatically once connection returns.
               </span>
             </div>
             <span className="bg-amber-600 text-white text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">

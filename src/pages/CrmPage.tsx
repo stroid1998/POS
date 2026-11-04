@@ -20,7 +20,10 @@ import {
   MessageSquare,
   Sparkles,
   RefreshCw,
+  PieChart,
+  BarChart3,
 } from 'lucide-react';
+import { cn } from '../lib/utils';
 
 const STAGES: Array<{ id: LeadStage; title: string; color: string; badge: string }> = [
   { id: 'NEW', title: 'New Inquiries', color: 'border-blue-400', badge: 'bg-blue-100 text-blue-800' },
@@ -30,6 +33,249 @@ const STAGES: Array<{ id: LeadStage; title: string; color: string; badge: string
   { id: 'WON', title: 'Converted (Won)', color: 'border-emerald-500', badge: 'bg-emerald-100 text-emerald-800' },
   { id: 'LOST', title: 'Lost / Inactive', color: 'border-slate-300', badge: 'bg-slate-100 text-slate-700' },
 ];
+
+const STAGE_CHART_CONFIG: Record<LeadStage, { label: string; stroke: string; colorClass: string }> = {
+  NEW: { label: 'New Inquiry', stroke: '#3b82f6', colorClass: 'text-blue-600 bg-blue-50' },
+  CONTACTED: { label: 'Contacted', stroke: '#f59e0b', colorClass: 'text-amber-600 bg-amber-50' },
+  QUALIFIED: { label: 'Qualified', stroke: '#a855f7', colorClass: 'text-purple-600 bg-purple-50' },
+  PROPOSAL: { label: 'Proposal', stroke: '#6366f1', colorClass: 'text-indigo-600 bg-indigo-50' },
+  WON: { label: 'Won (Khata)', stroke: '#10b981', colorClass: 'text-emerald-600 bg-emerald-50' },
+  LOST: { label: 'Lost', stroke: '#94a3b8', colorClass: 'text-slate-500 bg-slate-50' },
+};
+
+// Responsive SVG Lead Stage Donut Chart
+const CrmStageDonutChart: React.FC<{
+  stageCounts: Record<LeadStage, number>;
+  total: number;
+}> = ({ stageCounts, total }) => {
+  const [hoveredStage, setHoveredStage] = useState<LeadStage | null>(null);
+
+  if (total === 0) {
+    return (
+      <div className="h-44 flex flex-col items-center justify-center text-xs text-slate-400 border border-dashed rounded-xl bg-slate-50/50">
+        <Users className="w-8 h-8 text-slate-300 mb-1" />
+        No leads recorded yet
+      </div>
+    );
+  }
+
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  const stagesList: LeadStage[] = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'WON', 'LOST'];
+
+  let accumulatedPercent = 0;
+  const slices = stagesList.map((stage) => {
+    const count = stageCounts[stage] || 0;
+    const percent = count / total;
+    const strokeDasharray = `${percent * circumference} ${circumference}`;
+    const strokeDashoffset = -(accumulatedPercent * circumference);
+    accumulatedPercent += percent;
+
+    return {
+      stage,
+      count,
+      percent,
+      strokeDasharray,
+      strokeDashoffset,
+      ...STAGE_CHART_CONFIG[stage],
+    };
+  });
+
+  const activeSlice = hoveredStage ? slices.find((s) => s.stage === hoveredStage) : null;
+
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="relative w-36 h-36 flex items-center justify-center">
+        <svg viewBox="0 0 140 140" className="w-full h-full transform -rotate-90">
+          <circle
+            cx="70"
+            cy="70"
+            r={radius}
+            fill="transparent"
+            stroke="#f1f5f9"
+            strokeWidth="16"
+          />
+          {slices.map((slice) =>
+            slice.count > 0 ? (
+              <circle
+                key={slice.stage}
+                cx="70"
+                cy="70"
+                r={radius}
+                fill="transparent"
+                stroke={slice.stroke}
+                strokeWidth={hoveredStage === slice.stage ? '20' : '16'}
+                strokeDasharray={slice.strokeDasharray}
+                strokeDashoffset={slice.strokeDashoffset}
+                strokeLinecap="round"
+                className="transition-all duration-300 cursor-pointer"
+                onMouseEnter={() => setHoveredStage(slice.stage)}
+                onMouseLeave={() => setHoveredStage(null)}
+              />
+            ) : null
+          )}
+        </svg>
+
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+          {activeSlice ? (
+            <div className="animate-in fade-in duration-150 px-1">
+              <span className="text-lg font-black text-slate-900 leading-none block">
+                {activeSlice.count}
+              </span>
+              <span className="text-[10px] font-bold text-slate-500 truncate block max-w-[80px]">
+                {activeSlice.label}
+              </span>
+              <span className="text-[9px] font-mono text-emerald-600 font-bold block">
+                {Math.round(activeSlice.percent * 100)}%
+              </span>
+            </div>
+          ) : (
+            <div>
+              <span className="text-xl font-black text-slate-900 tracking-tight block">
+                {total}
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mt-0.5">
+                Growers
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-1.5 w-full text-xs">
+        {slices.map((slice) => {
+          const pct = Math.round(slice.percent * 100);
+          const isHovered = hoveredStage === slice.stage;
+
+          return (
+            <div
+              key={slice.stage}
+              onMouseEnter={() => setHoveredStage(slice.stage)}
+              onMouseLeave={() => setHoveredStage(null)}
+              className={cn(
+                'p-1.5 rounded-lg border flex flex-col justify-between transition-colors cursor-pointer',
+                isHovered ? 'bg-slate-100 border-slate-300' : 'bg-slate-50/70 border-slate-200'
+              )}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: slice.stroke }} />
+                <span className="text-[10px] font-semibold text-slate-700 truncate">{slice.label}</span>
+              </div>
+              <div className="flex items-baseline justify-between mt-1">
+                <span className="text-[11px] font-black text-slate-800">{slice.count}</span>
+                <span className="text-[9px] font-mono font-bold text-slate-400">{pct}%</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// Responsive SVG Pipeline Value Bar Graph
+const CrmValueBarGraph: React.FC<{
+  stageValues: Record<LeadStage, number>;
+  totalValue: number;
+}> = ({ stageValues, totalValue }) => {
+  const [hoveredStage, setHoveredStage] = useState<LeadStage | null>(null);
+
+  const activeStages: Array<{ id: LeadStage; label: string; stroke: string }> = [
+    { id: 'NEW', label: 'New', stroke: '#3b82f6' },
+    { id: 'CONTACTED', label: 'Contacted', stroke: '#f59e0b' },
+    { id: 'QUALIFIED', label: 'Qualified', stroke: '#a855f7' },
+    { id: 'PROPOSAL', label: 'Proposal', stroke: '#6366f1' },
+    { id: 'WON', label: 'Won', stroke: '#10b981' },
+  ];
+
+  if (totalValue <= 0) {
+    return (
+      <div className="h-44 flex flex-col items-center justify-center text-xs text-slate-400 border border-dashed rounded-xl bg-slate-50/50">
+        <IndianRupee className="w-8 h-8 text-slate-300 mb-1" />
+        No expected deal values set in pipeline yet
+      </div>
+    );
+  }
+
+  const values = activeStages.map((s) => stageValues[s.id] || 0);
+  const maxVal = Math.max(...values, 10000);
+  const chartHeight = 110;
+  const chartWidth = 420;
+  const barWidth = 32;
+  const spacing = chartWidth / activeStages.length;
+
+  return (
+    <div className="space-y-2 w-full">
+      <div className="overflow-x-auto">
+        <svg viewBox={`0 0 ${chartWidth} ${chartHeight + 35}`} className="w-full h-36 min-w-[340px]">
+          {/* Subtle grid lines */}
+          <line x1="0" y1="20" x2={chartWidth} y2="20" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
+          <line x1="0" y1={chartHeight / 2 + 10} x2={chartWidth} y2={chartHeight / 2 + 10} stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
+          <line x1="0" y1={chartHeight} x2={chartWidth} y2={chartHeight} stroke="#e2e8f0" strokeWidth="1" />
+
+          {activeStages.map((stage, idx) => {
+            const val = stageValues[stage.id] || 0;
+            const barHeight = maxVal > 0 ? (val / maxVal) * (chartHeight - 25) : 0;
+            const x = idx * spacing + (spacing - barWidth) / 2;
+            const y = chartHeight - barHeight;
+            const isHovered = hoveredStage === stage.id;
+
+            return (
+              <g
+                key={stage.id}
+                className="cursor-pointer"
+                onMouseEnter={() => setHoveredStage(stage.id)}
+                onMouseLeave={() => setHoveredStage(null)}
+              >
+                {/* Value on top of bar */}
+                {val > 0 && (
+                  <text
+                    x={x + barWidth / 2}
+                    y={y - 6}
+                    textAnchor="middle"
+                    className="text-[10px] font-black font-mono fill-slate-700"
+                  >
+                    {val >= 100000 ? `₹${(val / 100000).toFixed(1)}L` : `₹${Math.round(val / 1000)}k`}
+                  </text>
+                )}
+
+                {/* The Bar */}
+                <rect
+                  x={x}
+                  y={y}
+                  width={barWidth}
+                  height={Math.max(barHeight, 3)}
+                  rx="5"
+                  fill={stage.stroke}
+                  opacity={isHovered ? 1 : 0.85}
+                  className="transition-all duration-200"
+                />
+
+                {/* Stage Label */}
+                <text
+                  x={x + barWidth / 2}
+                  y={chartHeight + 16}
+                  textAnchor="middle"
+                  className={cn(
+                    'text-[11px] font-semibold',
+                    isHovered ? 'fill-slate-900 font-bold' : 'fill-slate-500'
+                  )}
+                >
+                  {stage.label}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100 text-slate-500">
+        <span>Active Deal Value: <strong className="text-slate-800 font-mono">₹{totalValue.toLocaleString('en-IN')}</strong></span>
+        <span>Stage Pipeline Projections</span>
+      </div>
+    </div>
+  );
+};
 
 export const CrmPage: React.FC = () => {
   const {
@@ -109,6 +355,42 @@ export const CrmPage: React.FC = () => {
     const conversionRate = totalCount > 0 ? Math.round((wonCount / totalCount) * 100) : 0;
 
     return { totalCount, totalPipelineValue, wonCount, conversionRate };
+  }, [leads]);
+
+  // Stage distribution counts for Donut Chart
+  const stageCounts = useMemo(() => {
+    const counts: Record<LeadStage, number> = {
+      NEW: 0,
+      CONTACTED: 0,
+      QUALIFIED: 0,
+      PROPOSAL: 0,
+      WON: 0,
+      LOST: 0,
+    };
+    leads.forEach((l) => {
+      if (counts[l.stage] !== undefined) {
+        counts[l.stage]++;
+      }
+    });
+    return counts;
+  }, [leads]);
+
+  // Stage value sums for Bar Graph
+  const stageValues = useMemo(() => {
+    const values: Record<LeadStage, number> = {
+      NEW: 0,
+      CONTACTED: 0,
+      QUALIFIED: 0,
+      PROPOSAL: 0,
+      WON: 0,
+      LOST: 0,
+    };
+    leads.forEach((l) => {
+      if (values[l.stage] !== undefined) {
+        values[l.stage] += l.expected_value || 0;
+      }
+    });
+    return values;
   }, [leads]);
 
   // Follow-ups list
@@ -350,6 +632,19 @@ export const CrmPage: React.FC = () => {
             <Calendar className="w-3.5 h-3.5" />
             <span>Follow-ups</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('analytics')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+              activeTab === 'analytics'
+                ? 'bg-white text-slate-900 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <PieChart className="w-3.5 h-3.5 text-purple-600" />
+            <span className="hidden sm:inline">Pipeline</span>
+            <span>Analytics</span>
+          </button>
         </div>
       </div>
 
@@ -497,6 +792,64 @@ export const CrmPage: React.FC = () => {
                 onConvert={handleConvertLeadPrompt}
               />
             ))}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'analytics' && (
+        /* DEDICATED PIPELINE & DEAL ANALYTICS TAB */
+        <div className="space-y-4 animate-in fade-in duration-200">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <PieChart className="w-4 h-4 text-purple-600" />
+                <span>Grower CRM & Sales Pipeline Intelligence</span>
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Comprehensive seasonal demand distribution, stage conversions, and projected agrochemical value.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
+                ₹{stats.totalPipelineValue.toLocaleString('en-IN')} Active Pipeline
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Stage Donut Chart (5 Cols) */}
+            <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2.5">
+                <div>
+                  <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <PieChart className="w-3.5 h-3.5 text-purple-600" />
+                    Grower Pipeline Distribution
+                  </h4>
+                  <p className="text-[11px] text-slate-400">Proportion of inquiries by stage</p>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full font-mono">
+                  {leads.length} Prospects
+                </span>
+              </div>
+              <CrmStageDonutChart stageCounts={stageCounts} total={leads.length} />
+            </div>
+
+            {/* Value Bar Graph (7 Cols) */}
+            <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2.5">
+                <div>
+                  <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <BarChart3 className="w-3.5 h-3.5 text-emerald-600" />
+                    Expected Deal Value by Stage
+                  </h4>
+                  <p className="text-[11px] text-slate-400">Projected seasonal revenue across inquiry pipeline</p>
+                </div>
+                <span className="text-xs font-black font-mono text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                  ₹{stats.totalPipelineValue.toLocaleString('en-IN')}
+                </span>
+              </div>
+              <CrmValueBarGraph stageValues={stageValues} totalValue={stats.totalPipelineValue} />
+            </div>
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 import { StoreSettings } from '../types/database';
+import { tenantStorage } from './tenantStorage';
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   store_name: 'Kanwar Enterprises',
@@ -24,15 +25,15 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   default_credit_markup: 15,
 };
 
-const SETTINGS_KEY = 'kanwar_store_settings';
+const SETTINGS_KEY = 'store_settings';
 
 /**
- * Retrieve active store settings from localStorage with fallback to defaults
+ * Retrieve active store settings from tenant-scoped storage with fallback to defaults
  */
 export function getStoreSettings(): StoreSettings {
   if (typeof window === 'undefined') return DEFAULT_STORE_SETTINGS;
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = tenantStorage.getItem(SETTINGS_KEY) || localStorage.getItem('kanwar_store_settings');
     if (!raw) return DEFAULT_STORE_SETTINGS;
     const parsed = JSON.parse(raw);
     return { ...DEFAULT_STORE_SETTINGS, ...parsed };
@@ -43,12 +44,13 @@ export function getStoreSettings(): StoreSettings {
 }
 
 /**
- * Save store settings to localStorage
+ * Save store settings to tenant-scoped storage
  */
 export function saveStoreSettings(settings: StoreSettings): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    tenantStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem('kanwar_store_settings', JSON.stringify(settings));
   } catch (err) {
     console.error('Failed to save store settings:', err);
   }

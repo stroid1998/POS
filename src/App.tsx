@@ -26,7 +26,15 @@ import { FieldSalesPage } from './pages/FieldSalesPage';
 import { DeliveryPage } from './pages/DeliveryPage';
 import { BiDashboardPage } from './pages/BiDashboardPage';
 import { HelpDeskPage } from './pages/HelpDeskPage';
-import { IntegrationsPage } from './pages/IntegrationsPage';
+import { AdminLayout } from './components/admin/AdminLayout';
+import { AdminTenantsPage } from './pages/admin/AdminTenantsPage';
+import { AdminBroadcastsPage } from './pages/admin/AdminBroadcastsPage';
+import { AdminCatalogPage } from './pages/admin/AdminCatalogPage';
+import { AdminIntegrationsPage } from './pages/admin/AdminIntegrationsPage';
+import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
+import { AdminPlansPage } from './pages/admin/AdminPlansPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
+import { SuperAdminRoute } from './components/auth/SuperAdminRoute';
 
 export const App: React.FC = () => {
   return (
@@ -35,6 +43,27 @@ export const App: React.FC = () => {
         <Routes>
           {/* Public Auth Screen */}
           <Route path="/login" element={<LoginPage />} />
+
+          {/* Dedicated Super Admin HQ Portal (Decoupled Layout) */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <SuperAdminRoute>
+                  <AdminLayout />
+                </SuperAdminRoute>
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="analytics" replace />} />
+            <Route path="tenants" element={<AdminTenantsPage />} />
+            <Route path="broadcasts" element={<AdminBroadcastsPage />} />
+            <Route path="catalog" element={<AdminCatalogPage />} />
+            <Route path="integrations" element={<AdminIntegrationsPage />} />
+            <Route path="analytics" element={<AdminAnalyticsPage />} />
+            <Route path="plans" element={<AdminPlansPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+          </Route>
 
           {/* Protected Application Routes */}
           <Route
@@ -172,11 +201,7 @@ export const App: React.FC = () => {
             />
             <Route
               path="integrations"
-              element={
-                <ManagerRoute>
-                  <IntegrationsPage />
-                </ManagerRoute>
-              }
+              element={<Navigate to="/admin/integrations" replace />}
             />
 
             {/* Strictly Gated Owner Routes */}

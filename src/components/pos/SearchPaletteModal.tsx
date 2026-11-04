@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Search, X, Package, Calendar, AlertCircle, CornerDownLeft } from 'lucide-react';
+import { Search, X, Package, Calendar, AlertCircle, CornerDownLeft, Zap } from 'lucide-react';
 import { searchLocalProducts } from '../../lib/db';
 import { useCartStore, determineUnitPrice } from '../../store/useCartStore';
 import { playBeep, triggerHaptic } from '../../lib/sound';
@@ -203,6 +203,22 @@ export const SearchPaletteModal: React.FC<SearchPaletteModalProps> = ({ isOpen, 
                         Exp: {product.expiry_date}
                       </span>
                     </div>
+
+                    {/* Salt Alternate Finder Trigger */}
+                    {product.technical_name && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setQuery(product.technical_name || '');
+                        }}
+                        className="text-[10px] text-emerald-800 hover:text-emerald-950 bg-emerald-100 hover:bg-emerald-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1 font-semibold transition-colors cursor-pointer mt-0.5"
+                        title="Click to find all store brands containing this exact active ingredient"
+                      >
+                        <Zap className="w-2.5 h-2.5 fill-current text-emerald-600" />
+                        <span>Filter Salt Alternates ({product.technical_name})</span>
+                      </button>
+                    )}
                   </div>
 
                   <div className="text-right space-y-1">

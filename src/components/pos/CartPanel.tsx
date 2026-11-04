@@ -21,6 +21,7 @@ import { EstimateModal } from './EstimateModal';
 import { saveLocalEstimate } from '../../lib/db';
 import { Estimate } from '../../types/database';
 import { formatINR } from '../../lib/utils';
+import { useTenant } from '../../context/TenantContext';
 
 
 interface CartPanelProps {
@@ -28,6 +29,7 @@ interface CartPanelProps {
 }
 
 export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
+  const { tenant } = useTenant();
   const items = useCartStore((state) => state.items);
   const selectedCustomer = useCartStore((state) => state.selectedCustomer);
   const setSelectedCustomer = useCartStore((state) => state.setSelectedCustomer);
@@ -100,7 +102,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
     const newEst = await saveLocalEstimate({
       estimate_no: estNo,
       customer_id: selectedCustomer?.id || null,
-      customer_name: selectedCustomer?.name || 'Walk-in Farmer',
+      customer_name: selectedCustomer?.name || `Walk-in ${tenant.labels.customer}`,
       customer_phone: selectedCustomer?.phone || null,
       customer_village: selectedCustomer?.village || null,
       subtotal,

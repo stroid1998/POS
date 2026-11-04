@@ -28,6 +28,7 @@ import { formatInvoiceNumber } from '../../lib/settings';
 import { PaymentMode, Order } from '../../types/database';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 import { OwnerPinModal } from './OwnerPinModal';
+import { buildSafeUpiUri } from '../../lib/safeLinks';
 import { QuickCustomerModal } from '../pos/QuickCustomerModal';
 import { CustomerSelectModal } from '../pos/CustomerSelectModal';
 
@@ -36,12 +37,14 @@ interface CheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaleCompleted: (sale: CompletedSale) => void;
+  khataAuthHash?: string;
 }
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   isOpen,
   onClose,
   onSaleCompleted,
+  khataAuthHash,
 }) => {
   const { user, profile } = useAuth();
   const items = useCartStore((state) => state.items);
@@ -75,8 +78,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     year: 'numeric',
   }).replace(/\//g, '-');
 
-  // Payment Mode: strictly CASH | UPI | KHATA (No Split)
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>('CASH');
+  // Payment Mode: pre-select KHATA if customer has an account with us, else CASH
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>(() => (selectedCustomer ? 'KHATA' : 'CASH'));
+
+  // Sync payment mode whenever customer is selected or modal opens
+  useEffect(() => {
+    if (selectedCustomer) {
+      setPaymentMode('KHATA');
+    } else {
+      setPaymentMode('CASH');
+    }
+  }, [selectedCustomer, isOpen]);
+
+
+
   const [cashTendered, setCashTendered] = useState<string>(Math.ceil(netAmount).toString());
   const [upiQrDataUrl, setUpiQrDataUrl] = useState<string>('');
   const [showUpiQr, setShowUpiQr] = useState<boolean>(false);
@@ -193,16 +208,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setCashTendered(Math.ceil(netAmount).toString());
   }, [netAmount]);
 
-  // Generate dynamic UPI QR Code
+  // Generate dynamic UPI QR Code with Hardened NPCI VPA Validation
   useEffect(() => {
     if (paymentMode === 'UPI') {
-      const upiUrl = `upi://pay?pa=${merchantVpa}&pn=Kanwar%20Enterprises&am=${netAmount.toFixed(
-        2
-      )}&cu=INR&tn=Invoice%20${Math.floor(1000 + Math.random() * 9000)}`;
+      const upiUrl = buildSafeUpiUri({
+        vpa: merchantVpa,
+        name: 'Kanwar Enterprises',
+        amountRupees: netAmount,
+        note: `Counter Bill ${Math.floor(1000 + Math.random() * 9000)}`,
+      });
 
-      QRCode.toDataURL(upiUrl, { width: 220, margin: 1 })
-        .then((url) => setUpiQrDataUrl(url))
-        .catch((err) => console.error('Error generating UPI QR code:', err));
+      if (upiUrl) {
+        QRCode.toDataURL(upiUrl, { width: 220, margin: 1 })
+          .then((url) => setUpiQrDataUrl(url))
+          .catch((err) => console.error('Error generating UPI QR code:', err));
+      }
     }
   }, [paymentMode, netAmount]);
 
@@ -214,7 +234,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Khata calculations
   const khataBalanceBefore = selectedCustomer?.current_balance || 0;
   const khataLimit = selectedCustomer?.credit_limit || 0;
-  const khataAmountForThisSale = paymentMode === 'SPLIT' ? splitKhataVal : netAmount;
+  const khataAmountForThisSale =
+    paymentMode === 'SPLIT' ? splitKhataVal :
+    paymentMode === 'KHATA' ? netAmount : 0;
   const khataBalanceAfter = khataBalanceBefore + khataAmountForThisSale;
   const isKhataOverLimit = !!(
     selectedCustomer &&
@@ -253,14 +275,19 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           paymentMode === 'SPLIT'
             ? { cash: splitCashVal, upi: splitUpiVal, khata: splitKhataVal }
             : undefined,
-        notes:
-          paymentMode === 'SPLIT'
-            ? `Split Payment: Cash ₹${splitCashVal}, UPI ₹${splitUpiVal}, Khata ₹${splitKhataVal}${
-                isOwnerOverrideApproved ? ' (Owner Override Authorized)' : ''
-              }`
-            : isOwnerOverrideApproved
-            ? 'Owner Credit Override Authorized'
-            : null,
+        notes: (() => {
+          const notesParts: string[] = [];
+          if (paymentMode === 'SPLIT') {
+            notesParts.push(`Split Payment: Cash ₹${splitCashVal}, UPI ₹${splitUpiVal}, Khata ₹${splitKhataVal}`);
+          }
+          if (isOwnerOverrideApproved) {
+            notesParts.push('Owner Override Authorized');
+          }
+          if (khataAuthHash && (paymentMode === 'KHATA' || (paymentMode === 'SPLIT' && splitKhataVal > 0))) {
+            notesParts.push(`[SEC_AUDIT:PIN_AUTH:${khataAuthHash}]`);
+          }
+          return notesParts.length > 0 ? notesParts.join(' | ') : null;
+        })(),
         items: items.map((i) => ({
           id: 'item-' + Math.random(),
           order_id: clientOrderId,
@@ -402,6 +429,48 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
     executeCommit();
   };
+
+  // Keyboard navigation inside Checkout Modal
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleCheckoutKeys = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
+
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+
+      // Enter key submits payment if not inside an input
+      if (e.key === 'Enter' && !isProcessing) {
+        e.preventDefault();
+        handleConfirmPayment();
+        return;
+      }
+
+      // Hotkeys 1, 2, 3, 4 (when not typing in an input field)
+      if (!isInput) {
+        if (e.key === '1' || e.key === 'c' || e.key === 'C') {
+          e.preventDefault();
+          setPaymentMode('CASH');
+        } else if (e.key === '2' || e.key === 'u' || e.key === 'U') {
+          e.preventDefault();
+          setPaymentMode('UPI');
+        } else if (e.key === '3' || e.key === 'k' || e.key === 'K') {
+          e.preventDefault();
+          setPaymentMode('KHATA');
+        } else if (e.key === '4' || e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          handleSelectSplitMode();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleCheckoutKeys);
+    return () => window.removeEventListener('keydown', handleCheckoutKeys);
+  }, [isOpen, isProcessing, paymentMode, selectedCustomer, isKhataOverLimit, isOwnerOverrideApproved, isSplitValid, splitDiff, netAmount, splitTotal, splitKhataVal]);
 
   // Helper presets for Additional Charges
   const chargePresets = ['Labour', 'Freight', 'Loading', 'Delivery'];
@@ -935,97 +1004,156 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </button>
             </div>
 
-            {/* CASH MODE CONTROLS */}
+            {/* CASH MODE CONTROLS (Petpooja & Square Fast Counter Tender) */}
             {paymentMode === 'CASH' && (
-              <div className="space-y-2.5 pt-1">
+              <div className="space-y-3 pt-1 animate-in fade-in duration-150">
+                {/* Visual Change Return Screen Banner */}
+                <div className="p-3.5 bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl text-white shadow-sm flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-100">
+                      Change to Return
+                    </span>
+                    <p className="text-2xl font-black font-mono tracking-tight text-white">
+                      {formatINR(changeAmount)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-emerald-100 uppercase font-semibold">Tendered</span>
+                    <p className="text-sm font-mono font-bold text-white">
+                      {formatINR(tenderedNum)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* 1-Tap Cash Note Chips */}
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                    Cash Tendered by Customer
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                    Quick Cash Notes
                   </label>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleQuickCash(Math.ceil(netAmount))}
+                      className="py-2 px-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-xl font-bold text-xs active:scale-95 transition-all text-center"
+                    >
+                      <span className="block text-[9px] text-emerald-700 uppercase font-bold">Exact</span>
+                      ₹{Math.ceil(netAmount)}
+                    </button>
+
+                    {/* Next ₹100 note */}
+                    {Math.ceil(netAmount / 100) * 100 !== Math.ceil(netAmount) && (
+                      <button
+                        type="button"
+                        onClick={() => handleQuickCash(Math.ceil(netAmount / 100) * 100)}
+                        className="py-2 px-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 rounded-xl font-bold text-xs active:scale-95 transition-all text-center"
+                      >
+                        <span className="block text-[9px] text-slate-400 uppercase font-bold">₹100s</span>
+                        ₹{Math.ceil(netAmount / 100) * 100}
+                      </button>
+                    )}
+
+                    {/* Next ₹500 note */}
+                    {Math.ceil(netAmount / 500) * 500 > netAmount && (
+                      <button
+                        type="button"
+                        onClick={() => handleQuickCash(Math.ceil(netAmount / 500) * 500)}
+                        className="py-2 px-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-xl font-bold text-xs active:scale-95 transition-all text-center"
+                      >
+                        <span className="block text-[9px] text-amber-700 uppercase font-bold">₹500 Note</span>
+                        ₹{Math.ceil(netAmount / 500) * 500}
+                      </button>
+                    )}
+
+                    {/* ₹1000 / 2x500 or ₹2000 note */}
+                    {netAmount <= 1000 && (
+                      <button
+                        type="button"
+                        onClick={() => handleQuickCash(1000)}
+                        className="py-2 px-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 rounded-xl font-bold text-xs active:scale-95 transition-all text-center"
+                      >
+                        <span className="block text-[9px] text-slate-400 uppercase font-bold">2×₹500</span>
+                        ₹1,000
+                      </button>
+                    )}
+                    {netAmount > 500 && netAmount <= 2000 && (
+                      <button
+                        type="button"
+                        onClick={() => handleQuickCash(2000)}
+                        className="py-2 px-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 rounded-xl font-bold text-xs active:scale-95 transition-all text-center"
+                      >
+                        <span className="block text-[9px] text-purple-700 uppercase font-bold">Note</span>
+                        ₹2,000
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Custom Cash Amount Field */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                      Or Type Custom Cash
+                    </label>
+                  </div>
                   <div className="relative">
                     <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-sm">₹</span>
                     <input
                       type="number"
                       value={cashTendered}
                       onChange={(e) => setCashTendered(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-7 pr-3 py-2 font-bold font-mono text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0e525b]"
+                      className="w-full bg-white border border-slate-300 rounded-xl pl-7 pr-3 py-2 font-bold font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0e525b]"
                     />
                   </div>
                 </div>
-
-                <div className="flex gap-1.5 flex-wrap">
-                  {[
-                    Math.ceil(netAmount),
-                    Math.ceil(netAmount / 100) * 100,
-                    Math.ceil(netAmount / 500) * 500,
-                    2000,
-                  ]
-                    .filter((amt, idx, arr) => arr.indexOf(amt) === idx && amt >= netAmount)
-                    .map((amt, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleQuickCash(amt)}
-                        className="px-2.5 py-1 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg active:scale-95"
-                      >
-                        ₹{amt}
-                      </button>
-                    ))}
-                </div>
-
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-800">Change Due:</span>
-                  <span className="text-base font-black text-emerald-700 font-mono">
-                    {formatINR(changeAmount)}
-                  </span>
-                </div>
               </div>
             )}
 
-            {/* UPI MODE CONTROLS */}
+            {/* UPI MODE CONTROLS (Dynamic On-Screen Bharat QR) */}
             {paymentMode === 'UPI' && (
-              <div className="space-y-2.5 pt-1">
-                <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
-                    <QrCode className="w-4 h-4" />
+              <div className="space-y-3 pt-1 animate-in fade-in duration-150">
+                <div className="p-4 bg-white rounded-2xl border border-sky-200 shadow-sm flex flex-col items-center text-center space-y-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
+                      Scan with any UPI App
+                    </span>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-extrabold text-xs text-sky-950">Instant UPI Payment Selected</p>
-                    <p className="text-[10px] text-sky-700">Tendered via PhonePe, GPay, Paytm or Soundbox</p>
+
+                  {upiQrDataUrl ? (
+                    <div className="p-2 bg-white rounded-xl border border-slate-200 shadow-xs">
+                      <img src={upiQrDataUrl} alt="UPI Dynamic QR" className="w-44 h-44 rounded-lg" />
+                    </div>
+                  ) : (
+                    <div className="w-44 h-44 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 text-xs">
+                      Generating Dynamic QR...
+                    </div>
+                  )}
+
+                  <div className="space-y-0.5">
+                    <p className="text-base font-black font-mono text-slate-900">
+                      {formatINR(netAmount)}
+                    </p>
+                    <p className="text-[10px] text-slate-500 font-mono">
+                      Pay to: <strong className="text-teal-900">kanwar.enterprises@upi</strong>
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-2 pt-1 border-t border-slate-100 w-full text-[10px] font-bold text-slate-500">
+                    <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-700">PhonePe</span>
+                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">GPay</span>
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700">Paytm</span>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">BHIM</span>
                   </div>
                 </div>
-
-                <div className="text-center pt-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowUpiQr(!showUpiQr)}
-                    className="text-xs font-bold text-[#0e525b] hover:underline"
-                  >
-                    {showUpiQr ? '▲ Hide Screen QR Code' : '▼ Display QR Code for Customer'}
-                  </button>
-                </div>
-
-                {showUpiQr && (
-                  <div className="flex flex-col items-center justify-center p-3 bg-white rounded-xl border border-slate-200 text-center animate-in fade-in space-y-1">
-                    {upiQrDataUrl ? (
-                      <img src={upiQrDataUrl} alt="UPI QR Code" className="w-36 h-36 rounded-lg shadow-sm" />
-                    ) : (
-                      <div className="w-36 h-36 bg-slate-100 flex items-center justify-center text-slate-400 text-xs">
-                        Loading QR...
-                      </div>
-                    )}
-                    <p className="text-[10px] text-slate-500 font-mono">VPA: {merchantVpa}</p>
-                  </div>
-                )}
               </div>
             )}
 
-            {/* KHATA MODE CONTROLS */}
+            {/* KHATA MODE CONTROLS (With Pre-Selection & Immediate Partial Payment Option) */}
             {paymentMode === 'KHATA' && (
-              <div className="space-y-2.5 pt-1">
+              <div className="space-y-3 pt-1 animate-in fade-in duration-150">
                 {!selectedCustomer ? (
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 font-bold flex items-center justify-between">
-                    <span>Please link a Customer first</span>
+                    <span>Please link a Customer with an active Khata</span>
                     <button
                       type="button"
                       onClick={() => setShowCustomerPicker(true)}
@@ -1035,24 +1163,37 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5 text-xs">
+                  <div className="p-3.5 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-2 text-xs">
+                    <div className="flex justify-between text-slate-700">
+                      <span>Farmer Account:</span>
+                      <strong className="text-slate-900">{selectedCustomer.name}</strong>
+                    </div>
                     <div className="flex justify-between text-slate-600">
-                      <span>Current Khata Balance:</span>
-                      <span className="font-mono font-bold">{formatINR(khataBalanceBefore)}</span>
+                      <span>Current Khata (Udhar):</span>
+                      <span className="font-mono font-bold text-amber-900">{formatINR(khataBalanceBefore)}</span>
                     </div>
                     <div className="flex justify-between text-slate-600">
                       <span>Credit Sanctioned:</span>
-                      <span className="font-mono font-bold">{formatINR(khataLimit)}</span>
+                      <span className="font-mono font-bold text-slate-700">{formatINR(khataLimit)}</span>
                     </div>
-                    <div className="flex justify-between text-teal-800 font-bold border-t border-slate-200 pt-1.5 text-sm">
-                      <span>Projected Balance:</span>
-                      <span className="font-mono text-amber-700">{formatINR(khataBalanceAfter)}</span>
+                    
+                    <div className="border-t border-amber-200/80 pt-2 flex justify-between items-center text-sm font-extrabold text-amber-950">
+                      <span>Net Added to Khata:</span>
+                      <span className="font-mono text-base text-amber-800">
+                        +{formatINR(netAmount)}
+                      </span>
                     </div>
+
+                    <div className="flex justify-between text-[11px] text-slate-500 font-medium">
+                      <span>Projected New Balance:</span>
+                      <span className="font-mono font-bold text-slate-800">{formatINR(khataBalanceAfter)}</span>
+                    </div>
+
                     {isKhataOverLimit && (
-                      <div className="p-2.5 bg-amber-100 text-amber-950 font-bold rounded-lg text-[11px] mt-2 flex items-start gap-1.5">
+                      <div className="p-2.5 bg-amber-100 border border-amber-300 text-amber-950 font-bold rounded-xl text-[11px] mt-2 flex items-start gap-1.5">
                         <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                         <span>
-                          Exceeds credit limit by {formatINR(khataBalanceAfter - khataLimit)}. Owner PIN required.
+                          Exceeds limit by {formatINR(khataBalanceAfter - khataLimit)}. Owner PIN required.
                         </span>
                       </div>
                     )}

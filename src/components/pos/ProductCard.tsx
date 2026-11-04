@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, AlertCircle, Calendar, Truck } from 'lucide-react';
+import { Plus, AlertCircle, Calendar, Truck, AlertTriangle } from 'lucide-react';
 import { Product } from '../../types/database';
 import { formatINR, formatQuantityWithUnit } from '../../lib/utils';
 import { Badge } from '../ui/Badge';
@@ -18,8 +18,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
   const cartItem = cartItems.find((i) => i.product.id === product.id);
   const currentInCart = cartItem ? cartItem.quantity : 0;
+  
+  // Stock status classifications
   const isOutOfStock = product.current_stock <= 0;
-  const isMaxInCart = currentInCart >= product.current_stock;
+  const isLowStock = product.current_stock > 0 && product.current_stock <= (product.min_stock_level || 5);
 
   const isExpiringSoon = (expiryDateStr: string): boolean => {
     const expiry = new Date(expiryDateStr);
@@ -29,9 +31,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   };
 
   const handleAdd = () => {
-    if (isOutOfStock || isMaxInCart) return;
+    // Keep Add button active even if zero stock (allows selling physical/leftover stock)
     const res = addItem(product, 1);
-    if (res.success) {
+    if (res.success !== false) {
       playBeep(1800, 70);
       triggerHaptic(50);
     }
@@ -51,7 +53,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       {/* ============================================================== */}
       {/* 1. MOBILE VIEW CARD (matching Screen 1 2-column card design)  */}
       {/* ============================================================== */}
-      <div className="md:hidden bg-white rounded-3xl p-3 border border-slate-100/90 shadow-sm flex flex-col justify-between select-none relative group">
+      <div
+        className={`md:hidden bg-white rounded-3xl p-3 border shadow-sm flex flex-col justify-between select-none relative group transition-all ${
+          isOutOfStock
+            ? 'border-2 border-rose-500/80 bg-rose-50/20'
+            : isLowStock
+            ? 'border-2 border-amber-400 bg-amber-50/20'
+            : 'border-slate-100/90'
+        }`}
+      >
         <div>
           {/* Top Pill & Favorite/Info */}
           <div className="flex items-center justify-between gap-1 mb-1.5">
@@ -59,6 +69,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               {product.category}
             </span>
             <div className="flex items-center gap-1">
+              {isOutOfStock ? (
+                <span className="text-[8px] font-extrabold text-rose-700 bg-rose-100 border border-rose-300 px-1.5 py-0.2 rounded-full">
+                  Zero Stock
+                </span>
+              ) : isLowStock ? (
+                <span className="text-[8px] font-extrabold text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.2 rounded-full">
+                  Low Stock
+                </span>
+              ) : null}
+
               {expiring && (
                 <span className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 rounded-sm">
                   FEFO
@@ -101,23 +121,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             <div className="font-black text-slate-900 font-mono text-sm leading-none">
               {formatINR(activeRate)}
             </div>
-            <div className="text-[9px] text-slate-400 font-medium mt-0.5">
+            <div
+              className={`text-[9px] font-bold mt-0.5 ${
+                isOutOfStock ? 'text-rose-600' : isLowStock ? 'text-amber-700' : 'text-slate-400'
+              }`}
+            >
               Stock: {product.current_stock}
             </div>
           </div>
 
+          {/* Button remains ACTIVE for zero stock (extra physical shop stock) */}
           <button
             type="button"
             onClick={handleAdd}
-            disabled={isOutOfStock || isMaxInCart}
             className={`w-8 h-8 rounded-full flex items-center justify-center shadow-md transition-all active:scale-90 ${
               isOutOfStock
-                ? 'bg-slate-100 text-slate-300 border border-slate-200 cursor-not-allowed'
-                : isMaxInCart
-                ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-600/30'
+                : isLowStock
+                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/20'
                 : 'bg-white border border-slate-200 text-[#0e525b] hover:bg-[#0e525b] hover:text-white shadow-slate-900/5'
             }`}
-            title="Add to cart"
+            title={isOutOfStock ? 'Add unrecorded physical stock' : 'Add to cart'}
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
           </button>
@@ -127,7 +151,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       {/* ============================================================== */}
       {/* 2. DESKTOP VIEW CARD (Spacious ERP counter card)               */}
       {/* ============================================================== */}
-      <div className="hidden md:flex bg-white border border-slate-200 rounded-2xl p-3.5 flex-col justify-between hover:border-emerald-500 hover:shadow-md transition-all group select-none">
+      <div
+        className={`hidden md:flex bg-white rounded-2xl p-3.5 flex-col justify-between hover:shadow-md transition-all group select-none ${
+          isOutOfStock
+            ? 'border-2 border-rose-500 bg-rose-50/10 hover:border-rose-600'
+            : isLowStock
+            ? 'border-2 border-amber-400 bg-amber-50/10 hover:border-amber-500'
+            : 'border border-slate-200 hover:border-emerald-500'
+        }`}
+      >
         {/* Top Details */}
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-1.5">
@@ -135,6 +167,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               {product.category}
             </Badge>
             <div className="flex items-center gap-1">
+              {/* Stock Status Badge */}
+              {isOutOfStock ? (
+                <span className="bg-rose-100 text-rose-800 border border-rose-300 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md flex items-center gap-1 font-mono">
+                  <AlertCircle className="w-2.5 h-2.5 text-rose-600" />
+                  <span>0 Stock</span>
+                </span>
+              ) : isLowStock ? (
+                <span className="bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md flex items-center gap-1 font-mono">
+                  <AlertTriangle className="w-2.5 h-2.5 text-amber-600" />
+                  <span>Low ({product.current_stock})</span>
+                </span>
+              ) : null}
+
               {product.bulk_price && (
                 <span
                   title={`Truckload Bulk Rate: ${formatINR(product.bulk_price)} for ${product.bulk_min_qty}+ units`}
@@ -198,25 +243,38 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                 </span>
               )}
             </div>
-            <div className="text-[10px] font-semibold text-slate-500">
+            <div
+              className={`text-[10px] font-bold font-mono ${
+                isOutOfStock ? 'text-rose-600' : isLowStock ? 'text-amber-700' : 'text-slate-500'
+              }`}
+            >
               Stock: {formatQuantityWithUnit(product.current_stock, product.unit_measure)}
             </div>
           </div>
 
+          {/* Add button remains ACTIVE for zero stock */}
           <button
             type="button"
             onClick={handleAdd}
-            disabled={isOutOfStock || isMaxInCart}
             className={`h-8 px-3 rounded-xl flex items-center gap-1 text-xs font-bold transition-all active:scale-95 ${
               isOutOfStock
-                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                : isMaxInCart
-                ? 'bg-amber-100 text-amber-800 cursor-not-allowed'
+                ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-xs shadow-rose-600/30'
+                : isLowStock
+                ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs shadow-amber-500/20'
                 : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs shadow-emerald-700/20'
             }`}
+            title={isOutOfStock ? 'Add unrecorded physical leftover stock' : 'Add to cart'}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{currentInCart > 0 ? `Add (${currentInCart})` : 'Add'}</span>
+            <span>
+              {isOutOfStock
+                ? currentInCart > 0
+                  ? `+Extra (${currentInCart})`
+                  : '+Add Extra'
+                : currentInCart > 0
+                ? `Add (${currentInCart})`
+                : 'Add'}
+            </span>
           </button>
         </div>
       </div>

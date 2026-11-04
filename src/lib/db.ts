@@ -1,4 +1,13 @@
 import Dexie, { Table } from 'dexie';
+import { getActiveTenantId } from './tenantStorage';
+import {
+  encryptCustomerRecord,
+  decryptCustomerRecord,
+  decryptCustomerRecords,
+  isEnvelopeUnlocked,
+  hashBlindToken,
+  generateBlindTokens,
+} from './dexieCrypto';
 import {
   Product,
   Customer,
@@ -49,8 +58,8 @@ export class KanwarPOSDatabase extends Dexie {
   leads!: Table<Lead, string>;
   crm_interactions!: Table<CrmInteraction, string>;
 
-  constructor() {
-    super('KanwarPOSDB');
+  constructor(dbName: string = 'KanwarPOSDB') {
+    super(dbName);
 
     this.version(1).stores({
       products: 'id, sku, barcode, name, category, brand, technical_name, updated_at',
@@ -129,10 +138,50 @@ export class KanwarPOSDatabase extends Dexie {
       leads: 'id, phone, name, village, stage, is_active, updated_at',
       crm_interactions: 'id, lead_id, customer_id, interaction_type, created_at',
     });
+
+    // Version 7: Tokenized Blind Indexing for encrypted customer queries without full RAM decrypts
+    this.version(7).stores({
+      products: 'id, sku, barcode, name, category, brand, technical_name, updated_at',
+      customers: 'id, phone, name, village, *blind_tokens, updated_at',
+      sync_queue: '++id, client_order_id, status, created_at',
+      sync_meta: 'key',
+      spray_bundles: 'id, stage, title, is_factory_preset, updated_at',
+      advisories: 'id, severity, is_active, created_at',
+      orders: 'id, invoice_no, client_order_id, customer_id, payment_mode, status, created_at',
+      suppliers: 'id, name, phone, gstin, is_active, updated_at',
+      purchase_bills: 'id, invoice_no, supplier_id, invoice_date, created_at',
+      shift_reports: 'id, shift_date, cashier_id, closed_at',
+      expenses: 'id, category, created_at',
+      credit_notes: 'id, credit_note_no, customer_id, created_at',
+      estimates: 'id, estimate_no, customer_id, status, created_at',
+      leads: 'id, phone, name, village, stage, is_active, updated_at',
+      crm_interactions: 'id, lead_id, customer_id, interaction_type, created_at',
+    });
   }
 }
 
-export const db = new KanwarPOSDatabase();
+const tenantDbCache = new Map<string, KanwarPOSDatabase>();
+
+export function getTenantDb(tenantId?: string): KanwarPOSDatabase {
+  const tid = tenantId || getActiveTenantId();
+  const dbName = tid === '00000000-0000-0000-0000-000000000001' ? 'KanwarPOSDB' : `POS_DB_${tid}`;
+  if (!tenantDbCache.has(dbName)) {
+    tenantDbCache.set(dbName, new KanwarPOSDatabase(dbName));
+  }
+  return tenantDbCache.get(dbName)!;
+}
+
+// Proxied database instance dynamically pointing to active tenant database
+export const db = new Proxy({} as KanwarPOSDatabase, {
+  get(_target, prop) {
+    const activeDb = getTenantDb();
+    const value = (activeDb as any)[prop];
+    if (typeof value === 'function') {
+      return value.bind(activeDb);
+    }
+    return value;
+  },
+});
 
 /**
  * Rapid client-side product search across Brand, Trade Name, and Technical Composition
@@ -175,28 +224,78 @@ export async function findProductByBarcode(barcode: string): Promise<Product | u
 }
 
 /**
- * Search customers by phone or village
+ * Search customers by phone, name, or village.
+ * Uses Tokenized Blind Indexing (*blind_tokens) to prevent full-table heap dumps,
+ * and enforces cryptographic terminal lock verification.
  */
 export async function searchLocalCustomers(query: string): Promise<Customer[]> {
-  const cleanQuery = query.trim().toLowerCase();
-  if (!cleanQuery) {
-    return await db.customers.filter((c) => c.is_active).limit(20).toArray();
+  // Guard: If terminal is cryptographically locked, refuse decryption
+  if (!isEnvelopeUnlocked()) {
+    console.warn('[searchLocalCustomers] Blocked: Terminal is cryptographically locked');
+    return [];
   }
 
-  return await db.customers
+  const cleanQuery = query.trim().toLowerCase();
+
+  // 1. Fast Path: Empty query loads at most 20 records without table dump
+  if (!cleanQuery) {
+    const topRaw = await db.customers.limit(20).toArray();
+    const decryptedList = await decryptCustomerRecords(topRaw);
+    return decryptedList.filter((c) => c.is_active);
+  }
+
+  // 2. Tokenized Blind Indexing Path:
+  // If search query is >= 3 chars, query Dexie B-tree index on blind_tokens
+  let candidates: Customer[] = [];
+
+  if (cleanQuery.length >= 3) {
+    const tokenHash = await hashBlindToken(cleanQuery.slice(0, 8));
+    const indexedMatches = await db.customers
+      .where('blind_tokens')
+      .equals(tokenHash)
+      .limit(25)
+      .toArray();
+
+    if (indexedMatches.length > 0) {
+      candidates = indexedMatches;
+    }
+  }
+
+  // 3. Fallback: If no candidate matched blind index (or query < 3 chars),
+  // search indexed fields or unencrypted records, strictly capped to 25 items to prevent heap bloat.
+  if (candidates.length === 0) {
+    candidates = await db.customers
+      .filter((c) => {
+        if (!c.is_active) return false;
+        if (!c._is_encrypted) {
+          return Boolean(
+            (c.phone && c.phone.includes(cleanQuery)) ||
+            c.name.toLowerCase().includes(cleanQuery) ||
+            (c.village && c.village.toLowerCase().includes(cleanQuery))
+          );
+        }
+        return true;
+      })
+      .limit(25)
+      .toArray();
+  }
+
+  // 4. Decrypt ONLY candidate records (never more than 25 records in RAM)
+  const decryptedCandidates = await decryptCustomerRecords(candidates);
+
+  return decryptedCandidates
     .filter((c) => {
       if (!c.is_active) return false;
       return (
-        c.phone.includes(cleanQuery) ||
+        (c.phone && c.phone.includes(cleanQuery)) ||
         c.name.toLowerCase().includes(cleanQuery) ||
-        c.village.toLowerCase().includes(cleanQuery) ||
+        (c.village && c.village.toLowerCase().includes(cleanQuery)) ||
         (c.orchard_name?.toLowerCase().includes(cleanQuery) ?? false) ||
         (c.mandi_name?.toLowerCase().includes(cleanQuery) ?? false) ||
         (c.arhtiya_name?.toLowerCase().includes(cleanQuery) ?? false)
       );
     })
-    .limit(20)
-    .toArray();
+    .slice(0, 20);
 }
 
 /**
@@ -479,7 +578,17 @@ export async function createLocalCustomer(
     updated_at: now,
   };
 
-  await db.customers.put(newCustomer);
+  // Generate deterministic blind tokens for B-Tree indexing without plaintext PII
+  const blindTokens = await generateBlindTokens({
+    name: newCustomer.name,
+    phone: newCustomer.phone,
+    village: newCustomer.village,
+  });
+
+  // Encrypt customer PII & financial fields before writing to local IndexedDB (DPDP Act 2025 compliance)
+  const encryptedCustomer = await encryptCustomerRecord(newCustomer);
+  encryptedCustomer.blind_tokens = blindTokens;
+  await db.customers.put(encryptedCustomer);
 
   // Enqueue for Supabase sync
   await db.sync_queue.add({
@@ -507,19 +616,33 @@ export async function recordKhataSettlement(
   notes?: string,
   cashierId?: string | null
 ): Promise<{ success: boolean; newBalance: number; customer: Customer }> {
-  const customer = await db.customers.get(customerId);
-  if (!customer) {
+  const rawCustomer = await db.customers.get(customerId);
+  if (!rawCustomer) {
     throw new Error('Customer account not found in local database');
   }
+  const customer = await decryptCustomerRecord(rawCustomer);
 
   const now = new Date().toISOString();
   const newBalance = Math.max(0, (customer.current_balance || 0) - amount);
 
-  // Update customer balance in Dexie
-  await db.customers.update(customerId, {
-    current_balance: newBalance,
-    updated_at: now,
-  });
+  // Update customer balance in Dexie (preserving encryption if enabled)
+  if (rawCustomer._is_encrypted) {
+    const updatedCustomer: Customer = {
+      ...customer,
+      current_balance: newBalance,
+      updated_at: now,
+    };
+    const encrypted = await encryptCustomerRecord(updatedCustomer);
+    if (rawCustomer.blind_tokens) {
+      encrypted.blind_tokens = rawCustomer.blind_tokens;
+    }
+    await db.customers.put(encrypted);
+  } else {
+    await db.customers.update(customerId, {
+      current_balance: newBalance,
+      updated_at: now,
+    });
+  }
 
   const settlementId = typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
@@ -577,8 +700,9 @@ export async function recordItemReturn(
 
   // 2. If Khata refund, deduct from customer outstanding balance
   if (refundMode === 'KHATA' && customerId) {
-    const cust = await db.customers.get(customerId);
-    if (cust) {
+    const rawCust = await db.customers.get(customerId);
+    if (rawCust) {
+      const cust = await decryptCustomerRecord(rawCust);
       const updatedBal = Math.max(0, (cust.current_balance || 0) - totalRefund);
       await db.customers.update(customerId, {
         current_balance: updatedBal,
@@ -622,8 +746,11 @@ export async function recordItemReturn(
   
   let custName = 'Counter Customer';
   if (customerId) {
-    const c = await db.customers.get(customerId);
-    if (c) custName = c.name;
+    const rawC = await db.customers.get(customerId);
+    if (rawC) {
+      const c = await decryptCustomerRecord(rawC);
+      custName = c.name;
+    }
   }
 
   const creditNoteRecord: CreditNote = {

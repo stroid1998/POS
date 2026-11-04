@@ -21,7 +21,9 @@ import {
   User,
   Zap,
   FileText,
-  Barcode,
+  Keyboard,
+  Sliders,
+  Lock,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { ProductCard } from '../components/pos/ProductCard';
@@ -39,9 +41,17 @@ import { ShiftCloseModal } from '../components/pos/ShiftCloseModal';
 import { InPosSettlementModal } from '../components/pos/InPosSettlementModal';
 import { InPosReturnModal } from '../components/pos/InPosReturnModal';
 import { QuickCustomerModal } from '../components/pos/QuickCustomerModal';
+import { useTenant } from '../context/TenantContext';
 import { CustomerSelectModal } from '../components/pos/CustomerSelectModal';
 import { EstimatesListModal } from '../components/pos/EstimatesListModal';
 import { BarcodeStickerModal } from '../components/inventory/BarcodeStickerModal';
+import { KeyboardHelpModal } from '../components/pos/KeyboardHelpModal';
+import { HeldCartsModal } from '../components/pos/HeldCartsModal';
+import { CustomizeHotkeysModal } from '../components/pos/CustomizeHotkeysModal';
+import { TerminalLockModal } from '../components/pos/TerminalLockModal';
+import { useTerminalLock } from '../hooks/useTerminalLock';
+import { getPosCustomSettings, PosCustomizationSettings } from '../lib/posHotkeys';
+import { usePosKeyboardShortcuts } from '../hooks/usePosKeyboardShortcuts';
 import { Toast } from '../components/ui/Toast';
 import {
   searchLocalCustomers,
@@ -49,6 +59,7 @@ import {
   dismissLocalAdvisory,
   db,
 } from '../lib/db';
+import { isEnvelopeInitialized, initializeEnvelopeKeys } from '../lib/dexieCrypto';
 import { Product, Customer, UniversityAdvisory } from '../types/database';
 import { CompletedSale } from '../lib/receipt';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
@@ -58,6 +69,7 @@ import { formatINR } from '../lib/utils';
 
 export const PosPage: React.FC = () => {
   const navigate = useNavigate();
+  const { tenant } = useTenant();
   const cartItemCount = useCartStore((state) => state.getItemCount());
   const cartNetAmount = useCartStore((state) => state.getNetAmount());
   const selectedCustomer = useCartStore((state) => state.selectedCustomer);
@@ -132,6 +144,115 @@ export const PosPage: React.FC = () => {
 
   // Toast state
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'warning' } | null>(null);
+
+  // Fast-Finger Hotkeys & Held Carts
+  const [isKeyboardHelpOpen, setIsKeyboardHelpOpen] = useState<boolean>(false);
+  const [isCustomizeHotkeysOpen, setIsCustomizeHotkeysOpen] = useState<boolean>(false);
+  const [posCustomSettings, setPosCustomSettings] = useState<PosCustomizationSettings>(() => getPosCustomSettings());
+
+  useEffect(() => {
+    const handleHotkeysUpdate = () => {
+      setPosCustomSettings(getPosCustomSettings());
+    };
+    window.addEventListener('pos_hotkeys_updated', handleHotkeysUpdate);
+    return () => window.removeEventListener('pos_hotkeys_updated', handleHotkeysUpdate);
+  }, []);
+
+  // Security: Shared Counter 30-Second Inactivity Lock & High-Value Khata Authorization
+  const [khataAuthHash, setKhataAuthHash] = useState<string | undefined>(undefined);
+  const {
+    isLocked: isTerminalLocked,
+    lockReason: terminalLockReason,
+    authAmount: terminalAuthAmount,
+    unlock: unlockTerminal,
+    lockManually: lockTerminalManually,
+    requestAuthForKhata,
+  } = useTerminalLock({ timeoutMs: 30000, enabled: true });
+
+  useEffect(() => {
+    if (!isEnvelopeInitialized()) {
+      initializeEnvelopeKeys('1234').catch((err) => {
+        console.warn('Failed to auto-init envelope keys:', err);
+      });
+    }
+  }, []);
+
+  const [isHeldCartsOpen, setIsHeldCartsOpen] = useState<boolean>(false);
+  const heldCarts = useCartStore((state) => state.heldCarts);
+  const parkCurrentCart = useCartStore((state) => state.parkCurrentCart);
+
+  const handleFastTender = (mode: 'CASH' | 'UPI' | 'KHATA') => {
+    if (cartItemCount === 0) {
+      setToast({ type: 'warning', message: 'Cart is empty. Select products first (Press F1 to search)!' });
+      return;
+    }
+    if (mode === 'KHATA') {
+      setPricingTier('CREDIT');
+      if (!selectedCustomer) {
+        setIsCustomerModalOpen(true);
+        setToast({ type: 'warning', message: 'Please select a customer for Khata Udhar billing (F8).' });
+        return;
+      }
+      // Mandatory security authorization on high-value credit charges (₹5,000+)
+      if (cartNetAmount >= 5000) {
+        requestAuthForKhata(cartNetAmount, (authHash) => {
+          setKhataAuthHash(authHash);
+          setIsCheckoutModalOpen(true);
+        });
+        return;
+      }
+    } else {
+      setPricingTier('CASH');
+    }
+    setIsCheckoutModalOpen(true);
+  };
+
+  const handleParkCart = () => {
+    const res = parkCurrentCart();
+    if (res.success) {
+      setToast({ type: 'success', message: res.message });
+    } else {
+      setToast({ type: 'warning', message: res.message });
+    }
+  };
+
+  const closeAllActiveModals = () => {
+    setIsSearchPaletteOpen(false);
+    setIsCustomerModalOpen(false);
+    setIsCameraModalOpen(false);
+    setIsVoiceModalOpen(false);
+    setIsAgriDoctorOpen(false);
+    setIsRecentSalesOpen(false);
+    setIsShiftCloseOpen(false);
+    setIsSettlementModalOpen(false);
+    setIsReturnModalOpen(false);
+    setIsQuickCustomerModalOpen(false);
+    setIsEstimatesListOpen(false);
+    setIsBarcodeStickerOpen(false);
+    setIsKeyboardHelpOpen(false);
+    setIsHeldCartsOpen(false);
+    setIsCheckoutModalOpen(false);
+    setIsCustomizeHotkeysOpen(false);
+  };
+
+  usePosKeyboardShortcuts({
+    onFocusSearch: () => setIsSearchPaletteOpen(true),
+    onTenderCash: () => handleFastTender('CASH'),
+    onTenderUpi: () => handleFastTender('UPI'),
+    onTenderKhata: () => handleFastTender('KHATA'),
+    onParkCart: handleParkCart,
+    onRecallCart: () => setIsHeldCartsOpen(true),
+    onOpenCustomerSelect: () => setIsCustomerModalOpen(true),
+    onOpenHelp: () => setIsKeyboardHelpOpen(true),
+    onCloseModals: closeAllActiveModals,
+    isAnyModalOpen:
+      isSearchPaletteOpen ||
+      isCustomerModalOpen ||
+      isCheckoutModalOpen ||
+      isKeyboardHelpOpen ||
+      isCustomizeHotkeysOpen ||
+      isHeldCartsOpen,
+  });
 
   // Load products from local Dexie database
   const loadCatalog = async () => {
@@ -218,6 +339,9 @@ export const PosPage: React.FC = () => {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'h') {
         e.preventDefault();
         setIsRecentSalesOpen((prev) => !prev);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        lockTerminalManually();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -308,12 +432,15 @@ export const PosPage: React.FC = () => {
           </button>
 
           <div className="hidden sm:flex items-center gap-2 border-l border-slate-700 pl-3">
-            <div className="w-6 h-6 rounded-lg bg-emerald-600 flex items-center justify-center font-black text-white text-xs">
+            <div
+              className="w-6 h-6 rounded-lg flex items-center justify-center font-black text-white text-xs shrink-0"
+              style={{ backgroundColor: tenant.theme.primary }}
+            >
               <Store className="w-3.5 h-3.5" />
             </div>
             <div>
-              <span className="font-extrabold text-xs text-white tracking-wide">KANWAR POS TERMINAL</span>
-              <span className="text-[10px] text-emerald-400 font-mono ml-2">Theog Hub</span>
+              <span className="font-extrabold text-xs text-white tracking-wide uppercase">{tenant.business_name} {tenant.labels.pos || 'POS'}</span>
+              <span className="text-[10px] text-slate-400 font-mono ml-2">{tenant.sector.toUpperCase()}</span>
             </div>
           </div>
         </div>
@@ -375,27 +502,7 @@ export const PosPage: React.FC = () => {
             <span className="hidden lg:inline">Estimates</span>
           </button>
 
-          {/* Barcode Stickers */}
-          <button
-            type="button"
-            onClick={() => setIsBarcodeStickerOpen(true)}
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-700/60 text-purple-200 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
-            title="Generate & print barcode stickers"
-          >
-            <Barcode className="w-3.5 h-3.5 text-purple-400" />
-            <span className="hidden lg:inline">Stickers</span>
-          </button>
 
-          {/* Drawer / Shift Snapshot */}
-          <button
-            type="button"
-            onClick={() => setIsShiftCloseOpen(true)}
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
-            title="Day-End Cash Drawer & Shift Close"
-          >
-            <Calculator className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden lg:inline">Shift</span>
-          </button>
         </div>
 
         {/* Right: Tools & Live Clock */}
@@ -506,15 +613,6 @@ export const PosPage: React.FC = () => {
           <span>Estimates</span>
         </button>
 
-        {/* Barcode Stickers */}
-        <button
-          type="button"
-          onClick={() => setIsBarcodeStickerOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
-        >
-          <Barcode className="w-4 h-4 text-purple-700" />
-          <span>Stickers</span>
-        </button>
 
         {/* Shift Close */}
         <button
@@ -848,7 +946,7 @@ export const PosPage: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
                 <span className="font-extrabold text-slate-900 text-xs">
-                  {isFastMovingOnly ? 'Top Fast-Moving Orchard Inputs' : `Full Catalog (${products.length} Items)`}
+                  {isFastMovingOnly ? 'Popular / Daily Selling Items' : `All Products (${products.length} Items)`}
                 </span>
               </div>
               <button
@@ -856,7 +954,7 @@ export const PosPage: React.FC = () => {
                 onClick={() => setIsFastMovingOnly(!isFastMovingOnly)}
                 className="font-bold text-[11px] text-[#0e525b] hover:text-[#093c43] bg-[#e8f3f4] hover:bg-[#d6ebee] px-2.5 py-1 rounded-xl transition-colors active:scale-95"
               >
-                {isFastMovingOnly ? `View All (${products.length})` : 'Show Fast-Moving (24)'}
+                {isFastMovingOnly ? `View All (${products.length})` : 'Show Popular (24)'}
               </button>
             </div>
           )}
@@ -945,8 +1043,15 @@ export const PosPage: React.FC = () => {
 
       <CheckoutModal
         isOpen={isCheckoutModalOpen}
-        onClose={() => setIsCheckoutModalOpen(false)}
-        onSaleCompleted={handleSaleCompleted}
+        onClose={() => {
+          setIsCheckoutModalOpen(false);
+          setKhataAuthHash(undefined);
+        }}
+        onSaleCompleted={(sale) => {
+          setKhataAuthHash(undefined);
+          handleSaleCompleted(sale);
+        }}
+        khataAuthHash={khataAuthHash}
       />
 
       <ReceiptModal
@@ -1072,6 +1177,27 @@ export const PosPage: React.FC = () => {
         onClose={() => setIsBarcodeStickerOpen(false)}
       />
 
+      {/* Retail Fast-Finger Keyboard Shortcuts Sheet */}
+      <KeyboardHelpModal
+        isOpen={isKeyboardHelpOpen}
+        onClose={() => setIsKeyboardHelpOpen(false)}
+        onOpenCustomize={() => setIsCustomizeHotkeysOpen(true)}
+      />
+
+      {/* Customizable Hotkeys & Buttons Modal */}
+      <CustomizeHotkeysModal
+        isOpen={isCustomizeHotkeysOpen}
+        onClose={() => setIsCustomizeHotkeysOpen(false)}
+        onSaved={() => setPosCustomSettings(getPosCustomSettings())}
+      />
+
+      {/* Held / Parked Carts Modal */}
+      <HeldCartsModal
+        isOpen={isHeldCartsOpen}
+        onClose={() => setIsHeldCartsOpen(false)}
+        onCartRecalled={() => setToast({ type: 'success', message: 'Held cart restored to active counter!' })}
+      />
+
       {/* Toast Notification */}
       {toast && (
         <Toast
@@ -1080,6 +1206,136 @@ export const PosPage: React.FC = () => {
           onClose={() => setToast(null)}
         />
       )}
+
+      {/* Fast-Finger POS Hotkey Status Ribbon (Desktop & Tablet) */}
+      <div className="hidden md:flex items-center justify-between px-4 py-1.5 bg-slate-900 border-t border-slate-800 text-[11px] text-slate-300 fixed bottom-0 left-0 right-0 z-30 shadow-lg">
+        <div className="flex items-center gap-2 overflow-x-auto">
+          <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1 shrink-0">
+            <Keyboard className="w-3.5 h-3.5" />
+            <span>POS Hotkeys:</span>
+          </span>
+
+          {posCustomSettings.buttons.showSearch && (
+            <button
+              type="button"
+              onClick={() => setIsSearchPaletteOpen(true)}
+              className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+            >
+              <kbd className="font-mono font-bold text-[10px] text-amber-400">{posCustomSettings.hotkeys.search}</kbd>
+              <span>Search</span>
+            </button>
+          )}
+
+          {posCustomSettings.buttons.showCash && (
+            <button
+              type="button"
+              onClick={() => handleFastTender('CASH')}
+              className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+            >
+              <kbd className="font-mono font-bold text-[10px] text-emerald-400">{posCustomSettings.hotkeys.tenderCash}</kbd>
+              <span>Cash</span>
+            </button>
+          )}
+
+          {posCustomSettings.buttons.showUpi && (
+            <button
+              type="button"
+              onClick={() => handleFastTender('UPI')}
+              className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+            >
+              <kbd className="font-mono font-bold text-[10px] text-sky-400">{posCustomSettings.hotkeys.tenderUpi}</kbd>
+              <span>UPI / QR</span>
+            </button>
+          )}
+
+          {posCustomSettings.buttons.showKhata && (
+            <button
+              type="button"
+              onClick={() => handleFastTender('KHATA')}
+              className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+            >
+              <kbd className="font-mono font-bold text-[10px] text-amber-400">{posCustomSettings.hotkeys.tenderKhata}</kbd>
+              <span>Khata</span>
+            </button>
+          )}
+
+          {posCustomSettings.buttons.showHoldCart && (
+            <button
+              type="button"
+              onClick={handleParkCart}
+              className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+            >
+              <kbd className="font-mono font-bold text-[10px] text-purple-400">{posCustomSettings.hotkeys.parkCart}</kbd>
+              <span>Hold Cart</span>
+            </button>
+          )}
+
+          {posCustomSettings.buttons.showRecallCart && (
+            <button
+              type="button"
+              onClick={() => setIsHeldCartsOpen(true)}
+              className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+            >
+              <kbd className="font-mono font-bold text-[10px] text-amber-400">{posCustomSettings.hotkeys.recallCart}</kbd>
+              <span>Recall {heldCarts.length > 0 && `(${heldCarts.length})`}</span>
+            </button>
+          )}
+
+          {posCustomSettings.buttons.showCustomer && (
+            <button
+              type="button"
+              onClick={() => setIsCustomerModalOpen(true)}
+              className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+            >
+              <kbd className="font-mono font-bold text-[10px] text-teal-400">{posCustomSettings.hotkeys.customerSelect}</kbd>
+              <span>Customer</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 ml-2">
+          {/* Instant Counter Security Lock */}
+          <button
+            type="button"
+            onClick={lockTerminalManually}
+            className="px-2 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 flex items-center gap-1 cursor-pointer transition-colors shrink-0 text-[10px] font-bold"
+            title="Lock Counter Terminal Immediately (Ctrl+L)"
+          >
+            <Lock className="w-3 h-3 text-rose-400" />
+            <span>Lock</span>
+          </button>
+
+          {/* 1-Click Customize Hotkeys & Buttons */}
+          <button
+            type="button"
+            onClick={() => setIsCustomizeHotkeysOpen(true)}
+            className="px-2 py-0.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 flex items-center gap-1 cursor-pointer transition-colors shrink-0 text-[10px] font-bold"
+            title="Customize POS Keyboard Shortcuts & Buttons"
+          >
+            <Sliders className="w-3 h-3 text-amber-400" />
+            <span>Customize Keys</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsKeyboardHelpOpen(true)}
+            className="text-[10px] text-slate-400 hover:text-amber-400 flex items-center gap-1 font-bold transition-colors cursor-pointer shrink-0"
+          >
+            <span>All Shortcuts ({posCustomSettings.hotkeys.helpSheet})</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Terminal Hard-Lock Security Overlay (30s Inactivity / High-Value Credit Authorization) */}
+      <TerminalLockModal
+        isOpen={isTerminalLocked}
+        onUnlock={(authHash) => {
+          unlockTerminal(authHash);
+        }}
+        reason={terminalLockReason}
+        amountRupees={terminalAuthAmount}
+        cashierName="Counter Cashier (Mohit Sharma)"
+      />
     </div>
   );
 };

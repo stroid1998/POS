@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -7,6 +8,12 @@ export default {
   theme: {
     extend: {
       colors: {
+        primary: {
+          DEFAULT: 'var(--color-primary, #16a34a)',
+          dark: 'var(--color-primary-dark, #15803d)',
+          light: 'var(--color-primary-light, #dcfce7)',
+        },
+        accent: 'var(--color-accent, #0e525b)',
         agri: {
           50: '#f0fdf4',
           100: '#dcfce7',

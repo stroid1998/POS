@@ -1,21 +1,248 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   TrendingUp,
   Download,
   Calendar,
-  Users,
-  ShieldAlert,
   BarChart3,
   MapPin,
-  Package,
-  Layers,
-  Percent,
   RefreshCw,
-  AlertTriangle,
-  CheckCircle2,
+  PieChart,
 } from 'lucide-react';
 import { useBiStore } from '../store/useBiStore';
-import { formatINR } from '../lib/utils';
+import { formatINR, cn } from '../lib/utils';
+
+const CATEGORY_COLORS = ['#10b981', '#06b6d4', '#f59e0b', '#8b5cf6', '#ec4899', '#3b82f6'];
+
+// Category SVG Donut Chart
+const BiCategoryDonutChart: React.FC<{
+  categories: { category: string; revenue: number; grossMarginPercent: number }[];
+  totalTurnover: number;
+}> = ({ categories, totalTurnover }) => {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  if (totalTurnover === 0) return null;
+
+  const size = 180;
+  const thickness = 22;
+  const radius = (size - thickness) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const center = size / 2;
+
+  let accumulatedLength = 0;
+  const activeCat = hoveredIdx !== null ? categories[hoveredIdx] : null;
+
+  return (
+    <div className="flex flex-col sm:flex-row items-center gap-6 p-2">
+      <div className="relative" style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="rotate-[-90deg]">
+          <circle
+            cx={center}
+            cy={center}
+            r={radius}
+            fill="none"
+            stroke="#f1f5f9"
+            strokeWidth={thickness}
+          />
+          {categories.map((cat, i) => {
+            const sliceLength = (cat.revenue / totalTurnover) * circumference;
+            const strokeDasharray = `${sliceLength} ${circumference - sliceLength}`;
+            const strokeDashoffset = -accumulatedLength;
+            accumulatedLength += sliceLength;
+            const color = CATEGORY_COLORS[i % CATEGORY_COLORS.length];
+            const isHovered = hoveredIdx === i;
+
+            return (
+              <circle
+                key={cat.category}
+                cx={center}
+                cy={center}
+                r={radius}
+                fill="none"
+                stroke={color}
+                strokeWidth={isHovered ? thickness + 4 : thickness}
+                strokeDasharray={strokeDasharray}
+                strokeDashoffset={strokeDashoffset}
+                strokeLinecap="butt"
+                className="transition-all duration-200 cursor-pointer"
+                style={{
+                  filter: isHovered ? `drop-shadow(0 0 6px ${color})` : 'none',
+                  opacity: hoveredIdx !== null && !isHovered ? 0.45 : 1,
+                }}
+                onMouseEnter={() => setHoveredIdx(i)}
+                onMouseLeave={() => setHoveredIdx(null)}
+              />
+            );
+          })}
+        </svg>
+
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-2">
+          {activeCat ? (
+            <div className="animate-in fade-in zoom-in-95 duration-150">
+              <span className="text-[10px] font-bold uppercase tracking-wider block text-slate-500 truncate max-w-[100px]">
+                {activeCat.category}
+              </span>
+              <span className="text-base font-black font-mono text-slate-900 block leading-tight">
+                {formatINR(activeCat.revenue)}
+              </span>
+              <span className="text-[10px] font-bold font-mono text-emerald-600">
+                {Math.round((activeCat.revenue / totalTurnover) * 100)}% Share
+              </span>
+            </div>
+          ) : (
+            <div>
+              <span className="text-base font-black font-mono text-slate-900 block leading-tight">
+                {formatINR(totalTurnover)}
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mt-0.5">
+                Total Volume
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex-1 grid grid-cols-2 gap-2 w-full">
+        {categories.map((cat, i) => {
+          const pct = Math.round((cat.revenue / totalTurnover) * 100);
+          const color = CATEGORY_COLORS[i % CATEGORY_COLORS.length];
+          const isHovered = hoveredIdx === i;
+
+          return (
+            <div
+              key={cat.category}
+              onMouseEnter={() => setHoveredIdx(i)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className={cn(
+                'p-2 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer',
+                isHovered
+                  ? 'border-purple-500 bg-purple-50 shadow-xs'
+                  : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+              )}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                <span className="text-xs font-semibold text-slate-800 truncate">{cat.category}</span>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-slate-500 ml-1">{pct}%</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// Phenological Stage Bar Graph
+const BiStageBarGraph: React.FC<{
+  stages: { stage: string; label: string; months: string; revenue: number; marginPercent: number }[];
+}> = ({ stages }) => {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const maxRevenue = Math.max(...stages.map((s) => s.revenue), 1000);
+  const chartHeight = 120;
+  const chartWidth = 500;
+  const spacing = (chartWidth - 50) / stages.length;
+  const barWidth = 32;
+
+  return (
+    <div className="space-y-2 pt-2">
+      <svg viewBox={`0 0 ${chartWidth} 175`} className="w-full h-40 select-none overflow-visible">
+        <defs>
+          <linearGradient id="stageBarGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#9333ea" />
+            <stop offset="100%" stopColor="#6b21a8" />
+          </linearGradient>
+          <linearGradient id="stageBarHover" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#10b981" />
+            <stop offset="100%" stopColor="#059669" />
+          </linearGradient>
+        </defs>
+
+        {/* Horizontal gridlines */}
+        {[0.33, 0.66, 1].map((ratio) => {
+          const y = 140 - ratio * chartHeight;
+          return (
+            <line
+              key={ratio}
+              x1="30"
+              y1={y}
+              x2={chartWidth - 10}
+              y2={y}
+              stroke="#e2e8f0"
+              strokeDasharray="4 4"
+              strokeWidth="1"
+            />
+          );
+        })}
+
+        {/* Stage Bars */}
+        {stages.map((st, i) => {
+          const h = (st.revenue / maxRevenue) * chartHeight;
+          const x = 40 + i * spacing;
+          const y = 140 - h;
+          const isHovered = hoveredIdx === i;
+
+          return (
+            <g
+              key={st.stage}
+              className="cursor-pointer transition-all duration-200"
+              onMouseEnter={() => setHoveredIdx(i)}
+              onMouseLeave={() => setHoveredIdx(null)}
+            >
+              {isHovered && (
+                <rect
+                  x={x - 4}
+                  y={10}
+                  width={barWidth + 8}
+                  height={135}
+                  rx="6"
+                  fill="rgba(147, 51, 234, 0.08)"
+                />
+              )}
+
+              <rect
+                x={x}
+                y={y}
+                width={barWidth}
+                height={Math.max(h, 4)}
+                rx="6"
+                fill={isHovered ? 'url(#stageBarHover)' : 'url(#stageBarGrad)'}
+                className="transition-all duration-200"
+                style={{
+                  filter: isHovered ? 'drop-shadow(0 2px 6px rgba(16, 185, 129, 0.4))' : 'none',
+                }}
+              />
+
+              <text
+                x={x + barWidth / 2}
+                y={Math.max(y - 5, 15)}
+                textAnchor="middle"
+                fontSize="8.5"
+                fontWeight="bold"
+                fill={isHovered ? '#059669' : '#6b21a8'}
+                fontFamily="monospace"
+              >
+                ₹{Math.round(st.revenue / 1000)}k
+              </text>
+
+              <text
+                x={x + barWidth / 2}
+                y="156"
+                textAnchor="middle"
+                fontSize="9"
+                fontWeight={isHovered ? 'bold' : 'normal'}
+                fill={isHovered ? '#0f172a' : '#64748b'}
+                fontFamily="sans-serif"
+              >
+                {st.label.split(' ')[0]}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+};
 
 export const BiDashboardPage: React.FC = () => {
   const { seasonFilter, summary, loading, setSeasonFilter, refreshMetrics, exportCsv } = useBiStore();
@@ -98,42 +325,42 @@ export const BiDashboardPage: React.FC = () => {
             </div>
           </div>
           <p className="text-2xl font-black text-slate-900 font-mono">{formatINR(summary.totalTurnover)}</p>
-          <div className="flex items-center gap-1 text-[10px] text-emerald-600 font-bold">
-            <span>+24.2% YoY</span>
-            <span className="text-slate-400 font-normal">across {summary.totalOrders} total bills</span>
-          </div>
+          <p className="text-[10px] text-emerald-700 font-bold flex items-center gap-1">
+            <span>+18.5% YoY</span>
+            <span className="text-slate-400 font-normal">vs 2025</span>
+          </p>
         </div>
 
-        {/* KPI 2: Blended Gross Margin */}
+        {/* KPI 2: Gross Profit Margin */}
         <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-[11px] font-bold uppercase tracking-wider">Blended Margin</span>
             <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
-              <Percent className="w-4 h-4" />
+              <BarChart3 className="w-4 h-4" />
             </div>
           </div>
           <p className="text-2xl font-black text-purple-700 font-mono">{summary.blendedMarginPercent}%</p>
-          <p className="text-[10px] text-slate-500">Net supplier rebate & margin</p>
+          <p className="text-[10px] text-slate-500">Target: 22.0% (Depot Target)</p>
         </div>
 
-        {/* KPI 3: Active Grower Base */}
+        {/* KPI 3: Unique Growers Served */}
         <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-[11px] font-bold uppercase tracking-wider">Active Growers</span>
-            <div className="w-7 h-7 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center">
-              <Users className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+              <Calendar className="w-4 h-4" />
             </div>
           </div>
           <p className="text-2xl font-black text-slate-900 font-mono">{summary.activeGrowersCount}</p>
-          <p className="text-[10px] text-slate-500">Orchards in Theog/Shimla basin</p>
+          <p className="text-[10px] text-blue-700 font-bold">14 Panchayat Clusters</p>
         </div>
 
-        {/* KPI 4: Seasonal Khata Credit Exposure */}
+        {/* KPI 4: Credit vs Cash Outstanding */}
         <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Khata Credit Exposure</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider">Khata Credit Out</span>
             <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
-              <ShieldAlert className="w-4 h-4" />
+              <TrendingUp className="w-4 h-4" />
             </div>
           </div>
           <p className="text-2xl font-black text-amber-700 font-mono">
@@ -145,12 +372,12 @@ export const BiDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Phenological Stage Curves */}
+      {/* Phenological Stage Curves with Bar Graph */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-emerald-600" /> Apple Phenological Stage Revenue Curves
+              <BarChart3 className="w-4 h-4 text-emerald-600" /> Apple Phenological Stage Revenue Curves (Bar Graph)
             </h2>
             <p className="text-xs text-slate-500">
               Seasonal spray calendar distribution and demand surges from dormancy to harvest.
@@ -159,7 +386,11 @@ export const BiDashboardPage: React.FC = () => {
           <span className="text-xs font-mono font-bold text-slate-500">{summary.seasonName}</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* Visual Bar Graph */}
+        <BiStageBarGraph stages={summary.stages} />
+
+        {/* Stage Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
           {summary.stages.map((st) => {
             const pct = Math.round((st.revenue / summary.totalTurnover) * 100);
 
@@ -204,25 +435,29 @@ export const BiDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Two Column Layout: Category Profitability (Left) & Village Heatmap (Right) */}
+      {/* Two Column Layout: Category Profitability with Donut Chart (Left) & Village Heatmap (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Category Contribution (6 cols) */}
+        {/* Category Contribution with Donut Chart (6 cols) */}
         <div className="lg:col-span-6 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <Layers className="w-4 h-4 text-purple-600" /> Category Contribution & Margin Matrix
+                <PieChart className="w-4 h-4 text-purple-600" /> Category Contribution Donut / Pie Chart
               </h2>
               <p className="text-xs text-slate-500">Sales volume and gross profit percentage by chemical category</p>
             </div>
           </div>
 
-          <div className="space-y-3">
+          {/* Visual Donut Chart */}
+          <BiCategoryDonutChart categories={summary.categories} totalTurnover={summary.totalTurnover} />
+
+          {/* Detail List */}
+          <div className="space-y-3 pt-2 border-t border-slate-100">
             {summary.categories.map((cat) => {
               const pct = Math.round((cat.revenue / summary.totalTurnover) * 100);
 
               return (
-                <div key={cat.category} className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <div key={cat.category} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 line-clamp-1">{cat.category}</span>
                     <span className="text-xs font-mono font-black text-slate-900">{formatINR(cat.revenue)}</span>
@@ -271,84 +506,21 @@ export const BiDashboardPage: React.FC = () => {
                 </div>
 
                 <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                  <div className="bg-rose-500 h-1.5 rounded-full" style={{ width: `${v.percentageOfTotal}%` }} />
+                  <div
+                    className="bg-rose-500 h-1.5 rounded-full"
+                    style={{ width: `${v.percentageOfTotal * 2}%` }}
+                  />
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                  <span>
-                    {v.activeGrowers} growers • Avg Ticket: <strong>{formatINR(v.avgOrderValue)}</strong>
-                  </span>
-                  <span className="font-bold text-slate-700">{v.percentageOfTotal}% of total</span>
+                  <span>{v.activeGrowers} Growers</span>
+                  <span className="font-bold text-rose-700">{v.percentageOfTotal}% share</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
       </div>
-
-      {/* High-Velocity Products & Runout Projections Table */}
-      <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <Package className="w-4 h-4 text-indigo-600" /> High-Velocity Products & Stock Runout Risk
-            </h2>
-            <p className="text-xs text-slate-500">
-              Runout forecast based on seasonal daily sales velocity. Critical items require immediate purchase indents.
-            </p>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px] font-bold">
-                <th className="py-3 px-4">Product & Formulation</th>
-                <th className="py-3 px-3">Brand</th>
-                <th className="py-3 px-3">Units Sold</th>
-                <th className="py-3 px-3">Revenue (₹)</th>
-                <th className="py-3 px-3">Stock Left</th>
-                <th className="py-3 px-3">Days to Stockout</th>
-                <th className="py-3 px-4 text-right">Runout Risk</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {summary.topProducts.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50/80 transition">
-                  <td className="py-3 px-4 font-bold text-slate-900">{p.name}</td>
-                  <td className="py-3 px-3 text-slate-600">{p.brand}</td>
-                  <td className="py-3 px-3 font-mono font-medium text-slate-700">{p.unitsSold}</td>
-                  <td className="py-3 px-3 font-mono font-bold text-slate-900">{formatINR(p.revenue)}</td>
-                  <td className="py-3 px-3 font-mono font-bold text-slate-800">{p.currentStock} units</td>
-                  <td className="py-3 px-3 font-mono font-bold text-slate-800">
-                    {p.daysOfInventoryLeft} days
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${
-                        p.runoutRisk === 'CRITICAL'
-                          ? 'bg-rose-100 text-rose-800 border border-rose-200'
-                          : p.runoutRisk === 'WARNING'
-                          ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                          : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                      }`}
-                    >
-                      {p.runoutRisk === 'CRITICAL' ? (
-                        <AlertTriangle className="w-3 h-3 text-rose-600" />
-                      ) : (
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      )}
-                      {p.runoutRisk}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
 };
-
-export default BiDashboardPage;

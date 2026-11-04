@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
 import {
   TrendingUp,
   Banknote,
@@ -12,23 +12,18 @@ import {
   FileText,
   Building2,
   Sparkles,
-  
+  ShoppingCart,
   Edit3,
   ShieldAlert,
   X,
   RotateCcw,
   FileSpreadsheet,
-  Users,
-  ShoppingBag,
-  Tag,
-  Landmark,
   Warehouse as WarehouseIcon,
   ClipboardList,
   Smartphone,
   Truck,
   BarChart3,
   LifeBuoy,
-  Code2,
 } from 'lucide-react';
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
@@ -354,274 +349,236 @@ export const HomePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick Access Function Hub */}
+      {/* ROLE-ADAPTIVE ACTION COCKPIT */}
       <div>
-        <h3 className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-3">
-          App Operations & Sub-systems
-        </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/ledger')}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center mb-2">
-              <BookOpen className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Khata Ledger</p>
-              <p className="text-[10px] text-slate-500">Customer accounts & balances</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/crm')}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-800 flex items-center justify-center mb-2">
-              <Users className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-purple-700">Grower CRM</p>
-              <p className="text-[10px] text-slate-500">Orchard inquiries & leads</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/products')}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center mb-2">
-              <Package className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-emerald-700">Products & Stock</p>
-              <p className="text-[10px] text-slate-500">Inventory batches & pricing</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/store')}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-800 flex items-center justify-center mb-2">
-              <ShoppingBag className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-teal-700">Online Store</p>
-              <p className="text-[10px] text-slate-500">Web catalog & cart orders</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/marketing')}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-pink-50 text-pink-800 flex items-center justify-center mb-2">
-              <Tag className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-pink-700">Marketing & Loyalty</p>
-              <p className="text-[10px] text-slate-500">Coupons & grower rewards</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/field-sales')}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-800 flex items-center justify-center mb-2">
-              <Smartphone className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-cyan-700">Mobile Field-Sales</p>
-              <p className="text-[10px] text-slate-500">Orchard visits & offline orders</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/delivery')}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-800 flex items-center justify-center mb-2">
-              <Truck className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-indigo-700">Delivery & Routes</p>
-              <p className="text-[10px] text-slate-500">Mountain runs & COD proof</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/help-desk')}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center mb-2">
-              <LifeBuoy className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-rose-700">Farmer Help-Desk</p>
-              <p className="text-[10px] text-slate-500">Scab advisory & crop support</p>
-            </div>
-          </button>
-
-          {/* Inward Purchases & Suppliers (Managers & Owners only) */}
-          {role !== 'staff' && (
-            <>
-              <button
-                type="button"
-                onClick={() => navigate('/purchases')}
-                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-              >
-                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-800 flex items-center justify-center mb-2">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-blue-700">Inward Purchases</p>
-                  <p className="text-[10px] text-slate-500">Distributor bills & AI OCR</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/suppliers')}
-                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-              >
-                <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center mb-2">
-                  <Building2 className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-rose-700">Suppliers & Depots</p>
-                  <p className="text-[10px] text-slate-500">Bayer, Syngenta payables</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/purchase-planning')}
-                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-              >
-                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center mb-2">
-                  <ClipboardList className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Purchase Planning</p>
-                  <p className="text-[10px] text-slate-500">Auto-reorder & indents</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/warehouse')}
-                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-              >
-                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-800 flex items-center justify-center mb-2">
-                  <WarehouseIcon className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-blue-700">Multi-Depot Warehouses</p>
-                  <p className="text-[10px] text-slate-500">Godowns & transfers</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/finance')}
-                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-              >
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center mb-2">
-                  <Landmark className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-emerald-700">Finance & Ledger</p>
-                  <p className="text-[10px] text-slate-500">Chart of Accounts & GST</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/bi-analytics')}
-                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-              >
-                <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-800 flex items-center justify-center mb-2">
-                  <BarChart3 className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-purple-700">BI & Analytics</p>
-                  <p className="text-[10px] text-slate-500">Seasonal curves & margins</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/integrations')}
-                className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-              >
-                <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-800 flex items-center justify-center mb-2">
-                  <Code2 className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-cyan-700">Public API & Partners</p>
-                  <p className="text-[10px] text-slate-500">REST tokens & webhooks</p>
-                </div>
-              </button>
-            </>
-          )}
-
-          {/* Sale Return / Credit Note */}
-          <button
-            type="button"
-            onClick={() => setIsReturnModalOpen(true)}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center mb-2">
-              <RotateCcw className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Sale Return</p>
-              <p className="text-[10px] text-slate-500">Restock item & Credit Note</p>
-            </div>
-          </button>
-
-          {/* Petty Cash Expenses */}
-          <button
-            type="button"
-            onClick={() => setIsExpenseModalOpen(true)}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center mb-2 font-black text-sm">
-              ₹
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Petty Cash</p>
-              <p className="text-[10px] text-slate-500">Tea, labor & shop expenses</p>
-            </div>
-          </button>
-
-          {/* GST Reports & CA Export */}
-          <button
-            type="button"
-            onClick={() => setIsGstModalOpen(true)}
-            className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-          >
-            <div className="w-9 h-9 rounded-xl bg-[#e8f3f4] text-[#0e525b] flex items-center justify-center mb-2">
-              <FileSpreadsheet className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-extrabold text-xs text-slate-900 group-hover:text-[#0e525b]">GST / CA Export</p>
-              <p className="text-[10px] text-slate-500">GSTR-1 tax & slab reports</p>
-            </div>
-          </button>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">
+            {role === 'staff'
+              ? 'Cashier Quick Desk'
+              : role === 'field'
+              ? 'Field Agent Operations Hub'
+              : role === 'manager'
+              ? 'Manager Operational Control'
+              : 'Owner Executive Cockpit'}
+          </h3>
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase">
+            {role?.toUpperCase()} MODE
+          </span>
         </div>
-      </div>
 
+        {/* CASHIER COCKPIT (Staff) */}
+        {role === 'staff' && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('/pos')}
+              className="p-4 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-2 shadow-xs">
+                <ShoppingCart className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-extrabold text-sm text-emerald-950">Fast POS Billing</p>
+                <p className="text-[10px] text-emerald-700">Barcode scanner & quick sale</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/ledger')}
+              className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center mb-2">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Customer Khata</p>
+                <p className="text-[10px] text-slate-500">Collect payment & check udhar</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsReturnModalOpen(true)}
+              className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center mb-2">
+                <RotateCcw className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Sale Return</p>
+                <p className="text-[10px] text-slate-500">Restock bottle & issue refund</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/products')}
+              className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-800 flex items-center justify-center mb-2">
+                <Package className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-sky-700">Catalog & Stock Check</p>
+                <p className="text-[10px] text-slate-500">Search chemical prices & batches</p>
+              </div>
+            </button>
+          </div>
+        )}
+
+        {/* FIELD AGENT COCKPIT (Field) */}
+        {role === 'field' && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('/field-sales')}
+              className="p-4 bg-emerald-600 text-white rounded-2xl text-left shadow-md shadow-emerald-950/20 transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center mb-2">
+                <Smartphone className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <p className="font-extrabold text-sm text-white">Book Orchard Order</p>
+                <p className="text-[10px] text-emerald-100">Offline farm visit booking</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/help-desk')}
+              className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-800 flex items-center justify-center mb-2">
+                <LifeBuoy className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-rose-700">Scab Advisory & Tickets</p>
+                <p className="text-[10px] text-slate-500">Record leaf spot & infestation</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/delivery')}
+              className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-800 flex items-center justify-center mb-2">
+                <Truck className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-indigo-700">Delivery Dispatches</p>
+                <p className="text-[10px] text-slate-500">Kotkhai, Rohru & Narkanda routes</p>
+              </div>
+            </button>
+          </div>
+        )}
+
+        {/* MANAGER & OWNER FULL OPERATIONS HUB */}
+        {(role === 'manager' || role === 'owner') && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('/purchases')}
+              className="p-3.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-800 flex items-center justify-center mb-2">
+                <FileText className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-blue-700">Inward Bills</p>
+                <p className="text-[10px] text-slate-500">AI OCR Invoice Inward</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/suppliers')}
+              className="p-3.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-800 flex items-center justify-center mb-2">
+                <Building2 className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-rose-700">Suppliers</p>
+                <p className="text-[10px] text-slate-500">Bayer & Syngenta Payables</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/purchase-planning')}
+              className="p-3.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-800 flex items-center justify-center mb-2">
+                <ClipboardList className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-amber-700">Auto Reorder</p>
+                <p className="text-[10px] text-slate-500">Supplier Indents & PO</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/warehouse')}
+              className="p-3.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-800 flex items-center justify-center mb-2">
+                <WarehouseIcon className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-sky-700">Godowns</p>
+                <p className="text-[10px] text-slate-500">Multi-Depot Transfers</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/bi-analytics')}
+              className="p-3.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+            >
+              <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-800 flex items-center justify-center mb-2">
+                <BarChart3 className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-slate-900 group-hover:text-purple-700">BI Analytics</p>
+                <p className="text-[10px] text-slate-500">Seasonal Curves & Peaks</p>
+              </div>
+            </button>
+
+            {role === 'owner' ? (
+              <button
+                type="button"
+                onClick={() => navigate('/audit')}
+                className="p-3.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-300 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+              >
+                <div className="w-8 h-8 rounded-lg bg-amber-600 text-white flex items-center justify-center mb-2 shadow-xs">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-extrabold text-xs text-amber-950">Owner Audit</p>
+                  <p className="text-[10px] text-amber-800">Net Margins & Landed Cost</p>
+                </div>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsGstModalOpen(true)}
+                className="p-3.5 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+              >
+                <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-800 flex items-center justify-center mb-2">
+                  <FileSpreadsheet className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-extrabold text-xs text-slate-900 group-hover:text-teal-700">GST / CA Export</p>
+                  <p className="text-[10px] text-slate-500">GSTR-1 Tax Reports</p>
+                </div>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Recent Transactions Table */}
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">

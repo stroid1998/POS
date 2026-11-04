@@ -3,6 +3,8 @@
  * Enables progressive activation of modular applications (CRM, Store, Finance, etc.)
  */
 
+import { TenantFeatures } from '../types/tenant';
+
 export const FEATURES = {
   // Core Retail POS (Always Active)
   POS: true,
@@ -28,6 +30,9 @@ export const FEATURES = {
 
 export type FeatureKey = keyof typeof FEATURES;
 
-export function isFeatureEnabled(key: FeatureKey): boolean {
+export function isFeatureEnabled(key: FeatureKey, tenantFeatures?: Partial<TenantFeatures>): boolean {
+  if (tenantFeatures && (key in tenantFeatures)) {
+    return Boolean((tenantFeatures as any)[key]);
+  }
   return Boolean(FEATURES[key]);
 }

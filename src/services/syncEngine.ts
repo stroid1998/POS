@@ -2,6 +2,7 @@ import { db } from '../lib/db';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { INITIAL_PRODUCTS, INITIAL_CUSTOMERS, INITIAL_SUPPLIERS } from '../data/seedData';
 import { Product, Customer } from '../types/database';
+import { generateBlindTokens } from '../lib/dexieCrypto';
 
 export interface SyncStatus {
   isSyncing: boolean;
@@ -70,7 +71,13 @@ class SyncEngine {
     if (productCount < 400 || force) {
       console.log('[SyncEngine] Seeding comprehensive real catalog (473 products) into Dexie...');
       await db.products.bulkPut(INITIAL_PRODUCTS);
-      await db.customers.bulkPut(INITIAL_CUSTOMERS);
+      const customersWithTokens = await Promise.all(
+        INITIAL_CUSTOMERS.map(async (c) => ({
+          ...c,
+          blind_tokens: await generateBlindTokens({ name: c.name, phone: c.phone, village: c.village }),
+        }))
+      );
+      await db.customers.bulkPut(customersWithTokens);
     }
 
     if (supplierCount === 0 || force) {
@@ -101,7 +108,13 @@ class SyncEngine {
           .eq('is_active', true);
 
         if (!custErr && remoteCustomers && remoteCustomers.length > 0) {
-          await db.customers.bulkPut(remoteCustomers as Customer[]);
+          const customersWithTokens = await Promise.all(
+            (remoteCustomers as Customer[]).map(async (c) => ({
+              ...c,
+              blind_tokens: await generateBlindTokens({ name: c.name, phone: c.phone, village: c.village }),
+            }))
+          );
+          await db.customers.bulkPut(customersWithTokens);
           console.log(`[SyncEngine] Mirrored ${remoteCustomers.length} customers to Dexie.`);
         }
 
