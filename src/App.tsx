@@ -7,6 +7,7 @@ import { ManagerRoute } from './components/auth/ManagerRoute';
 import { StaffRoute } from './components/auth/StaffRoute';
 import { AppLayout } from './components/layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
+import { SuperAdminAuthPage } from './pages/SuperAdminAuthPage';
 import { HomePage } from './pages/HomePage';
 import { PosPage } from './pages/PosPage';
 import { LedgerPage } from './pages/LedgerPage';
@@ -43,6 +44,10 @@ export const App: React.FC = () => {
         <Routes>
           {/* Public Auth Screen */}
           <Route path="/login" element={<LoginPage />} />
+
+          {/* Isolated Super Admin 2FA Authentication Gate */}
+          <Route path="/admin/auth" element={<SuperAdminAuthPage />} />
+          <Route path="/super-admin" element={<Navigate to="/admin/auth" replace />} />
 
           {/* Dedicated Super Admin HQ Portal (Decoupled Layout) */}
           <Route

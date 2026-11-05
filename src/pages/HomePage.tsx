@@ -28,6 +28,7 @@ import {
 import { getTodayOrders, voidLocalOrder, db } from '../lib/db';
 import { Order, Customer } from '../types/database';
 import { formatINR, formatISTDate } from '../lib/utils';
+import { verifyOwnerMasterPin } from '../services/ownerPinService';
 import { useAuth } from '../context/AuthContext';
 import { useCartStore } from '../store/useCartStore';
 import { playBeep, triggerHaptic } from '../lib/sound';
@@ -181,7 +182,7 @@ export const HomePage: React.FC = () => {
   };
 
   const handleAuthorizeEditWithPin = async () => {
-    if (editOwnerPin !== '1968') {
+    if (!verifyOwnerMasterPin(editOwnerPin, role === 'owner')) {
       setEditPinError(true);
       return;
     }
@@ -740,7 +741,7 @@ export const HomePage: React.FC = () => {
 
               <div className="space-y-1 pt-1">
                 <label className="font-bold text-slate-700 uppercase flex items-center justify-between text-[10px]">
-                  <span>Enter Manager / Owner PIN (Default: 1968)</span>
+                  <span>Enter Manager / Owner PIN</span>
                   {editPinError && <span className="text-rose-600 font-bold">Incorrect PIN</span>}
                 </label>
                 <input

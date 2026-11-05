@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { useSync } from '../../hooks/useSync';
 import { Badge } from '../ui/Badge';
-import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus, Store, Shield } from 'lucide-react';
+import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus, Store, Shield, Stethoscope, Calendar } from 'lucide-react';
 import { formatISTDate } from '../../lib/utils';
+import { DiagnosticModal } from '../diagnostic/DiagnosticModal';
 
 interface HeaderProps {
   onOpenDrawer?: () => void;
@@ -15,6 +17,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
   const { profile, role, isOnline, signOut } = useAuth();
   const { tenant } = useTenant();
   const { isSyncing, pendingCount, triggerSync } = useSync();
+  const [isDiagnosticOpen, setIsDiagnosticOpen] = useState(false);
 
   const [currentTime, setCurrentTime] = useState<string>(
     formatISTDate(new Date(), {
@@ -43,6 +46,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
   }, []);
 
   return (
+    <>
     <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-4 lg:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs">
       {/* Brand & Cashier Info */}
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -88,6 +92,30 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
           <Clock className="w-3.5 h-3.5 text-slate-400" />
           <span className="font-mono font-medium">{currentTime} (IST)</span>
         </div>
+
+        {/* Strata Consultative Diagnostic & Agronomy Wiki Button */}
+        {(tenant.sector === 'agri' || tenant.features.CRM) && (
+          <>
+            <NavLink
+              to="/crop-calendar"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 text-teal-800 text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
+              title="Open Interactive Crop Calendar & Weather Engine"
+            >
+              <Calendar className="w-3.5 h-3.5 text-teal-600" />
+              <span className="hidden sm:inline">Crop Calendar</span>
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={() => setIsDiagnosticOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-800 text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
+              title="Open Diagnostic & Disease Remedy Wiki"
+            >
+              <Stethoscope className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="hidden sm:inline">Diagnostic Wiki</span>
+            </button>
+          </>
+        )}
 
         {/* Pinned Super Admin Module Link (Strictly isolated to authenticated platform Super Admins) */}
         {role === 'super_admin' && (
@@ -173,5 +201,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
         </div>
       </div>
     </header>
+
+    {/* Diagnostic & Remedy Modal */}
+    <DiagnosticModal
+      isOpen={isDiagnosticOpen}
+      onClose={() => setIsDiagnosticOpen(false)}
+    />
+    </>
   );
 };

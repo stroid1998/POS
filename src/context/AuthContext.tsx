@@ -6,7 +6,7 @@ import { AuthContextType } from '../types/auth';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const DEMO_PROFILES: Record<UserRole, Profile> = {
+export const DEMO_PROFILES: Record<UserRole, Profile> = {
   super_admin: {
     id: 'demo-superadmin-uuid-0000',
     full_name: 'Platform Super Admin',
@@ -169,6 +169,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ? 'manager'
           : email.includes('staff')
           ? 'staff'
+          : email.includes('field')
+          ? 'field'
           : 'owner';
         setProfile(DEMO_PROFILES[demoRole]);
         setRole(demoRole);
@@ -179,7 +181,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (!isSupabaseConfigured) {
-        return { error: 'Supabase credentials not configured. Use Demo login buttons below.' };
+        return { error: 'Supabase credentials not configured. Please check environment settings.' };
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -203,6 +205,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return {};
     } catch (err: any) {
       return { error: err.message || 'Authentication failed' };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const signInWithGoogle = async (): Promise<{ error?: string }> => {
+    setIsLoading(true);
+    try {
+      if (!isSupabaseConfigured) {
+        // Fallback demo for development when Supabase OAuth is not connected
+        setProfile(DEMO_PROFILES['owner']);
+        setRole('owner');
+        setIsDemoMode(true);
+        localStorage.setItem('kanwar_demo_mode', 'true');
+        localStorage.setItem('kanwar_demo_role', 'owner');
+        return {};
+      }
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+
+      if (error) {
+        return { error: error.message };
+      }
+
+      return {};
+    } catch (err: any) {
+      return { error: err.message || 'Google authentication failed' };
     } finally {
       setIsLoading(false);
     }
@@ -244,6 +278,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isOnline,
         isDemoMode,
         signIn,
+        signInWithGoogle,
         signOut,
         switchDemoRole,
       }}

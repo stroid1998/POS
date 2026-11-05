@@ -3,6 +3,7 @@ import { ShieldAlert, KeyRound, X, CheckCircle2 } from 'lucide-react';
 import { Customer } from '../../types/database';
 import { formatINR } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
+import { verifyOwnerMasterPin } from '../../services/ownerPinService';
 
 interface OwnerPinModalProps {
   isOpen: boolean;
@@ -39,8 +40,8 @@ export const OwnerPinModal: React.FC<OwnerPinModalProps> = ({
     e.preventDefault();
     setError(null);
 
-    // Default Owner PIN is 1968 (commemorating the Insecticides Act) or if current user is logged in as Owner
-    if (role === 'owner' || pin === '1968') {
+    // Verify against Owner Master PIN (customizable in Settings -> Security) or if current user is logged in as Owner
+    if (verifyOwnerMasterPin(pin, role === 'owner')) {
       onAuthorized();
       onClose();
     } else {
@@ -126,7 +127,7 @@ export const OwnerPinModal: React.FC<OwnerPinModalProps> = ({
                 type="password"
                 maxLength={6}
                 autoFocus
-                placeholder="Enter Owner PIN (1968)"
+                placeholder="Enter Owner PIN"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
                 className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-sm font-mono tracking-widest text-center font-bold focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"

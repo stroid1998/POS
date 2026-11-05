@@ -1175,7 +1175,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                     <span>Owner Master PIN for Overrides & Voids</span>
                   </span>
                   <span className="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded">
-                    Default: 1968
+                    Configurable in Security Tab
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500">
