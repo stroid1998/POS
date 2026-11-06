@@ -11,6 +11,7 @@ import {
   Printer,
   FileText,
   Building2,
+  Users,
   Sparkles,
   ShoppingCart,
   Edit3,
@@ -549,19 +550,35 @@ export const HomePage: React.FC = () => {
             </button>
 
             {role === 'owner' ? (
-              <button
-                type="button"
-                onClick={() => navigate('/audit')}
-                className="p-3.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-300 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
-              >
-                <div className="w-8 h-8 rounded-lg bg-amber-600 text-white flex items-center justify-center mb-2 shadow-xs">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-amber-950">Owner Audit</p>
-                  <p className="text-[10px] text-amber-800">Net Margins & Landed Cost</p>
-                </div>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/audit')}
+                  className="p-3.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-300 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-amber-600 text-white flex items-center justify-center mb-2 shadow-xs">
+                    <TrendingUp className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="font-extrabold text-xs text-amber-950">Owner Audit</p>
+                    <p className="text-[10px] text-amber-800">Net Margins & Landed Cost</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/settings')}
+                  className="p-3.5 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-300 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center mb-2 shadow-xs">
+                    <Users className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="font-extrabold text-xs text-emerald-950">Manage Staff</p>
+                    <p className="text-[10px] text-emerald-800">Roles, Access & Passwords</p>
+                  </div>
+                </button>
+              </>
             ) : (
               <button
                 type="button"
