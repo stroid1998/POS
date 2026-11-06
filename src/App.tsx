@@ -27,6 +27,7 @@ import { FieldSalesPage } from './pages/FieldSalesPage';
 import { DeliveryPage } from './pages/DeliveryPage';
 import { BiDashboardPage } from './pages/BiDashboardPage';
 import { HelpDeskPage } from './pages/HelpDeskPage';
+import { CropCalendarPage } from './pages/CropCalendarPage';
 import { AdminLayout } from './components/admin/AdminLayout';
 import { AdminTenantsPage } from './pages/admin/AdminTenantsPage';
 import { AdminBroadcastsPage } from './pages/admin/AdminBroadcastsPage';
@@ -143,6 +144,14 @@ export const App: React.FC = () => {
               element={
                 <StaffRoute>
                   <DeliveryPage />
+                </StaffRoute>
+              }
+            />
+            <Route
+              path="crop-calendar"
+              element={
+                <StaffRoute>
+                  <CropCalendarPage />
                 </StaffRoute>
               }
             />
