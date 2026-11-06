@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Product, Customer, UnitMeasure } from '../types/database';
+import { calculateLineItemPaise, calculateInvoiceTotalsPaise } from '../lib/financialMath';
 
 export type PricingTier = 'CASH' | 'CREDIT';
 
@@ -89,13 +90,11 @@ export function determineUnitPrice(
 }
 
 function calculateItemAmounts(unitPrice: number, quantity: number, gstRate: number) {
-  // Retail prices are GST-inclusive MRP
-  const lineTotal = Math.round(unitPrice * quantity * 100) / 100;
-  // Back-calculated internal GST component for accounting
-  const lineTax = gstRate > 0 ? lineTotal - lineTotal / (1 + gstRate / 100) : 0;
+  // Use Banker's Rounding via financialMath
+  const calc = calculateLineItemPaise(unitPrice, quantity, gstRate);
   return {
-    tax_amount: Math.round(lineTax * 100) / 100,
-    total_amount: lineTotal,
+    tax_amount: calc.taxRupees,
+    total_amount: calc.totalRupees,
   };
 }
 
@@ -475,17 +474,28 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   getRoundOffAmount: () => {
-    const { isRoundOff } = get();
+    const { items, discountValue, discountType, additionalCharges, isRoundOff } = get();
     if (!isRoundOff) return 0;
-    const unrounded = get().getUnroundedTotal();
-    const rounded = Math.round(unrounded);
-    return rounded - unrounded;
+    const subtotal = get().getSubtotal();
+    const discount = discountType === 'percentage' ? (subtotal * Math.min(100, discountValue)) / 100 : Math.min(subtotal, discountValue);
+    const lineItemData = items.map((i) => {
+      const calc = calculateLineItemPaise(i.unit_price, i.quantity, i.tax_rate);
+      return { totalPaise: calc.totalPaise, taxPaise: calc.taxPaise };
+    });
+    const totals = calculateInvoiceTotalsPaise(lineItemData, discount, additionalCharges, true);
+    return totals.roundOffPaise / 100;
   },
 
   getNetAmount: () => {
-    const { isRoundOff } = get();
-    const unrounded = get().getUnroundedTotal();
-    return isRoundOff ? Math.round(unrounded) : unrounded;
+    const { items, discountValue, discountType, additionalCharges, isRoundOff } = get();
+    const subtotal = get().getSubtotal();
+    const discount = discountType === 'percentage' ? (subtotal * Math.min(100, discountValue)) / 100 : Math.min(subtotal, discountValue);
+    const lineItemData = items.map((i) => {
+      const calc = calculateLineItemPaise(i.unit_price, i.quantity, i.tax_rate);
+      return { totalPaise: calc.totalPaise, taxPaise: calc.taxPaise };
+    });
+    const totals = calculateInvoiceTotalsPaise(lineItemData, discount, additionalCharges, isRoundOff);
+    return totals.netAmountPaise / 100;
   },
 
   getItemCount: () => {

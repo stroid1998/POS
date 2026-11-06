@@ -1,0 +1,501 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Users,
+  UserPlus,
+  Shield,
+  Edit2,
+  CheckCircle2,
+  Phone,
+  Mail,
+  Copy,
+  RefreshCw,
+  Send,
+  X,
+  Smartphone,
+  ShoppingCart,
+  Building2,
+} from 'lucide-react';
+import { useTenant } from '../../context/TenantContext';
+import { UserRole } from '../../types/database';
+import {
+  staffManagementService,
+  StaffMember,
+} from '../../services/staffManagementService';
+import {
+  generateStrongPassword,
+  formatCredentialHandoverText,
+} from '../../services/credentialGeneratorService';
+
+export const StaffManagementCard: React.FC = () => {
+  const { tenant } = useTenant();
+
+  const [staffList, setStaffList] = useState<StaffMember[]>([]);
+
+  // Edit / Add Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
+  const [formData, setFormData] = useState({
+    full_name: '',
+    email: '',
+    phone: '',
+    role: 'staff' as UserRole,
+    password: '',
+  });
+  const [modalMessage, setModalMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [createdDossier, setCreatedDossier] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  // Load Staff
+  const loadStaff = async () => {
+    const list = await staffManagementService.getStaffMembers(tenant.id);
+    setStaffList(list);
+  };
+
+  useEffect(() => {
+    loadStaff();
+  }, [tenant.id]);
+
+  const handleOpenAdd = () => {
+    setEditingStaff(null);
+    setFormData({
+      full_name: '',
+      email: '',
+      phone: '',
+      role: 'staff',
+      password: generateStrongPassword(12),
+    });
+    setModalMessage(null);
+    setCreatedDossier(null);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (staff: StaffMember) => {
+    setEditingStaff(staff);
+    setFormData({
+      full_name: staff.full_name,
+      email: staff.email,
+      phone: staff.phone || '',
+      role: staff.role,
+      password: '',
+    });
+    setModalMessage(null);
+    setCreatedDossier(null);
+    setIsModalOpen(true);
+  };
+
+  const handleRegeneratePassword = () => {
+    setFormData((prev) => ({ ...prev, password: generateStrongPassword(12) }));
+  };
+
+  const handleToggleStatus = async (staff: StaffMember) => {
+    const res = await staffManagementService.toggleStaffStatus(tenant.id, staff.id);
+    if (res.success) {
+      loadStaff();
+    } else {
+      alert(res.message);
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setModalMessage(null);
+
+    if (editingStaff) {
+      // Update
+      const res = await staffManagementService.updateStaffMember(tenant.id, editingStaff.id, {
+        full_name: formData.full_name,
+        phone: formData.phone,
+        role: formData.role,
+      });
+      if (res.success) {
+        setModalMessage({ text: res.message, type: 'success' });
+        loadStaff();
+        setTimeout(() => setIsModalOpen(false), 900);
+      } else {
+        setModalMessage({ text: res.message, type: 'error' });
+      }
+    } else {
+      // Add New
+      const res = await staffManagementService.addStaffMember(
+        tenant.id,
+        {
+          full_name: formData.full_name,
+          email: formData.email,
+          phone: formData.phone,
+          role: formData.role,
+          is_active: true,
+        },
+        formData.password
+      );
+
+      if (res.success && res.data) {
+        const handover = formatCredentialHandoverText({
+          businessName: tenant.business_name,
+          loginUrl: `${window.location.origin}/login`,
+          email: formData.email,
+          temporaryPassword: formData.password,
+          role: formData.role,
+          ownerPin: formData.role === 'owner' ? '1968' : undefined,
+        });
+
+        setCreatedDossier(handover);
+        setModalMessage({ text: res.message, type: 'success' });
+        loadStaff();
+      } else {
+        setModalMessage({ text: res.message, type: 'error' });
+      }
+    }
+  };
+
+  const handleCopyDossier = () => {
+    if (!createdDossier) return;
+    navigator.clipboard.writeText(createdDossier);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleShareWhatsApp = () => {
+    if (!createdDossier) return;
+    const url = `https://wa.me/?text=${encodeURIComponent(createdDossier)}`;
+    window.open(url, '_blank');
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header with Quick Add Button */}
+      <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <Users className="w-5 h-5 text-emerald-600" />
+            <span>Store Team & Cashier Staff Management</span>
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Add team members, assign terminal roles, set phone contacts, and generate login credentials.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenAdd}
+          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-2 transition-all cursor-pointer shrink-0 self-start sm:self-auto"
+        >
+          <UserPlus className="w-4 h-4" />
+          <span>+ Add Staff Member</span>
+        </button>
+      </div>
+
+      {/* Staff Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {staffList.map((staff) => {
+          const isOwner = staff.role === 'owner';
+          const isManager = staff.role === 'manager';
+          const isField = staff.role === 'field';
+
+          return (
+            <div
+              key={staff.id}
+              className={`p-4.5 rounded-2xl border transition-all ${
+                staff.is_active
+                  ? 'bg-white border-slate-200/90 shadow-xs'
+                  : 'bg-slate-50 border-slate-200 opacity-60'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2 mb-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${
+                      isOwner
+                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                        : isManager
+                        ? 'bg-indigo-100 text-indigo-900 border border-indigo-200'
+                        : isField
+                        ? 'bg-cyan-100 text-cyan-900 border border-cyan-200'
+                        : 'bg-sky-100 text-sky-900 border border-sky-200'
+                    }`}
+                  >
+                    {isOwner ? (
+                      <Shield className="w-5 h-5 text-amber-700" />
+                    ) : isManager ? (
+                      <Building2 className="w-5 h-5 text-indigo-700" />
+                    ) : isField ? (
+                      <Smartphone className="w-5 h-5 text-cyan-700" />
+                    ) : (
+                      <ShoppingCart className="w-5 h-5 text-sky-700" />
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="font-extrabold text-sm text-slate-900">{staff.full_name}</h4>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 uppercase tracking-wider ${
+                        isOwner
+                          ? 'bg-amber-100 text-amber-900'
+                          : isManager
+                          ? 'bg-indigo-100 text-indigo-900'
+                          : isField
+                          ? 'bg-cyan-100 text-cyan-900'
+                          : 'bg-sky-100 text-sky-900'
+                      }`}
+                    >
+                      {staff.role === 'owner'
+                        ? '👑 Store Owner'
+                        : staff.role === 'manager'
+                        ? '💼 Store Manager'
+                        : staff.role === 'field'
+                        ? '📱 Field Agent'
+                        : '🛒 Cashier Staff'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(staff)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    title="Edit Staff Member"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Contact Info */}
+              <div className="space-y-1.5 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                <div className="flex items-center gap-2 truncate">
+                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="font-mono truncate">{staff.email}</span>
+                </div>
+                {staff.phone && (
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="font-mono">{staff.phone}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Status & Actions Footer */}
+              <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span
+                  className={`font-bold flex items-center gap-1.5 ${
+                    staff.is_active ? 'text-emerald-600' : 'text-slate-400'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      staff.is_active ? 'bg-emerald-500' : 'bg-slate-400'
+                    }`}
+                  />
+                  <span>{staff.is_active ? 'Active on Registers' : 'Account Suspended'}</span>
+                </span>
+
+                {!isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStatus(staff)}
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded transition-all cursor-pointer ${
+                      staff.is_active
+                        ? 'text-rose-600 hover:bg-rose-50'
+                        : 'text-emerald-700 hover:bg-emerald-50'
+                    }`}
+                  >
+                    {staff.is_active ? 'Suspend Access' : 'Reactivate'}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Modal: Add or Edit Staff Member */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-lg w-full p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in duration-150 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+                  {editingStaff ? <Edit2 className="w-5 h-5" /> : <UserPlus className="w-5 h-5" />}
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    {editingStaff ? `Edit Profile: ${editingStaff.full_name}` : 'Add New Staff Member'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Assign terminal permissions, phone, and secure sign-in password
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1 uppercase tracking-wider text-[10px]">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.full_name}
+                    onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                    placeholder="e.g. Mohit Sharma"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1 uppercase tracking-wider text-[10px]">
+                    Terminal Role
+                  </label>
+                  <select
+                    value={formData.role}
+                    onChange={(e) => setFormData({ ...formData, role: e.target.value as any })}
+                    disabled={editingStaff?.role === 'owner'}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
+                  >
+                    <option value="staff">🛒 Counter Cashier (POS & Khata)</option>
+                    <option value="manager">💼 Store Manager (Inward & Stock)</option>
+                    <option value="field">📱 Orchard Field Agent (Mobile App)</option>
+                    {editingStaff?.role === 'owner' && <option value="owner">👑 Store Owner</option>}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1 uppercase tracking-wider text-[10px]">
+                    Login Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    disabled={!!editingStaff}
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="cashier@kanwarenterprises.in"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-mono font-semibold focus:ring-2 focus:ring-emerald-500 outline-none disabled:opacity-60"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1 uppercase tracking-wider text-[10px]">
+                    Mobile Phone (10 digits)
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                    placeholder="9816012345"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-mono font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Password field only when creating new */}
+              {!editingStaff && (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+                      Initial Sign-In Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleRegeneratePassword}
+                      className="text-[11px] text-emerald-700 font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Regenerate</span>
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    className="w-full bg-emerald-50 border border-emerald-300 rounded-xl px-3 py-2 text-emerald-950 font-mono font-bold tracking-wider text-xs focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                </div>
+              )}
+
+              {modalMessage && (
+                <div
+                  className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                    modalMessage.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                      : 'bg-rose-50 border-rose-200 text-rose-900'
+                  }`}
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                  <span>{modalMessage.text}</span>
+                </div>
+              )}
+
+              {/* Handover Dossier View when Created */}
+              {createdDossier ? (
+                <div className="space-y-3 pt-2">
+                  <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 font-mono text-[11px] text-slate-200 whitespace-pre-wrap leading-relaxed">
+                    {createdDossier}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleCopyDossier}
+                        className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center gap-1.5 transition-all text-xs border border-slate-700 cursor-pointer"
+                      >
+                        <Copy className="w-3.5 h-3.5 text-amber-400" />
+                        <span>{copied ? 'Copied!' : 'Copy Dossier'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleShareWhatsApp}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 transition-all text-xs cursor-pointer shadow-xs"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>WhatsApp Staff</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(false)}
+                      className="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="pt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-100 transition-all cursor-pointer text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md shadow-emerald-700/20 transition-all cursor-pointer text-xs"
+                  >
+                    {editingStaff ? 'Update Profile' : 'Save Staff Member'}
+                  </button>
+                </div>
+              )}
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

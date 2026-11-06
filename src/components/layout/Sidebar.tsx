@@ -22,6 +22,7 @@ import {
   BarChart3,
   LifeBuoy,
   Shield,
+  Calendar,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -100,6 +101,15 @@ export const Sidebar: React.FC = () => {
         to: '/marketing',
         icon: Tag,
         description: 'Discounts & Reward Points',
+      });
+    }
+
+    if (tenant.sector === 'agri' || tenant.features.POS) {
+      counterItems.push({
+        name: 'Crop Calendar',
+        to: '/crop-calendar',
+        icon: Calendar,
+        description: '12-Month Gantt & Weather',
       });
     }
 

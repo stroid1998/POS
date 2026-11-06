@@ -32,7 +32,13 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     root.style.setProperty('--color-primary-dark', t.theme.primary_dark);
     root.style.setProperty('--color-primary-light', t.theme.primary_light);
     root.style.setProperty('--color-accent', t.theme.accent);
-    document.title = `${t.business_name} - POS & ERP`;
+    if (t.theme.sidebar_bg) {
+      root.style.setProperty('--color-sidebar-bg', t.theme.sidebar_bg);
+    }
+    if (t.theme.sidebar_text) {
+      root.style.setProperty('--color-sidebar-text', t.theme.sidebar_text);
+    }
+    document.title = `${t.business_name} - Strata Retail OS`;
   };
 
   // Load tenants from Supabase (or fallback to Local Storage)

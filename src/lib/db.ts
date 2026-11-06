@@ -162,9 +162,20 @@ export class KanwarPOSDatabase extends Dexie {
 
 const tenantDbCache = new Map<string, KanwarPOSDatabase>();
 
+/**
+ * Scoped Tenant Database Resolver (Expert Mandate 4)
+ * Partitions Dexie IndexedDB instances strictly per tenant UUID:
+ * `strata_dexie_tenant_{uuid}`
+ * This eliminates cross-tenant data sniffing from shared browser storage.
+ */
 export function getTenantDb(tenantId?: string): KanwarPOSDatabase {
   const tid = tenantId || getActiveTenantId();
-  const dbName = tid === '00000000-0000-0000-0000-000000000001' ? 'KanwarPOSDB' : `POS_DB_${tid}`;
+  // Backward compatibility alias for anchor tenant
+  const dbName =
+    tid === '00000000-0000-0000-0000-000000000001'
+      ? 'KanwarPOSDB'
+      : `strata_dexie_tenant_${tid}`;
+
   if (!tenantDbCache.has(dbName)) {
     tenantDbCache.set(dbName, new KanwarPOSDatabase(dbName));
   }

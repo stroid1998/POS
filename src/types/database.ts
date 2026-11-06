@@ -41,6 +41,7 @@ export interface Product {
   batch_no: string;
   expiry_date: string;
   is_active: boolean;
+  sector_attributes?: Record<string, any>;
   created_at?: string;
   updated_at?: string;
 }
@@ -80,12 +81,18 @@ export interface Order {
   tenant_id?: string;
   client_order_id: string;
   invoice_no?: number | string;
+  financial_year?: string;
   cashier_id?: string | null;
   customer_id?: string | null;
   subtotal: number;
   discount_amount: number;
   tax_amount: number;
   net_amount: number;
+  subtotal_paise?: number;
+  discount_paise?: number;
+  tax_paise?: number;
+  round_off_paise?: number;
+  net_amount_paise?: number;
   payment_mode: PaymentMode;
   status?: 'COMPLETED' | 'VOIDED';
   void_reason?: string | null;
@@ -189,6 +196,7 @@ export interface Supplier {
   current_balance: number;
   category_specialty?: string | null;
   is_active: boolean;
+  sector_attributes?: Record<string, any>;
   created_at?: string;
   updated_at?: string;
 }
@@ -350,6 +358,7 @@ export interface Lead {
   assigned_to?: string | null;
   expected_value?: number;
   is_active: boolean;
+  sector_attributes?: Record<string, any>;
   created_at?: string;
   updated_at?: string;
 }
@@ -397,6 +406,7 @@ export interface DiscountCode {
   usage_limit?: number | null;
   times_used?: number;
   is_active: boolean;
+  sector_attributes?: Record<string, any>;
   created_at?: string;
 }
 
@@ -411,6 +421,7 @@ export interface Warehouse {
   manager_name?: string | null;
   phone?: string | null;
   is_active: boolean;
+  sector_attributes?: Record<string, any>;
   created_at?: string;
 }
 
@@ -445,6 +456,7 @@ export interface Account {
   parent_id?: string | null;
   balance: number;
   is_active: boolean;
+  sector_attributes?: Record<string, any>;
   created_at?: string;
 }
 

@@ -23,6 +23,7 @@ import {
   BarChart3,
   LifeBuoy,
   Code2,
+  Calendar,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
@@ -94,6 +95,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
           to: '/marketing',
           icon: Tag,
           badge: 'Offers',
+        },
+        {
+          name: 'Crop Calendar & Weather',
+          to: '/crop-calendar',
+          icon: Calendar,
+          badge: 'Agronomy',
         },
       ],
     });

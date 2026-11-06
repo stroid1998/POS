@@ -27,11 +27,13 @@ import { syncEngine } from '../services/syncEngine';
 import { DEFAULT_STORE_SETTINGS, getStoreSettings, saveStoreSettings } from '../lib/settings';
 import { ExternalDataVerificationCard } from '../components/verification/ExternalDataVerificationCard';
 import { SecuritySettingsCard } from '../components/settings/SecuritySettingsCard';
+import { StaffManagementCard } from '../components/settings/StaffManagementCard';
+import { Users } from 'lucide-react';
 
 export const SettingsPage: React.FC = () => {
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [activeTab, setActiveTab] = useState<'STORE' | 'HARDWARE' | 'IMPORT' | 'VERIFICATION' | 'SECURITY'>('STORE');
+  const [activeTab, setActiveTab] = useState<'STORE' | 'STAFF' | 'HARDWARE' | 'IMPORT' | 'VERIFICATION' | 'SECURITY'>('STORE');
 
   // Mobile Active Edit Sheet
   const [mobileActiveSetting, setMobileActiveSetting] = useState<
@@ -827,6 +829,19 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
 
           <button
             type="button"
+            onClick={() => setActiveTab('STAFF')}
+            className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
+              activeTab === 'STAFF'
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>Staff & Team Access</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('HARDWARE')}
             className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
               activeTab === 'HARDWARE'
@@ -1175,7 +1190,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                     <span>Owner Master PIN for Overrides & Voids</span>
                   </span>
                   <span className="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded">
-                    Default: 1968
+                    Configurable in Security Tab
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500">
@@ -1387,6 +1402,13 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
         {activeTab === 'VERIFICATION' && (
           <div className="pt-2">
             <ExternalDataVerificationCard />
+          </div>
+        )}
+
+        {/* TAB: STAFF & TEAM ACCESS */}
+        {activeTab === 'STAFF' && (
+          <div className="pt-2">
+            <StaffManagementCard />
           </div>
         )}
 

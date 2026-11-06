@@ -12,6 +12,7 @@ export interface AuthState {
 
 export interface AuthContextType extends AuthState {
   signIn: (email: string, pinOrPassword: string) => Promise<{ error?: string }>;
+  signInWithGoogle: () => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   switchDemoRole: (role: UserRole) => void;
 }
