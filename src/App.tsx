@@ -7,6 +7,7 @@ import { ManagerRoute } from './components/auth/ManagerRoute';
 import { StaffRoute } from './components/auth/StaffRoute';
 import { AppLayout } from './components/layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SuperAdminAuthPage } from './pages/SuperAdminAuthPage';
 import { HomePage } from './pages/HomePage';
 import { PosPage } from './pages/PosPage';
@@ -45,6 +46,7 @@ export const App: React.FC = () => {
         <Routes>
           {/* Public Auth Screen */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
 
           {/* Isolated Super Admin 2FA Authentication Gate */}
           <Route path="/admin/auth" element={<SuperAdminAuthPage />} />

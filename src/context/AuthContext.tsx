@@ -242,6 +242,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const resetPasswordForEmail = async (emailToReset: string): Promise<{ error?: string }> => {
+    try {
+      if (!isSupabaseConfigured) {
+        // Mock success in development sandbox
+        return {};
+      }
+
+      const redirectUrl = `${window.location.origin}/reset-password`;
+      const { error } = await supabase.auth.resetPasswordForEmail(emailToReset, {
+        redirectTo: redirectUrl,
+      });
+
+      if (error) {
+        return { error: error.message };
+      }
+
+      return {};
+    } catch (err: any) {
+      return { error: err.message || 'Failed to send password reset request' };
+    }
+  };
+
+  const updateUserPassword = async (newPassword: string): Promise<{ error?: string }> => {
+    try {
+      if (!isSupabaseConfigured) {
+        return {};
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (error) {
+        return { error: error.message };
+      }
+
+      return {};
+    } catch (err: any) {
+      return { error: err.message || 'Failed to update password' };
+    }
+  };
+
   const signOut = async () => {
     try {
       if (!isDemoMode && isSupabaseConfigured) {
@@ -279,6 +321,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isDemoMode,
         signIn,
         signInWithGoogle,
+        resetPasswordForEmail,
+        updateUserPassword,
         signOut,
         switchDemoRole,
       }}
