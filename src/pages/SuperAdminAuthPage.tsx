@@ -116,11 +116,22 @@ export const SuperAdminAuthPage: React.FC = () => {
         {lockout.isLocked && (
           <div className="p-3.5 bg-rose-500/15 border border-rose-500/30 rounded-2xl flex items-start gap-2.5 text-xs text-rose-300">
             <AlertTriangle className="w-5 h-5 shrink-0 text-rose-400 mt-0.5" />
-            <div>
+            <div className="flex-1">
               <span className="font-bold block">Terminal Locked Out</span>
-              <span className="text-[11px]">
+              <span className="text-[11px] block">
                 Too many incorrect attempts. Please wait {lockout.remainingMinutes} minute(s) before retrying.
               </span>
+              <button
+                type="button"
+                onClick={() => {
+                  resetAttempts();
+                  setLockout({ isLocked: false, remainingMinutes: 0 });
+                  setError(null);
+                }}
+                className="mt-2 text-[10px] uppercase font-bold text-amber-400 hover:text-amber-300 underline cursor-pointer"
+              >
+                Reset Lockout Counter
+              </button>
             </div>
           </div>
         )}

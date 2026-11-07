@@ -162,16 +162,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       // Demo / Platform Admin sandbox fallback
       const isDevOrSandbox = import.meta.env.DEV || !isSupabaseConfigured;
-      const isPlatformDemoAdmin = email.trim().toLowerCase() === 'demo-admin@dukaanhq.com' && pinOrPassword === 'demo';
+      const cleanEmail = email.trim().toLowerCase();
+      const isPlatformDemoAdmin =
+        (cleanEmail === 'demo-admin@dukaanhq.com' || cleanEmail === 'admin@dukaanhq.com') &&
+        (pinOrPassword === 'demo' || pinOrPassword === 'admin');
 
-      if ((isDevOrSandbox && (email.toLowerCase().startsWith('demo-') || pinOrPassword === 'demo')) || isPlatformDemoAdmin) {
-        const demoRole: UserRole = email.toLowerCase().includes('admin') || email.toLowerCase().includes('super')
+      if ((isDevOrSandbox && (cleanEmail.startsWith('demo-') || pinOrPassword === 'demo')) || isPlatformDemoAdmin) {
+        const demoRole: UserRole = cleanEmail.includes('admin') || cleanEmail.includes('super')
           ? 'super_admin'
-          : email.includes('manager')
+          : cleanEmail.includes('manager')
           ? 'manager'
-          : email.includes('staff')
+          : cleanEmail.includes('staff')
           ? 'staff'
-          : email.includes('field')
+          : cleanEmail.includes('field')
           ? 'field'
           : 'owner';
         setProfile(DEMO_PROFILES[demoRole]);
