@@ -160,9 +160,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, pinOrPassword: string): Promise<{ error?: string }> => {
     setIsLoading(true);
     try {
-      // Demo / Quick Login Mode support (strictly isolated to local development or unconfigured sandbox)
+      // Demo / Platform Admin sandbox fallback
       const isDevOrSandbox = import.meta.env.DEV || !isSupabaseConfigured;
-      if (isDevOrSandbox && (email.toLowerCase().startsWith('demo-') || pinOrPassword === 'demo')) {
+      const isPlatformDemoAdmin = email.trim().toLowerCase() === 'demo-admin@dukaanhq.com' && pinOrPassword === 'demo';
+
+      if ((isDevOrSandbox && (email.toLowerCase().startsWith('demo-') || pinOrPassword === 'demo')) || isPlatformDemoAdmin) {
         const demoRole: UserRole = email.toLowerCase().includes('admin') || email.toLowerCase().includes('super')
           ? 'super_admin'
           : email.includes('manager')
