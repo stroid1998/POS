@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { AdminThemeProvider, useAdminTheme } from '../../context/AdminThemeContext';
+import { getSaasConfig } from '../../services/saasPlatformService';
 import {
   Shield,
   Store,
@@ -26,6 +27,7 @@ const AdminLayoutContent: React.FC = () => {
   const { allTenants } = useTenant();
   const { isDark, toggleThemeMode, themeMode } = useAdminTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const saasConfig = getSaasConfig();
 
   const totalMrr = allTenants.reduce((sum, t) => {
     const price = t.monthly_price ?? (t.plan === 'enterprise' ? 3999 : t.plan === 'pro' ? 1999 : 999);
@@ -97,7 +99,7 @@ const AdminLayoutContent: React.FC = () => {
           </div>
           <div>
             <span className={cn('font-black text-sm tracking-wide block leading-tight', isDark ? 'text-white' : 'text-slate-900')}>
-              DukaanHQ
+              {saasConfig.platform_name}
             </span>
             <span className="text-[9px] font-mono font-bold text-amber-500 uppercase tracking-widest block">
               Super Admin HQ
@@ -210,7 +212,7 @@ const AdminLayoutContent: React.FC = () => {
             </div>
             <div>
               <span className={cn('font-black text-sm tracking-wide block', isDark ? 'text-white' : 'text-slate-900')}>
-                DukaanHQ
+                {saasConfig.platform_name}
               </span>
               <span className="text-[10px] font-mono font-bold text-amber-500 uppercase tracking-widest block">
                 Super Admin HQ
