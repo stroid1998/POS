@@ -7,6 +7,9 @@ import {
   Lock,
   Mail,
   AlertTriangle,
+  QrCode,
+  Smartphone,
+  CheckCircle2
 } from 'lucide-react';
 import {
   checkLockout,
@@ -14,16 +17,20 @@ import {
   resetAttempts,
   verifyPlatformSecurityKey,
 } from '../services/superAdminSecurityService';
+import { verifyTOTPCode } from '../services/totpService';
+import { TOTPSetupModal } from '../components/admin/TOTPSetupModal';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 
 export const SuperAdminAuthPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [platformKey, setPlatformKey] = useState('');
+  const [authCode, setAuthCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [lockout, setLockout] = useState(checkLockout());
+  const [showSetupModal, setShowSetupModal] = useState(false);
+  const [setupSuccessMessage, setSetupSuccessMessage] = useState(false);
 
   const { signIn } = useAuth();
   const navigate = useNavigate();
@@ -50,23 +57,32 @@ export const SuperAdminAuthPage: React.FC = () => {
       return;
     }
 
-    // 2. Validate Platform Secondary Security Key
-    if (!verifyPlatformSecurityKey(platformKey)) {
+    // 2. Validate 2FA: Accepts either 6-digit Google Authenticator code OR Platform Master Key fallback
+    const trimmedCode = authCode.trim();
+    let is2FAValid = false;
+
+    if (trimmedCode.length === 6 && /^\d+$/.test(trimmedCode)) {
+      is2FAValid = await verifyTOTPCode(trimmedCode);
+    } else {
+      is2FAValid = verifyPlatformSecurityKey(trimmedCode);
+    }
+
+    if (!is2FAValid) {
       const attempt = recordFailedAttempt();
       if (attempt.isLocked) {
         setLockout(checkLockout());
         setError(
-          'SECURITY VIOLATION: Invalid Platform Master Security Key. Maximum attempts exceeded. Terminal locked.'
+          'SECURITY VIOLATION: Invalid Authenticator code. Maximum attempts exceeded. Terminal locked.'
         );
       } else {
         setError(
-          `Invalid Platform Security Key. Caution: ${attempt.attemptsLeft} attempt(s) remaining before automatic 15-minute terminal lockout.`
+          `Invalid 6-digit Authenticator code. Caution: ${attempt.attemptsLeft} attempt(s) remaining before automatic terminal lockout.`
         );
       }
       return;
     }
 
-    // 3. Authenticate with Primary Credentials
+    // 3. Authenticate Primary Credentials
     setLoading(true);
     const res = await signIn(email.trim(), password);
     setLoading(false);
@@ -108,7 +124,7 @@ export const SuperAdminAuthPage: React.FC = () => {
             Isolated Super Admin Gateway
           </p>
           <p className="text-[11px] text-slate-400">
-            Decoupled multi-tenant trust root • 2-Factor Platform Auth Gate
+            Decoupled multi-tenant trust root • Google Authenticator 2FA
           </p>
         </div>
 
@@ -133,6 +149,14 @@ export const SuperAdminAuthPage: React.FC = () => {
                 Reset Lockout Counter
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Success message on pairing */}
+        {setupSuccessMessage && (
+          <div className="p-3 bg-emerald-500/15 border border-emerald-500/30 rounded-xl flex items-center gap-2 text-xs text-emerald-400 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>Google Authenticator paired successfully! Enter your 6-digit code below.</span>
           </div>
         )}
 
@@ -178,25 +202,35 @@ export const SuperAdminAuthPage: React.FC = () => {
             />
           </div>
 
-          {/* Secondary 2-Factor Platform Security Key */}
+          {/* 2-Factor Authenticator Section */}
           <div className="space-y-1 pt-1 border-t border-slate-800/80">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-amber-400 tracking-wide uppercase flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>Platform Security Key (2FA)</span>
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Authenticator Code (6 Digits)</span>
               </label>
-              <span className="text-[10px] text-slate-500 font-mono">Hardware / Secret</span>
+              <button
+                type="button"
+                onClick={() => setShowSetupModal(true)}
+                className="text-[10px] text-amber-400 hover:text-amber-300 flex items-center gap-1 font-bold underline cursor-pointer"
+              >
+                <QrCode className="w-3 h-3" />
+                <span>Pair / Scan QR</span>
+              </button>
             </div>
             <Input
-              type="password"
-              placeholder="Enter master platform key (DUKAAN-HQ-2026)"
-              value={platformKey}
-              onChange={(e) => setPlatformKey(e.target.value)}
+              type="text"
+              placeholder="Enter 6-digit code or fallback key"
+              value={authCode}
+              onChange={(e) => setAuthCode(e.target.value)}
               required
               disabled={lockout.isLocked}
               leftIcon={<KeyRound className="w-4 h-4 text-amber-400" />}
-              className="bg-slate-800/80 border-amber-500/40 text-amber-300 font-mono placeholder:text-slate-500 focus:border-amber-500 focus:ring-amber-500/30 font-bold"
+              className="bg-slate-800/80 border-amber-500/40 text-amber-300 font-mono placeholder:text-slate-500 focus:border-amber-500 focus:ring-amber-500/30 font-bold tracking-widest text-center"
             />
+            <p className="text-[10px] text-slate-500 text-right">
+              Use Google Authenticator, or master key <code className="text-slate-400 font-mono">DUKAAN-HQ-2026</code>
+            </p>
           </div>
 
           <Button
@@ -215,11 +249,21 @@ export const SuperAdminAuthPage: React.FC = () => {
         <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-500">
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-mono">Brute-Force Shield Active</span>
+            <span className="font-mono">RFC 6238 TOTP Active</span>
           </div>
           <span className="font-mono">AES-256 RLS Enforced</span>
         </div>
       </div>
+
+      {/* QR Code Setup Modal */}
+      <TOTPSetupModal
+        isOpen={showSetupModal}
+        onClose={() => setShowSetupModal(false)}
+        onSuccess={() => {
+          setSetupSuccessMessage(true);
+          setTimeout(() => setSetupSuccessMessage(false), 5000);
+        }}
+      />
     </div>
   );
 };
