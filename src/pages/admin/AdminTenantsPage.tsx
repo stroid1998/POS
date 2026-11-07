@@ -105,6 +105,7 @@ export const AdminTenantsPage: React.FC = () => {
   const [editingTenant, setEditingTenant] = useState<TenantConfig | null>(null);
   const [quickGstInput, setQuickGstInput] = useState('');
   const [gstFeedback, setGstFeedback] = useState<string | null>(null);
+  const [showAdvancedColors, setShowAdvancedColors] = useState(false);
 
   // Deep Form State
   const [formData, setFormData] = useState({
@@ -897,41 +898,45 @@ export const AdminTenantsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Primary Actions: Manage Account & Support Impersonate POS */}
+              {/* Primary Actions: Clean, Non-Overflowing Action Grid */}
               <div className="pt-3 mt-3 border-t border-slate-800 space-y-2">
-                <div className="flex items-center justify-between gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <Button
                     size="sm"
                     variant="secondary"
                     onClick={() => handleOpenEditModal(t)}
-                    className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer py-1.5"
+                    className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer py-2 rounded-xl"
                   >
                     <Edit2 className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Manage Account</span>
+                    <span>Manage Store</span>
                   </Button>
 
                   <button
                     type="button"
                     onClick={() => setProvisionModalTenant(t)}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     title="Generate and provision login credentials for store owner"
                   >
                     <Key className="w-3.5 h-3.5 text-emerald-400" />
                     <span>🔑 Credentials</span>
                   </button>
+                </div>
+
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setDemoModalTenant(t)}
-                    className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="flex-1 py-1.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     title="Open interactive customer demo launcher"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                     <span>⚡ Demo</span>
                   </button>
+
                   <button
                     type="button"
                     onClick={() => handleLaunchStoreNewTab(t.id, '/pos')}
-                    className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="flex-1 py-1.5 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     title="Launch client's POS in support mode for troubleshooting"
                   >
                     <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
@@ -942,7 +947,7 @@ export const AdminTenantsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDelete(t)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 transition-colors cursor-pointer shrink-0"
+                      className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 border border-transparent hover:border-rose-900/50 transition-colors cursor-pointer shrink-0"
                       title="Delete Customer Store"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1213,13 +1218,16 @@ export const AdminTenantsPage: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 2: THEME & MULTI-COLOR PALETTES */}
+              {/* TAB 2: THEME & COLOR BRANDING (Unified Single Intuitive View) */}
               {activeModalTab === 'THEME' && (
                 <div className="space-y-5">
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                      <Palette className="w-3.5 h-3.5 text-amber-400" />
-                      1-Click Color Presets
+                    <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <Palette className="w-3.5 h-3.5 text-amber-400" />
+                        Choose Brand Color Palette
+                      </span>
+                      <span className="text-[10px] text-slate-500 font-normal">Sets primary buttons, badges, and POS header</span>
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {COLOR_PRESETS.map((preset) => {
@@ -1249,121 +1257,95 @@ export const AdminTenantsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Granular Color Picker Inputs */}
-                  <div className="space-y-2 pt-3 border-t border-slate-800">
-                    <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                      Granular Theme Colors (Hex Pickers)
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                        <label className="text-[11px] font-bold text-slate-400 block">Primary Color</label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={formData.primaryColor}
-                            onChange={(e) => setFormData({ ...formData, primaryColor: e.target.value })}
-                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
-                          />
-                          <Input
-                            type="text"
-                            value={formData.primaryColor}
-                            onChange={(e) => setFormData({ ...formData, primaryColor: e.target.value })}
-                            className="bg-slate-800 border-slate-700 text-white font-mono text-xs"
-                          />
-                        </div>
+                  {/* Single Clean Active Theme Preview */}
+                  <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-black shadow-md text-sm"
+                        style={{ backgroundColor: formData.primaryColor }}
+                      >
+                        POS
                       </div>
-
-                      <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                        <label className="text-[11px] font-bold text-slate-400 block">Dark / Hover Shade</label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={formData.primaryDark}
-                            onChange={(e) => setFormData({ ...formData, primaryDark: e.target.value })}
-                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
-                          />
-                          <Input
-                            type="text"
-                            value={formData.primaryDark}
-                            onChange={(e) => setFormData({ ...formData, primaryDark: e.target.value })}
-                            className="bg-slate-800 border-slate-700 text-white font-mono text-xs"
-                          />
-                        </div>
+                      <div>
+                        <span className="text-xs font-bold text-white block">Active Theme Preview</span>
+                        <span className="text-[10px] font-mono text-slate-400">
+                          Primary: {formData.primaryColor} • Accent: {formData.accentColor}
+                        </span>
                       </div>
+                    </div>
 
-                      <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                        <label className="text-[11px] font-bold text-slate-400 block">Light / Badge Tint</label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={formData.primaryLight}
-                            onChange={(e) => setFormData({ ...formData, primaryLight: e.target.value })}
-                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
-                          />
-                          <Input
-                            type="text"
-                            value={formData.primaryLight}
-                            onChange={(e) => setFormData({ ...formData, primaryLight: e.target.value })}
-                            className="bg-slate-800 border-slate-700 text-white font-mono text-xs"
-                          />
+                    <button
+                      type="button"
+                      onClick={() => setShowAdvancedColors(!showAdvancedColors)}
+                      className="text-xs font-bold text-amber-400 hover:text-amber-300 underline cursor-pointer"
+                    >
+                      {showAdvancedColors ? 'Hide Custom Hex Codes' : 'Custom Colors (Advanced)'}
+                    </button>
+                  </div>
+
+                  {/* Optional Collapsible Advanced Custom Hex Color Pickers */}
+                  {showAdvancedColors && (
+                    <div className="space-y-2 pt-3 border-t border-slate-800 animate-in fade-in">
+                      <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                        Fine-Tune Specific Hex Codes
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                          <label className="text-[11px] font-bold text-slate-400 block">Primary Accent</label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={formData.primaryColor}
+                              onChange={(e) => setFormData({ ...formData, primaryColor: e.target.value })}
+                              className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
+                            />
+                            <Input
+                              type="text"
+                              value={formData.primaryColor}
+                              onChange={(e) => setFormData({ ...formData, primaryColor: e.target.value })}
+                              className="bg-slate-800 border-slate-700 text-white font-mono text-xs"
+                            />
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                        <label className="text-[11px] font-bold text-slate-400 block">Accent Color</label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={formData.accentColor}
-                            onChange={(e) => setFormData({ ...formData, accentColor: e.target.value })}
-                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
-                          />
-                          <Input
-                            type="text"
-                            value={formData.accentColor}
-                            onChange={(e) => setFormData({ ...formData, accentColor: e.target.value })}
-                            className="bg-slate-800 border-slate-700 text-white font-mono text-xs"
-                          />
+                        <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                          <label className="text-[11px] font-bold text-slate-400 block">Hover / Dark Shade</label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={formData.primaryDark}
+                              onChange={(e) => setFormData({ ...formData, primaryDark: e.target.value })}
+                              className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
+                            />
+                            <Input
+                              type="text"
+                              value={formData.primaryDark}
+                              onChange={(e) => setFormData({ ...formData, primaryDark: e.target.value })}
+                              className="bg-slate-800 border-slate-700 text-white font-mono text-xs"
+                            />
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                        <label className="text-[11px] font-bold text-slate-400 block">Sidebar Background</label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={formData.sidebarBg}
-                            onChange={(e) => setFormData({ ...formData, sidebarBg: e.target.value })}
-                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
-                          />
-                          <Input
-                            type="text"
-                            value={formData.sidebarBg}
-                            onChange={(e) => setFormData({ ...formData, sidebarBg: e.target.value })}
-                            className="bg-slate-800 border-slate-700 text-white font-mono text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                        <label className="text-[11px] font-bold text-slate-400 block">Login Screen Background</label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            value={formData.loginBg}
-                            onChange={(e) => setFormData({ ...formData, loginBg: e.target.value })}
-                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
-                          />
-                          <Input
-                            type="text"
-                            value={formData.loginBg}
-                            onChange={(e) => setFormData({ ...formData, loginBg: e.target.value })}
-                            className="bg-slate-800 border-slate-700 text-white font-mono text-xs"
-                          />
+                        <div className="space-y-1 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                          <label className="text-[11px] font-bold text-slate-400 block">Sidebar / Shell</label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={formData.sidebarBg}
+                              onChange={(e) => setFormData({ ...formData, sidebarBg: e.target.value })}
+                              className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
+                            />
+                            <Input
+                              type="text"
+                              value={formData.sidebarBg}
+                              onChange={(e) => setFormData({ ...formData, sidebarBg: e.target.value })}
+                              className="bg-slate-800 border-slate-700 text-white font-mono text-xs"
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Sector Custom Terminology */}
                   <div className="space-y-2 pt-3 border-t border-slate-800">
