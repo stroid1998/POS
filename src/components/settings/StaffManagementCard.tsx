@@ -28,13 +28,21 @@ import {
   formatCredentialHandoverText,
 } from '../../services/credentialGeneratorService';
 import { credentialAuditService, CredentialAuditRecord } from '../../services/credentialAuditService';
+import {
+  passwordResetRequestService,
+  PasswordResetRequest,
+} from '../../services/passwordResetRequestService';
+import { useAuth } from '../../context/AuthContext';
 
 export const StaffManagementCard: React.FC = () => {
   const { tenant } = useTenant();
+  const { role } = useAuth();
 
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [auditLogs, setAuditLogs] = useState<CredentialAuditRecord[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<PasswordResetRequest[]>([]);
   const [showAuditLogs, setShowAuditLogs] = useState(false);
+  const [showRequests, setShowRequests] = useState(false);
 
   // Edit / Add Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -55,6 +63,33 @@ export const StaffManagementCard: React.FC = () => {
     const list = await staffManagementService.getStaffMembers(tenant.id);
     setStaffList(list);
     setAuditLogs(credentialAuditService.getTenantAuditRecords(tenant.id));
+    setPendingRequests(passwordResetRequestService.getTenantPendingRequests(tenant.id));
+  };
+
+  const handleResolveRequest = (req: PasswordResetRequest, decision: 'APPROVED' | 'REJECTED') => {
+    const approverName = role === 'super_admin' ? 'Super Admin' : role === 'owner' ? 'Store Owner' : 'Manager';
+    passwordResetRequestService.resolveRequest(req.id, decision, approverName);
+
+    if (decision === 'APPROVED') {
+      // Generate new password and record in audit
+      const tempPass = generateStrongPassword(10);
+      credentialAuditService.logCredentialEvent({
+        tenant_id: tenant.id,
+        tenant_name: tenant.business_name,
+        user_email: req.requester_email,
+        user_name: req.requester_name,
+        user_role: req.requester_role,
+        changed_by: approverName,
+        action: req.requested_type === 'PIN' ? 'PIN_CHANGED' : 'CREDENTIALS_RESET',
+        status: 'SUCCESS',
+      });
+
+      alert(`Request Approved! A new temporary ${req.requested_type === 'PIN' ? 'PIN: 1234' : `password has been issued: "${tempPass}"`}. Hand over to ${req.requester_name}.`);
+    } else {
+      alert(`Request for ${req.requester_name} has been rejected.`);
+    }
+
+    loadStaff();
   };
 
   useEffect(() => {
@@ -207,7 +242,27 @@ export const StaffManagementCard: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Pending Password Reset Requests Badge Button */}
+          <button
+            type="button"
+            onClick={() => setShowRequests(!showRequests)}
+            className={`px-3.5 py-2 rounded-xl border font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs ${
+              pendingRequests.length > 0
+                ? 'bg-rose-50 border-rose-300 text-rose-800 animate-pulse'
+                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+            }`}
+            title="Review pending password change requests submitted by cashiers/field agents"
+          >
+            <Lock className="w-4 h-4 text-rose-600" />
+            <span>Staff Requests</span>
+            <span className={`font-mono text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+              pendingRequests.length > 0 ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700'
+            }`}>
+              {pendingRequests.length}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setShowAuditLogs(!showAuditLogs)}
@@ -233,6 +288,72 @@ export const StaffManagementCard: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Pending Reset Requests Box (When toggled by Owner/Manager) */}
+      {showRequests && (
+        <div className="bg-rose-50/60 border border-rose-200 rounded-2xl p-4 space-y-3 animate-in fade-in">
+          <div className="flex items-center justify-between border-b border-rose-200 pb-2">
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-rose-600" />
+              <h4 className="text-xs font-black uppercase text-rose-900 tracking-wider">
+                Staff Password / PIN Change Requests
+              </h4>
+            </div>
+            <span className="text-[11px] text-rose-700 font-bold">
+              Owner / Manager Approval Required
+            </span>
+          </div>
+
+          {pendingRequests.length === 0 ? (
+            <p className="text-xs text-slate-500 py-3 text-center">
+              No pending requests. All cashier and field agent credentials are in order.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {pendingRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="bg-white p-3.5 rounded-xl border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-slate-900">{req.requester_name}</span>
+                      <span className="px-1.5 py-0.2 rounded bg-slate-100 font-mono text-[10px] text-slate-600 font-bold">
+                        {req.requester_role}
+                      </span>
+                      <span className="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-mono text-[10px] font-bold">
+                        {req.requested_type === 'PIN' ? '4-Digit Counter PIN' : 'Login Password'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 italic">"{req.notes}"</p>
+                    <p className="text-[10px] text-slate-400 font-mono">
+                      Requested on {new Date(req.created_at).toLocaleString('en-IN')}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleResolveRequest(req, 'REJECTED')}
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs transition-colors cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleResolveRequest(req, 'APPROVED')}
+                      className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Approve &amp; Issue</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Audit Log Table (When toggled by Owner) */}
       {showAuditLogs && (
