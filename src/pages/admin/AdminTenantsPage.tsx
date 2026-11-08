@@ -477,6 +477,9 @@ export const AdminTenantsPage: React.FC = () => {
 
   const handleLaunchStoreNewTab = (tenantId: string, path: string = '/pos') => {
     switchTenant(tenantId);
+    localStorage.setItem('kanwar_demo_mode', 'true');
+    localStorage.setItem('kanwar_demo_role', 'owner');
+    localStorage.setItem('saas_active_tenant_id', tenantId);
     window.open(`${window.location.origin}${path}?tenant=${tenantId}`, '_blank');
   };
 
