@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   FileMinus,
   Wallet,
+  ShieldAlert,
 } from 'lucide-react';
 
 interface TransactionHubModalProps {
@@ -21,6 +22,7 @@ interface TransactionHubModalProps {
   onOpenSaleReturn?: () => void;
   onOpenExpense?: () => void;
   onOpenGstReport?: () => void;
+  onOpenExpiryWatch?: () => void;
 }
 
 export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
@@ -32,6 +34,7 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
   onOpenSaleReturn,
   onOpenExpense,
   onOpenGstReport,
+  onOpenExpiryWatch,
 }) => {
   const navigate = useNavigate();
   const { role } = useAuth();
@@ -149,40 +152,52 @@ export const TransactionHubModal: React.FC<TransactionHubModalProps> = ({
         {/* Section 3: Petty Cash, Shifts & Compliance */}
         <div className="space-y-2">
           <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-            Petty Cash & Shift Close
+            Petty Cash, Expiry & Compliance
           </h4>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => handleAction(undefined, onOpenExpense)}
-              className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
+              className="p-2.5 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors border border-slate-100"
             >
-              <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-amber-600 font-extrabold text-sm">
+              <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-amber-600 font-extrabold text-sm">
                 ₹
               </div>
-              <span className="text-[11px] font-bold text-slate-800">Expense</span>
+              <span className="text-[10px] font-bold text-slate-800">Expense</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleAction(undefined, onOpenShiftClose)}
-              className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
+              className="p-2.5 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors border border-slate-100"
             >
-              <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-slate-700">
+              <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-slate-700">
                 <Wallet className="w-4 h-4" />
               </div>
-              <span className="text-[11px] font-bold text-slate-800">Shift Close</span>
+              <span className="text-[10px] font-bold text-slate-800">Shift Close</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleAction(undefined, onOpenExpiryWatch)}
+              className="p-2.5 bg-rose-50 hover:bg-rose-100 rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors border border-rose-200"
+              title="Inspect expiring pesticide & chemical batches"
+            >
+              <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-rose-600">
+                <ShieldAlert className="w-4 h-4" />
+              </div>
+              <span className="text-[10px] font-bold text-rose-800">Expiry Watch</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleAction(undefined, onOpenGstReport)}
-              className="p-3 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-colors border border-slate-100"
+              className="p-2.5 bg-[#f0f5f7] hover:bg-[#e8f3f4] rounded-2xl flex flex-col items-center justify-center gap-1 transition-colors border border-slate-100"
             >
-              <div className="w-9 h-9 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#0e525b]">
+              <div className="w-8 h-8 rounded-xl bg-white shadow-xs flex items-center justify-center text-[#0e525b]">
                 <FileMinus className="w-4 h-4" />
               </div>
-              <span className="text-[11px] font-bold text-slate-800">GST Report</span>
+              <span className="text-[10px] font-bold text-slate-800">GST Report</span>
             </button>
           </div>
         </div>

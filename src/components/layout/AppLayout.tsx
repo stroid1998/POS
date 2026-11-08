@@ -10,6 +10,7 @@ import { InPosSettlementModal } from '../pos/InPosSettlementModal';
 import { InPosReturnModal } from '../pos/InPosReturnModal';
 import { ExpenseModal } from '../pos/ExpenseModal';
 import { GstReportModal } from '../reports/GstReportModal';
+import { BatchExpiryWarningModal } from '../pos/BatchExpiryWarningModal';
 import { ReceiptModal } from '../checkout/ReceiptModal';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
@@ -31,6 +32,7 @@ export const AppLayout: React.FC = () => {
   const [isSaleReturnOpen, setIsSaleReturnOpen] = useState(false);
   const [isExpenseOpen, setIsExpenseOpen] = useState(false);
   const [isGstReportOpen, setIsGstReportOpen] = useState(false);
+  const [isExpiryWatchOpen, setIsExpiryWatchOpen] = useState(false);
   const [reprintOrder, setReprintOrder] = useState<CompletedSale | null>(null);
 
   return (
@@ -104,6 +106,7 @@ export const AppLayout: React.FC = () => {
         onOpenSaleReturn={() => setIsSaleReturnOpen(true)}
         onOpenExpense={() => setIsExpenseOpen(true)}
         onOpenGstReport={() => setIsGstReportOpen(true)}
+        onOpenExpiryWatch={() => setIsExpiryWatchOpen(true)}
       />
 
       {/* Today's Bills & Corrections Drawer */}
@@ -184,6 +187,22 @@ export const AppLayout: React.FC = () => {
         <GstReportModal
           isOpen={isGstReportOpen}
           onClose={() => setIsGstReportOpen(false)}
+        />
+      )}
+
+      {/* Batch Expiry Watch Modal */}
+      {isExpiryWatchOpen && (
+        <BatchExpiryWarningModal
+          isOpen={isExpiryWatchOpen}
+          onClose={() => setIsExpiryWatchOpen(false)}
+        />
+      )}
+
+      {/* Batch Expiry Watch Modal */}
+      {isExpiryWatchOpen && (
+        <BatchExpiryWarningModal
+          isOpen={isExpiryWatchOpen}
+          onClose={() => setIsExpiryWatchOpen(false)}
         />
       )}
 
