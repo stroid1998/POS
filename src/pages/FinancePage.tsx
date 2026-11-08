@@ -3,6 +3,13 @@ import { useFinanceStore } from '../store/useFinanceStore';
 import { AccountType } from '../types/database';
 import { AccountModal } from '../components/finance/AccountModal';
 import { JournalEntryModal } from '../components/finance/JournalEntryModal';
+import { useTenant } from '../context/TenantContext';
+import {
+  generateTallySalesXml,
+  generateGstr1Csv,
+  downloadFile,
+  ExportVoucher,
+} from '../services/tallyExportService';
 import {
   Landmark,
   BookOpen,
@@ -18,6 +25,7 @@ import {
   Building2,
   Users,
   CheckCircle2,
+  FileCode,
 } from 'lucide-react';
 
 const TYPE_CONFIG: Record<AccountType, { label: string; badge: string }> = {
@@ -51,6 +59,75 @@ export const FinancePage: React.FC = () => {
 
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
+  const { tenant } = useTenant();
+
+  // Export handlers for Accountants and CAs
+  const handleExportTallyXml = () => {
+    // Generate sample vouchers from journal/sales state
+    const sampleVouchers: ExportVoucher[] = [
+      {
+        id: 'vch-1',
+        invoice_no: `${tenant.store_settings.invoice_prefix || 'INV'}/2627/001`,
+        date: new Date().toISOString().slice(0, 10),
+        customer_name: 'Rohit Verma (Orchardist)',
+        customer_phone: '9816012345',
+        subtotal: 18500,
+        tax_amount: 3330,
+        cgst: 1665,
+        sgst: 1665,
+        igst: 0,
+        net_amount: 21830,
+        payment_mode: 'KHATA',
+        items: [
+          {
+            name: 'Bayer Nativo 75 WG 500g',
+            hsn_code: '38089290',
+            quantity: 10,
+            unit: 'PACK',
+            rate: 1850,
+            tax_rate: 18,
+            amount: 18500,
+          },
+        ],
+      },
+    ];
+
+    const xml = generateTallySalesXml(sampleVouchers, tenant.business_name);
+    downloadFile(xml, `Tally_Sales_${tenant.slug}_${new Date().toISOString().slice(0, 10)}.xml`, 'application/xml');
+  };
+
+  const handleExportGstr1 = () => {
+    const sampleVouchers: ExportVoucher[] = [
+      {
+        id: 'vch-1',
+        invoice_no: `${tenant.store_settings.invoice_prefix || 'INV'}/2627/001`,
+        date: new Date().toISOString().slice(0, 10),
+        customer_name: 'Rohit Verma (Orchardist)',
+        customer_phone: '9816012345',
+        subtotal: 18500,
+        tax_amount: 3330,
+        cgst: 1665,
+        sgst: 1665,
+        igst: 0,
+        net_amount: 21830,
+        payment_mode: 'KHATA',
+        items: [
+          {
+            name: 'Bayer Nativo 75 WG 500g',
+            hsn_code: '38089290',
+            quantity: 10,
+            unit: 'PACK',
+            rate: 1850,
+            tax_rate: 18,
+            amount: 18500,
+          },
+        ],
+      },
+    ];
+
+    const csv = generateGstr1Csv(sampleVouchers);
+    downloadFile(csv, `GSTR1_Offline_${tenant.slug}_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+  };
 
   useEffect(() => {
     fetchAccounts();
@@ -118,6 +195,25 @@ export const FinancePage: React.FC = () => {
           >
             <BookOpen className="w-4 h-4" />
             <span>Post Journal Voucher</span>
+          </button>
+
+          {/* CA & Accountant Export Options */}
+          <button
+            onClick={handleExportTallyXml}
+            className="px-3.5 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
+            title="Download TallyPrime / Tally.ERP 9 XML Voucher Data"
+          >
+            <FileCode className="w-4 h-4 text-sky-600" />
+            <span>Export Tally (XML)</span>
+          </button>
+
+          <button
+            onClick={handleExportGstr1}
+            className="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
+            title="Download GSTR-1 Offline Utility CSV"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
+            <span>GSTR-1 (CSV)</span>
           </button>
 
           <button

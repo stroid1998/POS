@@ -246,6 +246,7 @@ export interface StoreSettings {
   drug_license?: string;
   pesticide_license?: string;
   upi_vpa: string;
+  static_qr_image_url?: string; // Optional custom static merchant QR image uploaded by store owner
   default_paper_width: '80mm' | '58mm';
   sound_enabled: boolean;
   default_credit_markup: number;
@@ -255,6 +256,7 @@ export interface StoreSettings {
   bank_account_holder?: string;
   invoice_prefix?: string;
   default_invoice_format?: 'bill_of_supply' | 'thermal';
+  invoice_theme_id?: 'classic_gst' | 'modern_emerald' | 'executive_dark' | 'minimal_compact' | 'retail_thermal';
   custom_receipt_header?: string;
   custom_receipt_footer?: string;
   thermal_logo_print?: boolean;

@@ -4,6 +4,8 @@
  * novel molecule dosages, and Dr. Y.S. Parmar UHF Nauni advisory ingestion.
  */
 
+import { getSaasConfig } from './saasPlatformService';
+
 export interface MoleculeIntel {
   chemicalName: string;
   popularBrands: string[];
@@ -134,7 +136,9 @@ export async function queryAIMarketIntel(query: string): Promise<AIMarketIntelRe
   // 1. Try Live Gemini API with Web-Grounding if API Key is available and device is online
   if (apiKey && navigator.onLine) {
     try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const saasConfig = getSaasConfig();
+      const activeModel = saasConfig.active_ai_model || 'gemini-1.5-flash';
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
       const systemInstruction = `You are the Senior Agronomist and Agrochemical Research Director for Kanwar Enterprises, Shali Bazar, Theog, Shimla (H.P.). 
 Provide accurate, real-world chemical advice for Himachal apple farming (Dr. Y.S. Parmar UHF Nauni recommendations).
 Always format your response as valid JSON matching this schema:

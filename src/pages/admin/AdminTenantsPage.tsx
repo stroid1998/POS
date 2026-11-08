@@ -162,6 +162,7 @@ export const AdminTenantsPage: React.FC = () => {
     max_products: 1000,
     max_staff: 3,
     max_monthly_bills: 2000,
+    max_monthly_ai_scans: 100,
     features: { ...SECTOR_TEMPLATES.general.features },
   });
 
@@ -240,6 +241,7 @@ export const AdminTenantsPage: React.FC = () => {
       max_products: 1000,
       max_staff: 3,
       max_monthly_bills: 2000,
+      max_monthly_ai_scans: 100,
       features: { ...defaultSector.features },
     });
     setQuickGstInput('');
@@ -318,6 +320,7 @@ export const AdminTenantsPage: React.FC = () => {
       max_products: t.quota_limits?.max_products || 2000,
       max_staff: t.quota_limits?.max_staff || 5,
       max_monthly_bills: t.quota_limits?.max_monthly_bills || 5000,
+      max_monthly_ai_scans: t.quota_limits?.max_monthly_ai_scans ?? 100,
       features: { ...t.features },
     });
     setIsModalOpen(true);
@@ -398,6 +401,7 @@ export const AdminTenantsPage: React.FC = () => {
         max_products: Number(formData.max_products) || 1000,
         max_staff: Number(formData.max_staff) || 3,
         max_monthly_bills: Number(formData.max_monthly_bills) || 2000,
+        max_monthly_ai_scans: Number((formData as any).max_monthly_ai_scans) || 100,
         max_storage_mb: 1024,
       },
       store_settings: {
@@ -1679,13 +1683,27 @@ export const AdminTenantsPage: React.FC = () => {
                       />
                     </div>
 
-                    <div className="space-y-1 sm:col-span-2">
+                    <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-300">Monthly Bill Limit</label>
                       <Input
                         type="number"
                         value={formData.max_monthly_bills}
                         onChange={(e) => setFormData({ ...formData, max_monthly_bills: Number(e.target.value) })}
                         className="bg-slate-800 border-slate-700 text-white text-xs font-mono"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-sky-400 flex items-center justify-between">
+                        <span>Hard Monthly AI Scan Cap</span>
+                        <span className="text-[10px] text-slate-400 font-normal">Gemini OCR</span>
+                      </label>
+                      <Input
+                        type="number"
+                        value={(formData as any).max_monthly_ai_scans ?? 100}
+                        onChange={(e) => setFormData({ ...formData, max_monthly_ai_scans: Number(e.target.value) } as any)}
+                        placeholder="e.g. 50, 150, 300"
+                        className="bg-slate-800 border-sky-500/40 text-sky-300 text-xs font-mono"
                       />
                     </div>
                   </div>

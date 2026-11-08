@@ -26,6 +26,7 @@ import { playBeep, triggerHaptic } from '../lib/sound';
 import { syncEngine } from '../services/syncEngine';
 import { DEFAULT_STORE_SETTINGS, getStoreSettings, saveStoreSettings } from '../lib/settings';
 import { ExternalDataVerificationCard } from '../components/verification/ExternalDataVerificationCard';
+import { CustomerDataMigrationCard } from '../components/verification/CustomerDataMigrationCard';
 import { SecuritySettingsCard } from '../components/settings/SecuritySettingsCard';
 import { StaffManagementCard } from '../components/settings/StaffManagementCard';
 import { Users, Smartphone, ArrowRight } from 'lucide-react';
@@ -501,6 +502,34 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
               </button>
             </div>
 
+            {/* Default Invoice Theme Selector */}
+            <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-800 shrink-0">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-slate-900">Default Invoice Theme</p>
+                  <p className="text-[11px] text-slate-500">Professional layout template applied to bills</p>
+                </div>
+              </div>
+              <select
+                value={settings.invoice_theme_id || 'classic_gst'}
+                onChange={(e) => {
+                  const updated: StoreSettings = { ...settings, invoice_theme_id: e.target.value as any };
+                  setSettings(updated);
+                  saveStoreSettings(updated);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white text-slate-800 shadow-2xs"
+              >
+                <option value="classic_gst">Classic Statutory GST</option>
+                <option value="modern_emerald">Agri & Organic Emerald</option>
+                <option value="executive_dark">Executive Midnight & Gold</option>
+                <option value="minimal_compact">Clean Clinical Cyan (Pharmacy)</option>
+                <option value="retail_thermal">Fast POS Thermal Slip</option>
+              </select>
+            </div>
+
             {/* Paper Width Toggle */}
             <div className="p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-3 min-w-0">
@@ -801,6 +830,62 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                     <p className="text-[11px] text-slate-400 mt-1">
                       Printed on the Bill of Supply QR Code and checkout counter QR.
                     </p>
+                  </div>
+
+                  {/* Merchant Static QR Code Upload */}
+                  <div className="pt-2 border-t border-slate-100">
+                    <label className="font-bold text-slate-700 block mb-1">Merchant QR Code Image</label>
+                    <p className="text-[11px] text-slate-500 mb-2">
+                      Upload your shop or merchant QR code image (PhonePe, Google Pay, Paytm standee QR). When uploaded, this exact QR is displayed at checkout and printed on bills.
+                    </p>
+                    {settings.static_qr_image_url ? (
+                      <div className="flex items-center gap-3 p-2 bg-slate-50 rounded-xl border border-slate-200">
+                        <img
+                          src={settings.static_qr_image_url}
+                          alt="Merchant QR"
+                          className="w-16 h-16 object-contain rounded-lg border border-slate-300 bg-white"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-bold text-slate-800">Custom QR Code Active</p>
+                          <p className="text-[10px] text-slate-500 truncate">Static QR image saved</p>
+                          <button
+                            type="button"
+                            onClick={() => setSettings({ ...settings, static_qr_image_url: undefined })}
+                            className="text-[11px] font-bold text-rose-600 hover:text-rose-700 mt-1"
+                          >
+                            Remove QR Image
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 rounded-xl hover:border-emerald-500 cursor-pointer bg-slate-50/50 hover:bg-emerald-50/20 transition-all text-center">
+                        <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                        <span className="text-xs font-bold text-slate-700">Tap to upload QR image</span>
+                        <span className="text-[10px] text-slate-400">PNG, JPG or WebP (Max 2MB)</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              if (file.size > 2 * 1024 * 1024) {
+                                alert('QR image must be under 2MB');
+                                return;
+                              }
+                              const reader = new FileReader();
+                              reader.onload = (ev) => {
+                                setSettings({
+                                  ...settings,
+                                  static_qr_image_url: ev.target?.result as string,
+                                });
+                              };
+                              reader.readAsDataURL(file);
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
                   </div>
                 </div>
               )}
@@ -1191,6 +1276,61 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                   />
                 </div>
               </div>
+
+              {/* Merchant Static QR Code Upload Section */}
+              <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div>
+                    <h5 className="font-bold text-slate-800 text-xs">Store UPI QR Code (Static Merchant Standee)</h5>
+                    <p className="text-[11px] text-slate-500 mt-0.5 max-w-xl">
+                      Upload your shop's official merchant QR code image (PhonePe, Paytm, Google Pay, BharatPe standee). Once saved, checkout screens and printed bills of supply will use this static QR code directly.
+                    </p>
+                  </div>
+                  {settings.static_qr_image_url ? (
+                    <div className="flex items-center gap-3 shrink-0">
+                      <img
+                        src={settings.static_qr_image_url}
+                        alt="Merchant QR"
+                        className="w-14 h-14 object-contain rounded-lg border border-slate-300 bg-white p-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setSettings({ ...settings, static_qr_image_url: undefined })}
+                        className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors"
+                      >
+                        Remove QR
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:border-emerald-600 text-slate-700 font-bold text-xs shadow-xs hover:bg-emerald-50/30 cursor-pointer flex items-center gap-2 transition-all shrink-0">
+                      <Upload className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Upload QR Code Image</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            if (file.size > 2 * 1024 * 1024) {
+                              alert('QR image must be under 2MB');
+                              return;
+                            }
+                            const reader = new FileReader();
+                            reader.onload = (ev) => {
+                              setSettings({
+                                ...settings,
+                                static_qr_image_url: ev.target?.result as string,
+                              });
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="pt-3 flex justify-end">
@@ -1310,7 +1450,10 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
 
         {/* TAB 3: BULK CSV IMPORTER */}
         {activeTab === 'IMPORT' && (
-          <div className="bg-white rounded-b-2xl p-6 border border-slate-200 shadow-sm space-y-5 text-xs">
+          <div className="space-y-6">
+            <CustomerDataMigrationCard />
+
+            <div className="bg-white rounded-b-2xl p-6 border border-slate-200 shadow-sm space-y-5 text-xs">
             {/* Real Master Agrochemical Catalog (473 Products & 18 Suppliers) Reload */}
             <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -1492,6 +1635,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                 </div>
               </div>
             )}
+            </div>
           </div>
         )}
 
