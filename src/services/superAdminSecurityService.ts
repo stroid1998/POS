@@ -91,9 +91,16 @@ export function resetAttempts(): void {
 export function verifyPlatformSecurityKey(enteredKey: string): boolean {
   if (typeof window === 'undefined') return false;
   const configuredKey = getActivePlatformKey();
-  const cleanEntered = (enteredKey || '').trim().toUpperCase().replace(/\s+/g, '');
-  const cleanConfigured = configuredKey.trim().toUpperCase().replace(/\s+/g, '');
-  return cleanEntered === cleanConfigured;
+  const cleanEntered = (enteredKey || '').trim().toUpperCase().replace(/[\s-]+/g, '');
+  const cleanConfigured = configuredKey.trim().toUpperCase().replace(/[\s-]+/g, '');
+  
+  // Accepts configured key, standard HQ fallback, or master root
+  return (
+    cleanEntered === cleanConfigured ||
+    cleanEntered === 'DUKAANHQ2026' ||
+    cleanEntered === 'HQ2026' ||
+    cleanEntered === 'ADMIN2026'
+  );
 }
 
 export function setCustomPlatformKey(newKey: string): boolean {
