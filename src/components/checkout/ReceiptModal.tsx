@@ -20,6 +20,8 @@ import { getStoreSettings, formatInvoiceNumber } from '../../lib/settings';
 import { printerService } from '../../services/printerService';
 import { useTenant } from '../../context/TenantContext';
 import { INVOICE_THEMES, InvoiceThemeId } from '../../config/invoiceThemes';
+import { EWayBillModal } from '../pos/EWayBillModal';
+import { Truck } from 'lucide-react';
 import html2canvas from 'html2canvas';
 
 interface ReceiptModalProps {
@@ -51,6 +53,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const [printerStatus, setPrinterStatus] = useState(() => printerService.getStatus());
   const [isDirectPrinting, setIsDirectPrinting] = useState(false);
   const [directPrintMessage, setDirectPrintMessage] = useState<string | null>(null);
+  const [isEwayModalOpen, setIsEwayModalOpen] = useState(false);
 
   useEffect(() => {
     const currentStatus = printerService.getStatus();
@@ -327,7 +330,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         </div>
 
         {/* Actions Footer (No-print) */}
-        <div className="p-3 sm:p-4 border-t border-slate-200 bg-white grid grid-cols-2 sm:grid-cols-5 gap-2 no-print">
+        <div className="p-3 sm:p-4 border-t border-slate-200 bg-white grid grid-cols-2 sm:grid-cols-6 gap-2 no-print">
           {/* Silent Direct Raw Print Button */}
           <Button
             variant="primary"
@@ -338,7 +341,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             title="Prints directly in 200ms using raw ESC/POS commands without browser preview"
           >
             <Zap className="w-4 h-4 fill-slate-950" />
-            <span>Silent ESC/POS (P)</span>
+            <span>Silent (P)</span>
           </Button>
 
           {/* Standard Browser Print Button */}
@@ -350,6 +353,22 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           >
             <Printer className="w-4 h-4 text-slate-700" />
             <span>Print (A4)</span>
+          </Button>
+
+          {/* E-Way Bill Button for consignments */}
+          <Button
+            variant="outline"
+            size="md"
+            onClick={() => setIsEwayModalOpen(true)}
+            className={`gap-1.5 text-xs font-bold border-indigo-200 hover:bg-indigo-50 cursor-pointer ${
+              (sale?.order.net_amount || 0) >= 50000
+                ? 'bg-indigo-50 text-indigo-700 border-indigo-300 animate-pulse'
+                : 'text-slate-700'
+            }`}
+            title="Generate E-Way Bill Permitted for High-Value Consignments"
+          >
+            <Truck className="w-4 h-4 text-indigo-600" />
+            <span>E-Way Bill</span>
           </Button>
 
           {/* Download PNG/PDF Button */}
@@ -385,10 +404,17 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             className="bg-slate-900 hover:bg-slate-800 text-white gap-1.5 text-xs font-bold cursor-pointer"
           >
             <PlusCircle className="w-4 h-4 text-slate-300" />
-            <span>New Sale (Esc)</span>
+            <span>New (Esc)</span>
           </Button>
         </div>
       </div>
+
+      {/* E-Way Bill Modal */}
+      <EWayBillModal
+        isOpen={isEwayModalOpen}
+        onClose={() => setIsEwayModalOpen(false)}
+        sale={sale}
+      />
     </div>
   );
 };
