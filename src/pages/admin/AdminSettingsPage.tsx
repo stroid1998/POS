@@ -15,10 +15,22 @@ import {
   CreditCard,
   Building,
   QrCode,
+  Shield,
+  KeyRound,
+  History,
+  CheckCircle2,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { cn } from '../../lib/utils';
+import {
+  setCustomPlatformKey,
+  DEFAULT_PLATFORM_KEY,
+} from '../../services/superAdminSecurityService';
+import {
+  credentialAuditService,
+  CredentialAuditRecord,
+} from '../../services/credentialAuditService';
 
 export const AdminSettingsPage: React.FC = () => {
   const { allTenants } = useTenant();
@@ -26,7 +38,33 @@ export const AdminSettingsPage: React.FC = () => {
 
   const [config, setConfig] = useState<SaasPlatformConfig>(() => getSaasConfig());
   const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('kanwar_gemini_key') || '');
+  const [platformKey, setPlatformKey] = useState(() => localStorage.getItem('dukaanhq_master_sec_hash') || DEFAULT_PLATFORM_KEY);
+  const [keySaveMessage, setKeySaveMessage] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [fleetAuditLogs] = useState<CredentialAuditRecord[]>(() => credentialAuditService.getAllAuditRecords());
+
+  const handleUpdatePlatformKey = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!platformKey || platformKey.trim().length < 8) {
+      setKeySaveMessage('Platform Security Key must be at least 8 characters long.');
+      return;
+    }
+    const ok = setCustomPlatformKey(platformKey.trim());
+    if (ok) {
+      setKeySaveMessage('Platform Security Master Key successfully updated!');
+      credentialAuditService.logCredentialEvent({
+        tenant_id: 'GLOBAL_SUPER_ADMIN',
+        tenant_name: 'DukaanHQ Platform HQ',
+        user_email: 'admin@dukaanhq.com',
+        user_name: 'Super Admin',
+        user_role: 'SUPER_ADMIN',
+        changed_by: 'Super Admin',
+        action: 'PASSWORD_CHANGED',
+        status: 'SUCCESS',
+      });
+      setTimeout(() => setKeySaveMessage(null), 3000);
+    }
+  };
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -310,6 +348,137 @@ export const AdminSettingsPage: React.FC = () => {
             <Download className="w-4 h-4" />
             <span>Download All Tenants JSON ({allTenants.length} Stores)</span>
           </Button>
+        </div>
+
+        {/* Super Admin Platform 2FA Master Key Configuration */}
+        <div
+          className={cn(
+            'border p-6 rounded-2xl space-y-4 transition-colors',
+            isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <h3 className={cn('font-extrabold text-sm uppercase tracking-wider flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
+              <Shield className="w-4 h-4 text-amber-500" />
+              Super Admin 2FA Platform Security Key
+            </h3>
+            <span className="text-[10px] font-mono font-bold bg-amber-500/10 text-amber-500 px-2 py-0.5 rounded">
+              SUPREME AUTHORITY
+            </span>
+          </div>
+          <p className={cn('text-xs', isDark ? 'text-slate-400' : 'text-slate-500')}>
+            Change the supreme Platform Master Key used as 2-factor authentication for Super Admin login. Only you as the platform administrator can update this key.
+          </p>
+
+          {keySaveMessage && (
+            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-500 text-xs flex items-center gap-2">
+              <Check className="w-4 h-4" />
+              <span>{keySaveMessage}</span>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-3 items-end">
+            <div className="flex-1 w-full space-y-1">
+              <label className={cn('text-xs font-bold', isDark ? 'text-slate-300' : 'text-slate-700')}>
+                New Platform Master Key (Min 8 Characters)
+              </label>
+              <Input
+                type="text"
+                value={platformKey}
+                onChange={(e) => setPlatformKey(e.target.value)}
+                placeholder="Enter new master key..."
+                className={cn('font-mono font-bold tracking-wider', isDark ? 'bg-slate-800 border-slate-700 text-amber-300' : 'bg-slate-50 border-slate-200 text-slate-900')}
+              />
+            </div>
+            <Button
+              type="button"
+              onClick={handleUpdatePlatformKey}
+              variant="secondary"
+              className="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 font-bold text-xs flex items-center gap-1.5 cursor-pointer py-2.5 px-4 rounded-xl"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span>Update Master Key</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Global Fleet Credential & Password Change Audit Trail */}
+        <div
+          className={cn(
+            'border p-6 rounded-2xl space-y-4 transition-colors',
+            isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
+          )}
+        >
+          <div className="flex items-center justify-between border-b pb-3 border-slate-800/80">
+            <h3 className={cn('font-extrabold text-sm uppercase tracking-wider flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
+              <History className="w-4 h-4 text-sky-400" />
+              Fleet-Wide Password & Credential Audit Trail
+            </h3>
+            <span className="text-[11px] text-slate-400 font-mono">
+              {fleetAuditLogs.length} Events Logged
+            </span>
+          </div>
+          <p className={cn('text-xs', isDark ? 'text-slate-400' : 'text-slate-500')}>
+            Real-time security governance: Whenever any user, cashier, or store owner changes their password or PIN, the event is immediately captured here for supreme audit protection.
+          </p>
+
+          {fleetAuditLogs.length === 0 ? (
+            <p className={cn('text-xs py-4 text-center', isDark ? 'text-slate-500' : 'text-slate-400')}>
+              No credential modifications detected across tenant stores.
+            </p>
+          ) : (
+            <div className="overflow-x-auto max-h-60 overflow-y-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className={cn('border-b font-bold text-[10px] uppercase', isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500')}>
+                    <th className="py-2 px-2">Time (IST)</th>
+                    <th className="py-2 px-2">Tenant Store</th>
+                    <th className="py-2 px-2">User / Email</th>
+                    <th className="py-2 px-2">Role</th>
+                    <th className="py-2 px-2">Action</th>
+                    <th className="py-2 px-2">Changed By</th>
+                    <th className="py-2 px-2 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/50 font-mono text-[11px]">
+                  {fleetAuditLogs.map((log) => (
+                    <tr key={log.id} className={isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'}>
+                      <td className="py-2 px-2 whitespace-nowrap text-slate-400">
+                        {new Date(log.timestamp).toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </td>
+                      <td className={cn('py-2 px-2 font-bold font-sans', isDark ? 'text-white' : 'text-slate-900')}>
+                        {log.tenant_name || log.tenant_id}
+                      </td>
+                      <td className="py-2 px-2 font-sans">
+                        <span className="font-semibold block">{log.user_name}</span>
+                        <span className="text-[10px] text-slate-400 font-mono">{log.user_email}</span>
+                      </td>
+                      <td className="py-2 px-2 uppercase font-bold text-[10px] text-amber-400">
+                        {log.user_role}
+                      </td>
+                      <td className="py-2 px-2">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 font-bold text-[10px]">
+                          {log.action.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="py-2 px-2 font-sans text-slate-400">{log.changed_by}</td>
+                      <td className="py-2 px-2 text-right">
+                        <span className="text-emerald-400 font-bold flex items-center justify-end gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{log.status}</span>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <div className="flex justify-end">

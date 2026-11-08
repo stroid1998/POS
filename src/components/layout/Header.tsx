@@ -4,9 +4,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { useSync } from '../../hooks/useSync';
 import { Badge } from '../ui/Badge';
-import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus, Store, Shield, Stethoscope, Calendar } from 'lucide-react';
+import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus, Store, Shield, Stethoscope, Calendar, KeyRound } from 'lucide-react';
 import { formatISTDate } from '../../lib/utils';
 import { DiagnosticModal } from '../diagnostic/DiagnosticModal';
+import { ChangePasswordModal } from '../auth/ChangePasswordModal';
 
 interface HeaderProps {
   onOpenDrawer?: () => void;
@@ -18,6 +19,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
   const { tenant } = useTenant();
   const { isSyncing, pendingCount, triggerSync } = useSync();
   const [isDiagnosticOpen, setIsDiagnosticOpen] = useState(false);
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
   const [currentTime, setCurrentTime] = useState<string>(
     formatISTDate(new Date(), {
@@ -190,17 +192,33 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
             </Badge>
           )}
 
+          {/* Change Password / PIN Action */}
+          <button
+            type="button"
+            onClick={() => setIsPasswordModalOpen(true)}
+            title="Change Personal Password or Counter PIN"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-amber-500 hover:bg-amber-50 transition-colors ml-1 cursor-pointer"
+          >
+            <KeyRound className="w-4 h-4" />
+          </button>
+
           {/* Logout Action */}
           <button
             onClick={() => signOut()}
             title="Sign Out"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors ml-1 cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>
         </div>
       </div>
     </header>
+
+    {/* User Password / PIN Change Modal */}
+    <ChangePasswordModal
+      isOpen={isPasswordModalOpen}
+      onClose={() => setIsPasswordModalOpen(false)}
+    />
 
     {/* Diagnostic & Remedy Modal */}
     <DiagnosticModal
