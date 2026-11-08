@@ -28,6 +28,7 @@ import { getAllLocalPurchaseBills, saveLocalPurchaseBill, getAllLocalSuppliers, 
 import { parseDistributorInvoice, ParsedInvoiceResult, fileToBase64 } from '../services/purchaseInvoiceParser';
 import { formatINR } from '../lib/utils';
 import { playBeep, triggerHaptic } from '../lib/sound';
+import { validateUploadedFile } from '../lib/fileValidation';
 
 export const PurchasesPage: React.FC = () => {
   const [bills, setBills] = useState<PurchaseBill[]>([]);
@@ -79,6 +80,13 @@ export const PurchasesPage: React.FC = () => {
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Security check: validate size and binary magic byte signature (PDF or Image)
+    const validation = await validateUploadedFile(file, ['IMAGE', 'PDF']);
+    if (!validation.valid) {
+      alert(validation.error || 'Invalid file format. Please upload a genuine PDF or image.');
+      return;
+    }
 
     setAttachedFile(file);
     const fileUrl = URL.createObjectURL(file);

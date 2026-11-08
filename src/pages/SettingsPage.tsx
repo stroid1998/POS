@@ -1311,11 +1311,12 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            if (file.size > 2 * 1024 * 1024) {
-                              alert('QR image must be under 2MB');
+                            const validation = await validateUploadedFile(file, ['IMAGE']);
+                            if (!validation.valid) {
+                              alert(validation.error || 'Invalid QR image file');
                               return;
                             }
                             const reader = new FileReader();
