@@ -46,6 +46,7 @@ export const AdminSettingsPage: React.FC = () => {
   const [keySaveMessage, setKeySaveMessage] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [fleetAuditLogs] = useState<CredentialAuditRecord[]>(() => credentialAuditService.getAllAuditRecords());
+  const [showAuditModal, setShowAuditModal] = useState(false);
 
   const handleUpdatePlatformKey = (e: React.FormEvent) => {
     e.preventDefault();
@@ -516,81 +517,100 @@ export const AdminSettingsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Global Fleet Credential & Password Change Audit Trail */}
+        {/* Global Fleet Credential & Password Change Audit Trail - Collapsible Panel */}
         <div
           className={cn(
-            'border p-6 rounded-2xl space-y-4 transition-colors',
+            'border rounded-2xl overflow-hidden transition-colors',
             isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
           )}
         >
-          <div className="flex items-center justify-between border-b pb-3 border-slate-800/80">
-            <h3 className={cn('font-extrabold text-sm uppercase tracking-wider flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
-              <History className="w-4 h-4 text-sky-400" />
-              Fleet-Wide Password & Credential Audit Trail
-            </h3>
-            <span className="text-[11px] text-slate-400 font-mono">
-              {fleetAuditLogs.length} Events Logged
-            </span>
-          </div>
-          <p className={cn('text-xs', isDark ? 'text-slate-400' : 'text-slate-500')}>
-            Real-time security governance: Whenever any user, cashier, or store owner changes their password or PIN, the event is immediately captured here for supreme audit protection.
-          </p>
+          <button
+            type="button"
+            onClick={() => setShowAuditModal(!showAuditModal)}
+            className="w-full p-5 flex items-center justify-between text-left hover:bg-slate-800/20 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center">
+                <History className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className={cn('font-extrabold text-sm uppercase tracking-wider', isDark ? 'text-white' : 'text-slate-900')}>
+                  Fleet-Wide Password &amp; Credential Audit Ledger
+                </h3>
+                <p className={cn('text-xs', isDark ? 'text-slate-400' : 'text-slate-500')}>
+                  Immutable security governance across all tenant cashiers, managers, and store owners.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 font-bold">
+                {fleetAuditLogs.length} Events Logged
+              </span>
+              <span className="text-xs text-slate-400 font-bold px-2 py-1 rounded bg-slate-800">
+                {showAuditModal ? 'Collapse ▲' : 'Inspect Ledger ▼'}
+              </span>
+            </div>
+          </button>
 
-          {fleetAuditLogs.length === 0 ? (
-            <p className={cn('text-xs py-4 text-center', isDark ? 'text-slate-500' : 'text-slate-400')}>
-              No credential modifications detected across tenant stores.
-            </p>
-          ) : (
-            <div className="overflow-x-auto max-h-60 overflow-y-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className={cn('border-b font-bold text-[10px] uppercase', isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500')}>
-                    <th className="py-2 px-2">Time (IST)</th>
-                    <th className="py-2 px-2">Tenant Store</th>
-                    <th className="py-2 px-2">User / Email</th>
-                    <th className="py-2 px-2">Role</th>
-                    <th className="py-2 px-2">Action</th>
-                    <th className="py-2 px-2">Changed By</th>
-                    <th className="py-2 px-2 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/50 font-mono text-[11px]">
-                  {fleetAuditLogs.map((log) => (
-                    <tr key={log.id} className={isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'}>
-                      <td className="py-2 px-2 whitespace-nowrap text-slate-400">
-                        {new Date(log.timestamp).toLocaleString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </td>
-                      <td className={cn('py-2 px-2 font-bold font-sans', isDark ? 'text-white' : 'text-slate-900')}>
-                        {log.tenant_name || log.tenant_id}
-                      </td>
-                      <td className="py-2 px-2 font-sans">
-                        <span className="font-semibold block">{log.user_name}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">{log.user_email}</span>
-                      </td>
-                      <td className="py-2 px-2 uppercase font-bold text-[10px] text-amber-400">
-                        {log.user_role}
-                      </td>
-                      <td className="py-2 px-2">
-                        <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 font-bold text-[10px]">
-                          {log.action.replace('_', ' ')}
-                        </span>
-                      </td>
-                      <td className="py-2 px-2 font-sans text-slate-400">{log.changed_by}</td>
-                      <td className="py-2 px-2 text-right">
-                        <span className="text-emerald-400 font-bold flex items-center justify-end gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>{log.status}</span>
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {showAuditModal && (
+            <div className="p-6 border-t border-slate-800/80 space-y-4">
+              {fleetAuditLogs.length === 0 ? (
+                <p className={cn('text-xs py-4 text-center', isDark ? 'text-slate-500' : 'text-slate-400')}>
+                  No credential modifications detected across tenant stores.
+                </p>
+              ) : (
+                <div className="overflow-x-auto max-h-72 overflow-y-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className={cn('border-b font-bold text-[10px] uppercase', isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500')}>
+                        <th className="py-2 px-2">Time (IST)</th>
+                        <th className="py-2 px-2">Tenant Store</th>
+                        <th className="py-2 px-2">User / Email</th>
+                        <th className="py-2 px-2">Role</th>
+                        <th className="py-2 px-2">Action</th>
+                        <th className="py-2 px-2">Changed By</th>
+                        <th className="py-2 px-2 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/50 font-mono text-[11px]">
+                      {fleetAuditLogs.map((log) => (
+                        <tr key={log.id} className={isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'}>
+                          <td className="py-2 px-2 whitespace-nowrap text-slate-400">
+                            {new Date(log.timestamp).toLocaleString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </td>
+                          <td className={cn('py-2 px-2 font-bold font-sans', isDark ? 'text-white' : 'text-slate-900')}>
+                            {log.tenant_name || log.tenant_id}
+                          </td>
+                          <td className="py-2 px-2 font-sans">
+                            <span className="font-semibold block">{log.user_name}</span>
+                            <span className="text-[10px] text-slate-400 font-mono">{log.user_email}</span>
+                          </td>
+                          <td className="py-2 px-2 uppercase font-bold text-[10px] text-amber-400">
+                            {log.user_role}
+                          </td>
+                          <td className="py-2 px-2">
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 font-bold text-[10px]">
+                              {log.action.replace('_', ' ')}
+                            </span>
+                          </td>
+                          <td className="py-2 px-2 font-sans text-slate-400">{log.changed_by}</td>
+                          <td className="py-2 px-2 text-right">
+                            <span className="text-emerald-400 font-bold flex items-center justify-end gap-1">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>{log.status}</span>
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>

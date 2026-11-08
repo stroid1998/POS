@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   TrendingUp,
   Lock,
@@ -8,6 +9,8 @@ import {
   CheckCircle2,
   Calendar,
   FileSpreadsheet,
+  ShieldCheck,
+  History,
 } from 'lucide-react';
 import { Badge } from '../components/ui/Badge';
 import { formatINR } from '../lib/utils';
@@ -16,13 +19,20 @@ import { db } from '../lib/db';
 import { Customer, Product, Order } from '../types/database';
 import { GstReportModal } from '../components/reports/GstReportModal';
 import { AuditDetailModal, AuditDrillDownType, ProductMarginItem } from '../components/audit/AuditDetailModal';
+import { credentialAuditService, CredentialAuditRecord } from '../services/credentialAuditService';
+import { useTenant } from '../context/TenantContext';
 
 export const AuditPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { tenant } = useTenant();
+  const activeTab = searchParams.get('tab') === 'security' ? 'security' : 'financial';
+
   const [margins, setMargins] = useState<ProductMarginItem[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [isGstModalOpen, setIsGstModalOpen] = useState(false);
+  const [securityLogs, setSecurityLogs] = useState<CredentialAuditRecord[]>([]);
 
   // Drill-down Detail Modal State
   const [drillDownType, setDrillDownType] = useState<AuditDrillDownType | null>(null);
@@ -37,6 +47,12 @@ export const AuditPage: React.FC = () => {
   const [cashTotal, setCashTotal] = useState(0);
   const [upiTotal, setUpiTotal] = useState(0);
   const [khataTotal, setKhataTotal] = useState(0);
+
+  useEffect(() => {
+    if (tenant?.id) {
+      setSecurityLogs(credentialAuditService.getTenantAuditRecords(tenant.id));
+    }
+  }, [tenant?.id]);
 
   useEffect(() => {
     const fetchAuditData = async () => {
@@ -175,8 +191,8 @@ export const AuditPage: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">Sales Report</h1>
-            <p className="text-xs text-slate-500">POS summary & financial audit</p>
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">Sales &amp; Security Report</h1>
+            <p className="text-xs text-slate-500">POS summary, financial &amp; security audit</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -193,6 +209,81 @@ export const AuditPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Mobile Tab Switcher */}
+        <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setSearchParams({ tab: 'financial' })}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              activeTab === 'financial' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            Financial KPIs
+          </button>
+          <button
+            type="button"
+            onClick={() => setSearchParams({ tab: 'security' })}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+              activeTab === 'security' ? 'bg-amber-600 text-white shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Security Audit</span>
+            {securityLogs.length > 0 && (
+              <span className="text-[10px] bg-amber-800 text-amber-100 px-1.5 rounded-full font-mono font-bold">
+                {securityLogs.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {activeTab === 'security' ? (
+          <div className="space-y-3">
+            <div className="bg-white rounded-2xl p-4 border border-[#e2edf0] shadow-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <History className="w-4 h-4 text-amber-600" />
+                  <span className="text-xs font-black uppercase text-slate-900 tracking-wider">
+                    Staff Credential Trail
+                  </span>
+                </div>
+                <span className="text-[11px] font-mono font-bold text-slate-500">
+                  {securityLogs.length} events
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Immutable ledger of all password and PIN updates across cashiers and staff.
+              </p>
+            </div>
+
+            {securityLogs.length === 0 ? (
+              <div className="bg-white rounded-2xl p-6 text-center border border-[#e2edf0] text-slate-400 text-xs">
+                No staff password updates recorded.
+              </div>
+            ) : (
+              securityLogs.map((log) => (
+                <div key={log.id} className="bg-white rounded-2xl p-3 border border-[#e2edf0] shadow-xs space-y-1 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900">{log.user_name}</span>
+                    <span className="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-mono text-[10px] font-bold">
+                      {log.action.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span className="font-mono">{log.user_email}</span>
+                    <span className="uppercase font-bold text-[10px]">{log.user_role}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-100">
+                    <span>By: {log.changed_by}</span>
+                    <span>{new Date(log.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        ) : (
+          <>
 
         {/* 2x2 Grid of KPI Cards (Screen 6) - All Clickable for Instant Drill-Down */}
         <div className="grid grid-cols-2 gap-3">
@@ -313,6 +404,8 @@ export const AuditPage: React.FC = () => {
             ))
           )}
         </div>
+          </>
+        )}
       </div>
 
       {/* ============================================================ */}
@@ -330,7 +423,7 @@ export const AuditPage: React.FC = () => {
               </Badge>
             </div>
             <p className="text-xs sm:text-sm text-slate-400">
-              Wholesale landed costs, distributor margins, and daily register reconciliation. Strictly gated via Postgres RLS.
+              Wholesale landed costs, distributor margins, daily register reconciliation, and staff security audit ledger. Strictly gated via Postgres RLS.
             </p>
           </div>
 
@@ -349,6 +442,136 @@ export const AuditPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Tab Switcher: Financial & Margins vs Security & Credential Audit */}
+        <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+          <button
+            type="button"
+            onClick={() => setSearchParams({ tab: 'financial' })}
+            className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'financial'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <PieChart className="w-4 h-4 text-emerald-400" />
+            <span>Financial Audit & Wholesale Margins</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSearchParams({ tab: 'security' })}
+            className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer ${
+              activeTab === 'security'
+                ? 'bg-amber-600 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4 text-amber-300" />
+            <span>Security & Staff Credential Audit</span>
+            {securityLogs.length > 0 && (
+              <span className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] font-bold ${
+                activeTab === 'security' ? 'bg-amber-800 text-amber-100' : 'bg-amber-100 text-amber-800'
+              }`}>
+                {securityLogs.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {activeTab === 'security' ? (
+          /* ============================================================ */
+          /* SECURITY & CREDENTIAL AUDIT TAB                              */
+          /* ============================================================ */
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600">
+                    <History className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-base text-slate-900">
+                      Store Password & PIN Security Audit Ledger
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Immutable record of all password updates, PIN overrides, and credential resets. Only accessible by Store Owner & Super Admin.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono bg-slate-100 text-slate-700 font-bold px-2.5 py-1 rounded-lg">
+                    {securityLogs.length} Events Logged
+                  </span>
+                </div>
+              </div>
+
+              {securityLogs.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 space-y-2">
+                  <ShieldCheck className="w-8 h-8 mx-auto text-slate-300" />
+                  <p className="text-sm font-semibold text-slate-600">No credential modifications recorded yet.</p>
+                  <p className="text-xs text-slate-400">
+                    Whenever an owner, manager, or cashier changes passwords or unlocks a terminal, the audit record is captured here.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full text-left text-xs text-slate-700">
+                    <thead className="bg-slate-50 border-b border-slate-200 font-bold text-slate-500 text-[10px] uppercase">
+                      <tr>
+                        <th className="py-3 px-4">Time (IST)</th>
+                        <th className="py-3 px-4">Staff Member</th>
+                        <th className="py-3 px-4">Role</th>
+                        <th className="py-3 px-4">Security Action</th>
+                        <th className="py-3 px-4">Authorized By</th>
+                        <th className="py-3 px-4 text-right">Audit Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                      {securityLogs.map((log) => (
+                        <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3 px-4 whitespace-nowrap text-slate-500">
+                            {new Date(log.timestamp).toLocaleString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </td>
+                          <td className="py-3 px-4 font-semibold text-slate-900 font-sans">
+                            {log.user_name}
+                            <span className="block text-[10px] text-slate-400 font-mono">{log.user_email}</span>
+                          </td>
+                          <td className="py-3 px-4 uppercase font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                              {log.user_role}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4">
+                            <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-800 font-bold text-[10px]">
+                              {log.action.replace('_', ' ')}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-slate-700 font-sans font-medium">{log.changed_by}</td>
+                          <td className="py-3 px-4 text-right">
+                            <span className="text-emerald-700 font-bold inline-flex items-center gap-1 font-sans">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>{log.status}</span>
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* ============================================================ */
+          /* FINANCIAL AUDIT & MARGINS TAB                                */
+          /* ============================================================ */
+          <>
 
       {/* KPI Cards - Clickable for Instant Full Drill-Down */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -529,6 +752,8 @@ export const AuditPage: React.FC = () => {
           </div>
         )}
       </div>
+          </>
+        )}
       </div>
 
       {/* GSTR-1 & CA Tax Report Modal */}
