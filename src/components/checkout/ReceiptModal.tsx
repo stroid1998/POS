@@ -10,6 +10,7 @@ import {
   Zap,
   Usb,
   Check,
+  Download,
 } from 'lucide-react';
 import { CompletedSale, generateWhatsAppReceiptUrl } from '../../lib/receipt';
 import { ThermalReceipt } from '../receipt/ThermalReceipt';
@@ -18,6 +19,7 @@ import { Button } from '../ui/Button';
 import { getStoreSettings, formatInvoiceNumber } from '../../lib/settings';
 import { printerService } from '../../services/printerService';
 import { useTenant } from '../../context/TenantContext';
+import { INVOICE_THEMES, InvoiceThemeId } from '../../config/invoiceThemes';
 import html2canvas from 'html2canvas';
 
 interface ReceiptModalProps {
@@ -41,6 +43,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const [paperWidth, setPaperWidth] = useState<'80mm' | '58mm'>(
     storeSettings.default_paper_width || '80mm'
   );
+  const selectedInvoiceTheme: InvoiceThemeId =
+    storeSettings.invoice_theme_id ||
+    (tenant.sector === 'pharmacy' ? 'minimal_compact' : tenant.sector === 'agri' ? 'modern_emerald' : 'classic_gst');
 
   const [isCapturing, setIsCapturing] = useState(false);
   const [printerStatus, setPrinterStatus] = useState(() => printerService.getStatus());
@@ -48,8 +53,16 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const [directPrintMessage, setDirectPrintMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setPrinterStatus(printerService.getStatus());
-  }, [isOpen]);
+    const currentStatus = printerService.getStatus();
+    setPrinterStatus(currentStatus);
+    // Auto-adjust bill format based on connected hardware:
+    // If a physical USB/Bluetooth thermal printer is paired, default to 'thermal' roll format automatically
+    if (currentStatus.connected) {
+      setBillFormat('thermal');
+    } else {
+      setBillFormat(storeSettings.default_invoice_format || 'bill_of_supply');
+    }
+  }, [isOpen, storeSettings.default_invoice_format]);
 
   const handlePairUsb = async () => {
     const result = await printerService.requestUsbPrinter();
@@ -136,6 +149,26 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       }
     } else {
       fallbackWhatsApp();
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    const receiptElement = document.getElementById('receipt-capture-area');
+    if (!receiptElement) return;
+    setIsCapturing(true);
+    try {
+      const canvas = await html2canvas(receiptElement, { scale: 2, backgroundColor: '#ffffff' });
+      const imgData = canvas.toDataURL('image/png');
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.href = imgData;
+      downloadAnchor.download = `Invoice-${formattedInvoiceNo}.png`;
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      document.body.removeChild(downloadAnchor);
+    } catch (err) {
+      console.error('Failed to download invoice image/PDF:', err);
+    } finally {
+      setIsCapturing(false);
     }
   };
 
@@ -244,6 +277,17 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             </div>
           </div>
 
+          {/* Invoice Template (Clean Professional Badge) */}
+          {billFormat === 'bill_of_supply' && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-400 font-medium text-[10px] uppercase tracking-wider">Template:</span>
+              <span className="bg-white border border-slate-200 px-2 py-0.5 rounded-lg text-xs font-bold text-slate-700 shadow-2xs flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>{INVOICE_THEMES[selectedInvoiceTheme]?.name || 'Classic GST'}</span>
+              </span>
+            </div>
+          )}
+
           {billFormat === 'thermal' && (
             <div className="flex items-center gap-1.5">
               <span className="text-slate-500 font-medium text-[11px]">Roll Size:</span>
@@ -275,7 +319,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         <div className="flex-1 overflow-y-auto p-2 sm:p-4 bg-slate-100/70 flex justify-center">
           <div id="receipt-capture-area" className={billFormat === 'bill_of_supply' ? 'w-full' : 'bg-white p-4 rounded-xl shadow-sm border border-slate-200 w-full max-w-[340px]'}>
             {billFormat === 'bill_of_supply' ? (
-              <BillOfSupplyReceipt sale={sale} settings={storeSettings} />
+              <BillOfSupplyReceipt sale={sale} settings={storeSettings} themeId={selectedInvoiceTheme} />
             ) : (
               <ThermalReceipt sale={sale} paperWidth={paperWidth} />
             )}
@@ -283,7 +327,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         </div>
 
         {/* Actions Footer (No-print) */}
-        <div className="p-3 sm:p-4 border-t border-slate-200 bg-white grid grid-cols-1 sm:grid-cols-4 gap-2 no-print">
+        <div className="p-3 sm:p-4 border-t border-slate-200 bg-white grid grid-cols-2 sm:grid-cols-5 gap-2 no-print">
           {/* Silent Direct Raw Print Button */}
           <Button
             variant="primary"
@@ -294,7 +338,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             title="Prints directly in 200ms using raw ESC/POS commands without browser preview"
           >
             <Zap className="w-4 h-4 fill-slate-950" />
-            <span>Silent ESC/POS Print (P)</span>
+            <span>Silent ESC/POS (P)</span>
           </Button>
 
           {/* Standard Browser Print Button */}
@@ -305,7 +349,20 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             className="gap-1.5 text-xs font-bold border-slate-300 hover:bg-slate-50 cursor-pointer"
           >
             <Printer className="w-4 h-4 text-slate-700" />
-            <span>Browser Print</span>
+            <span>Print (A4)</span>
+          </Button>
+
+          {/* Download PNG/PDF Button */}
+          <Button
+            variant="outline"
+            size="md"
+            onClick={handleDownloadPdf}
+            isLoading={isCapturing}
+            className="gap-1.5 text-xs font-bold border-slate-300 hover:bg-slate-50 cursor-pointer text-slate-800"
+            title="Download HD Invoice image file to device"
+          >
+            <Download className="w-4 h-4 text-emerald-600" />
+            <span>Save / PDF</span>
           </Button>
 
           {/* WhatsApp Share Button */}

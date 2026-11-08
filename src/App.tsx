@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -6,44 +6,60 @@ import { OwnerRoute } from './components/auth/OwnerRoute';
 import { ManagerRoute } from './components/auth/ManagerRoute';
 import { StaffRoute } from './components/auth/StaffRoute';
 import { AppLayout } from './components/layout/AppLayout';
+
+// Critical Direct Imports (Cashier POS & Core Shell for Instant Offline Boot)
 import { LoginPage } from './pages/LoginPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { SuperAdminAuthPage } from './pages/SuperAdminAuthPage';
-import { HomePage } from './pages/HomePage';
 import { PosPage } from './pages/PosPage';
-import { LedgerPage } from './pages/LedgerPage';
 import { ProductsPage } from './pages/ProductsPage';
-import { PurchasesPage } from './pages/PurchasesPage';
-import { SuppliersPage } from './pages/SuppliersPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { AuditPage } from './pages/AuditPage';
-import { UnauthorizedPage } from './pages/UnauthorizedPage';
-import { CrmPage } from './pages/CrmPage';
-import { StorePage } from './pages/StorePage';
-import { MarketingPage } from './pages/MarketingPage';
-import { FinancePage } from './pages/FinancePage';
-import { WarehousePage } from './pages/WarehousePage';
-import { PurchasePlanningPage } from './pages/PurchasePlanningPage';
-import { FieldSalesPage } from './pages/FieldSalesPage';
-import { DeliveryPage } from './pages/DeliveryPage';
-import { BiDashboardPage } from './pages/BiDashboardPage';
-import { HelpDeskPage } from './pages/HelpDeskPage';
-import { CropCalendarPage } from './pages/CropCalendarPage';
-import { AdminLayout } from './components/admin/AdminLayout';
-import { AdminTenantsPage } from './pages/admin/AdminTenantsPage';
-import { AdminBroadcastsPage } from './pages/admin/AdminBroadcastsPage';
-import { AdminCatalogPage } from './pages/admin/AdminCatalogPage';
-import { AdminIntegrationsPage } from './pages/admin/AdminIntegrationsPage';
-import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
-import { AdminPlansPage } from './pages/admin/AdminPlansPage';
-import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
-import { SuperAdminRoute } from './components/auth/SuperAdminRoute';
+import { LedgerPage } from './pages/LedgerPage';
+
+// Lazy Loaded Non-Critical & Administrative Routes (Code Splitting)
+const ResetPasswordPage = React.lazy(() => import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
+const SuperAdminAuthPage = React.lazy(() => import('./pages/SuperAdminAuthPage').then((m) => ({ default: m.SuperAdminAuthPage })));
+const HomePage = React.lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
+const PurchasesPage = React.lazy(() => import('./pages/PurchasesPage').then((m) => ({ default: m.PurchasesPage })));
+const SuppliersPage = React.lazy(() => import('./pages/SuppliersPage').then((m) => ({ default: m.SuppliersPage })));
+const SettingsPage = React.lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const AuditPage = React.lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })));
+const UnauthorizedPage = React.lazy(() => import('./pages/UnauthorizedPage').then((m) => ({ default: m.UnauthorizedPage })));
+const CrmPage = React.lazy(() => import('./pages/CrmPage').then((m) => ({ default: m.CrmPage })));
+const StorePage = React.lazy(() => import('./pages/StorePage').then((m) => ({ default: m.StorePage })));
+const MarketingPage = React.lazy(() => import('./pages/MarketingPage').then((m) => ({ default: m.MarketingPage })));
+const FinancePage = React.lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
+const WarehousePage = React.lazy(() => import('./pages/WarehousePage').then((m) => ({ default: m.WarehousePage })));
+const PurchasePlanningPage = React.lazy(() => import('./pages/PurchasePlanningPage').then((m) => ({ default: m.PurchasePlanningPage })));
+const FieldSalesPage = React.lazy(() => import('./pages/FieldSalesPage').then((m) => ({ default: m.FieldSalesPage })));
+const DeliveryPage = React.lazy(() => import('./pages/DeliveryPage').then((m) => ({ default: m.DeliveryPage })));
+const BiDashboardPage = React.lazy(() => import('./pages/BiDashboardPage').then((m) => ({ default: m.BiDashboardPage })));
+const HelpDeskPage = React.lazy(() => import('./pages/HelpDeskPage').then((m) => ({ default: m.HelpDeskPage })));
+const CropCalendarPage = React.lazy(() => import('./pages/CropCalendarPage').then((m) => ({ default: m.CropCalendarPage })));
+
+// Super Admin Suite (Lazy Loaded)
+const AdminLayout = React.lazy(() => import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
+const AdminTenantsPage = React.lazy(() => import('./pages/admin/AdminTenantsPage').then((m) => ({ default: m.AdminTenantsPage })));
+const AdminBroadcastsPage = React.lazy(() => import('./pages/admin/AdminBroadcastsPage').then((m) => ({ default: m.AdminBroadcastsPage })));
+const AdminCatalogPage = React.lazy(() => import('./pages/admin/AdminCatalogPage').then((m) => ({ default: m.AdminCatalogPage })));
+const AdminIntegrationsPage = React.lazy(() => import('./pages/admin/AdminIntegrationsPage').then((m) => ({ default: m.AdminIntegrationsPage })));
+const AdminAnalyticsPage = React.lazy(() => import('./pages/admin/AdminAnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage })));
+const AdminPlansPage = React.lazy(() => import('./pages/admin/AdminPlansPage').then((m) => ({ default: m.AdminPlansPage })));
+const AdminSettingsPage = React.lazy(() => import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })));
+const SuperAdminRoute = React.lazy(() => import('./components/auth/SuperAdminRoute').then((m) => ({ default: m.SuperAdminRoute })));
 
 export const App: React.FC = () => {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
-        <Routes>
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                <span className="text-white text-xs font-bold tracking-wider font-mono">LOADING STRATA POS...</span>
+              </div>
+            </div>
+          }
+        >
+          <Routes>
           {/* Public Auth Screen */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -245,6 +261,7 @@ export const App: React.FC = () => {
           {/* Catch-all redirect */}
           <Route path="*" element={<Navigate to="/pos" replace />} />
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

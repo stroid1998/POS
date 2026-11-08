@@ -1,4 +1,5 @@
 import { PurchaseBillItem, UnitMeasure } from '../types/database';
+import { getSaasConfig } from './saasPlatformService';
 
 export interface ParsedInvoiceResult {
   supplier_name: string;
@@ -61,9 +62,11 @@ export async function parseDistributorInvoice(file: File): Promise<ParsedInvoice
     try {
       const base64Data = await fileToBase64(file);
       const mimeType = file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+      const saasConfig = getSaasConfig();
+      const activeModel = saasConfig.active_ai_model || 'gemini-1.5-flash';
 
-      // Use gemini-1.5-flash or gemini-2.0-flash
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      // Dynamic Gemini model endpoint chosen from Super Admin settings
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
 
       const systemInstruction = `You are an expert Agrochemical Inward Invoice OCR Specialist for Kanwar Enterprises (Shali Bazar, Theog, Shimla, Himachal Pradesh).
 Extract all supplier information, invoice metadata, and line items from this Indian purchase bill (e.g. Bayer, Syngenta, Dhanuka, UPL, BASF, Indo-Fil, Crystal, Coromandel).

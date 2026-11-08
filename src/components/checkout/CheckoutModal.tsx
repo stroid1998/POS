@@ -24,7 +24,7 @@ import { db, enqueueOfflineOrder } from '../../lib/db';
 import { syncEngine } from '../../services/syncEngine';
 import { formatINR } from '../../lib/utils';
 import { generateClientOrderId, generateInvoiceNumber, CompletedSale } from '../../lib/receipt';
-import { formatInvoiceNumber } from '../../lib/settings';
+import { formatInvoiceNumber, getStoreSettings } from '../../lib/settings';
 import { PaymentMode, Order } from '../../types/database';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 import { OwnerPinModal } from './OwnerPinModal';
@@ -201,7 +201,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Customer search picker modal state
   const [showCustomerPicker, setShowCustomerPicker] = useState<boolean>(false);
 
-  const merchantVpa = 'kanwar.enterprises@upi';
+  const [activeStoreSettings, setActiveStoreSettings] = useState(() => getStoreSettings());
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveStoreSettings(getStoreSettings());
+    }
+  }, [isOpen]);
+
+  const merchantVpa = activeStoreSettings.upi_vpa || 'kanwar.enterprises@upi';
 
   // Keep cash tendered in sync when netAmount changes if it matched previous ceil
   useEffect(() => {
@@ -211,9 +219,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Generate dynamic UPI QR Code with Hardened NPCI VPA Validation
   useEffect(() => {
     if (paymentMode === 'UPI') {
+      // If store owner uploaded a static merchant QR code image, use it directly
+      if (activeStoreSettings.static_qr_image_url) {
+        setUpiQrDataUrl(activeStoreSettings.static_qr_image_url);
+        return;
+      }
+
       const upiUrl = buildSafeUpiUri({
         vpa: merchantVpa,
-        name: 'Kanwar Enterprises',
+        name: activeStoreSettings.store_name || 'Kanwar Enterprises',
         amountRupees: netAmount,
         note: `Counter Bill ${Math.floor(1000 + Math.random() * 9000)}`,
       });
@@ -224,7 +238,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           .catch((err) => console.error('Error generating UPI QR code:', err));
       }
     }
-  }, [paymentMode, netAmount]);
+  }, [paymentMode, netAmount, activeStoreSettings.static_qr_image_url, merchantVpa, activeStoreSettings.store_name]);
 
   if (!isOpen) return null;
 
@@ -1121,11 +1135,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                   {upiQrDataUrl ? (
                     <div className="p-2 bg-white rounded-xl border border-slate-200 shadow-xs">
-                      <img src={upiQrDataUrl} alt="UPI Dynamic QR" className="w-44 h-44 rounded-lg" />
+                      <img
+                        src={upiQrDataUrl}
+                        alt="UPI Merchant QR"
+                        className="w-44 h-44 rounded-lg object-contain"
+                      />
                     </div>
                   ) : (
                     <div className="w-44 h-44 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 text-xs">
-                      Generating Dynamic QR...
+                      Generating QR...
                     </div>
                   )}
 
@@ -1134,7 +1152,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       {formatINR(netAmount)}
                     </p>
                     <p className="text-[10px] text-slate-500 font-mono">
-                      Pay to: <strong className="text-teal-900">kanwar.enterprises@upi</strong>
+                      Pay to: <strong className="text-teal-900">{merchantVpa}</strong>
                     </p>
                   </div>
 

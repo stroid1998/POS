@@ -12,6 +12,7 @@ export interface SaasPlatformConfig {
   bank_ifsc: string;                 // e.g. "HDFC0001234"
   bank_account_holder: string;       // e.g. "DukaanHQ Cloud Technologies"
   gemini_api_key?: string;
+  active_ai_model?: string;          // e.g. "gemini-1.5-flash", "gemini-2.0-flash", "gemini-1.5-pro"
 }
 
 export const DEFAULT_SAAS_CONFIG: SaasPlatformConfig = {
@@ -26,6 +27,7 @@ export const DEFAULT_SAAS_CONFIG: SaasPlatformConfig = {
   bank_ifsc: 'HDFC0001234',
   bank_account_holder: 'DukaanHQ Cloud Technologies Pvt Ltd',
   gemini_api_key: '',
+  active_ai_model: 'gemini-1.5-flash',
 };
 
 const SAAS_CONFIG_KEY = 'dukaanhq_saas_platform_config';

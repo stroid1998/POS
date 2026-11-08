@@ -4,17 +4,21 @@ import { CompletedSale } from '../../lib/receipt';
 import { StoreSettings } from '../../types/database';
 import { getStoreSettings, formatInvoiceNumber } from '../../lib/settings';
 import { amountToIndianWords } from '../../lib/numberToWords';
+import { INVOICE_THEMES, InvoiceThemeId } from '../../config/invoiceThemes';
 
 interface BillOfSupplyReceiptProps {
   sale: CompletedSale;
   settings?: StoreSettings;
+  themeId?: InvoiceThemeId;
 }
 
 export const BillOfSupplyReceipt: React.FC<BillOfSupplyReceiptProps> = ({
   sale,
   settings: propSettings,
+  themeId = 'classic_gst',
 }) => {
   const settings = propSettings || getStoreSettings();
+  const theme = INVOICE_THEMES[themeId] || INVOICE_THEMES.classic_gst;
   const { order, items, customer } = sale;
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -66,44 +70,52 @@ export const BillOfSupplyReceipt: React.FC<BillOfSupplyReceiptProps> = ({
   }, [upiString]);
 
   return (
-    <div className="bill-of-supply-print bg-white text-slate-900 font-sans p-6 max-w-3xl mx-auto border border-slate-300 shadow-sm print:shadow-none print:border-none print:p-2 print:max-w-none text-xs leading-normal select-text">
+    <div className={`bill-of-supply-print bg-white text-slate-900 ${theme.fontFamily} p-6 max-w-3xl mx-auto border ${theme.accentBorder} shadow-sm print:shadow-none print:border-none print:p-2 print:max-w-none text-xs leading-normal select-text`}>
+      {/* Dynamic Theme Banner Pill (No-print) */}
+      <div className="flex items-center justify-between no-print pb-2 mb-2 border-b border-slate-100 text-[10px] text-slate-400">
+        <span>Template Style: <strong className="text-slate-700 font-semibold">{theme.name}</strong></span>
+        <span className="bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-mono font-bold uppercase">{theme.badge}</span>
+      </div>
+
       {/* ======================================================== */}
       {/* 1. TOP HEADER & INVOICE META                             */}
       {/* ======================================================== */}
-      <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-4 border-b border-slate-300">
+      <div className={`flex flex-col sm:flex-row justify-between items-start gap-4 p-4 rounded-2xl ${theme.headerBg} ${theme.headerText} mb-4`}>
         {/* Left: Brand / Shop Details */}
         <div className="flex items-start gap-3.5">
           {/* Logo Badge */}
-          <div className="w-14 h-14 rounded-2xl bg-[#1b4332] text-white flex flex-col items-center justify-center font-black shadow-xs shrink-0 border border-[#2d6a4f]">
-            <span className="text-lg tracking-wider leading-none">KE</span>
-            <span className="text-[8px] uppercase tracking-widest text-emerald-200 mt-0.5">THEOG</span>
+          <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-xs text-white flex flex-col items-center justify-center font-black shadow-xs shrink-0 border border-white/20">
+            <span className="text-lg tracking-wider leading-none">
+              {(settings.store_name || 'KE').slice(0, 2).toUpperCase()}
+            </span>
+            <span className="text-[8px] uppercase tracking-widest text-white/80 mt-0.5">STORE</span>
           </div>
 
           <div>
-            <h1 className="font-extrabold text-lg text-slate-900 tracking-wide uppercase">
+            <h1 className="font-extrabold text-lg text-inherit tracking-wide uppercase">
               {settings.store_name || 'KANWAR ENTERPRISES'}
             </h1>
-            <p className="text-[11px] text-slate-600 font-medium">
+            <p className="text-[11px] text-white/80 font-medium">
               {settings.address || 'Shali Bazar , Theog , THEOG, Himachal Pradesh, 171212'}
             </p>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-700 font-semibold mt-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/90 font-semibold mt-1">
               <span>
-                GSTIN : <strong className="font-mono text-slate-900">{settings.gstin || '02AYPPS3238K1Z2'}</strong>
+                GSTIN : <strong className="font-mono">{settings.gstin || '02AYPPS3238K1Z2'}</strong>
               </span>
               <span>•</span>
               <span>
-                Mobile : <strong className="font-mono text-slate-900">{settings.phone || '8219740484'}</strong>
+                Mobile : <strong className="font-mono">{settings.phone || '8219740484'}</strong>
               </span>
             </div>
           </div>
         </div>
 
         {/* Right: Bill of Supply & Document Meta */}
-        <div className="text-right sm:min-w-[200px] shrink-0">
-          <h2 className="text-base font-black text-slate-900 uppercase tracking-tight">
+        <div className="text-right sm:min-w-[200px] shrink-0 text-inherit">
+          <h2 className="text-base font-black uppercase tracking-tight">
             BILL OF SUPPLY
           </h2>
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+          <p className="text-[10px] font-bold text-white/70 uppercase tracking-wider mb-2">
             [ ORIGINAL FOR RECIPIENT ]
           </p>
 
@@ -294,8 +306,16 @@ export const BillOfSupplyReceipt: React.FC<BillOfSupplyReceiptProps> = ({
 
             {/* QR Code and UPI ID */}
             <div className="p-2.5 flex items-center justify-center gap-4">
-              <div className="border border-slate-200 p-1 rounded-md bg-white shadow-xs shrink-0">
-                <canvas ref={qrCanvasRef} className="w-[84px] h-[84px] block" />
+              <div className="border border-slate-200 p-1 rounded-md bg-white shadow-xs shrink-0 flex items-center justify-center">
+                {settings.static_qr_image_url ? (
+                  <img
+                    src={settings.static_qr_image_url}
+                    alt="Merchant UPI QR"
+                    className="w-[84px] h-[84px] object-contain block rounded"
+                  />
+                ) : (
+                  <canvas ref={qrCanvasRef} className="w-[84px] h-[84px] block" />
+                )}
               </div>
               <div className="text-left text-[10px]">
                 <p className="text-slate-500">Scan QR Code or pay to</p>

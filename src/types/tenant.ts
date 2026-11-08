@@ -43,6 +43,7 @@ export interface TenantQuotaLimits {
   max_staff: number;
   max_monthly_bills: number;
   max_storage_mb: number;
+  max_monthly_ai_scans?: number; // Configurable monthly cap for Gemini OCR & Agronomy AI
 }
 
 export type SubscriptionStatus = 'trial' | 'active' | 'expiring_soon' | 'grace_period' | 'suspended';

@@ -19,6 +19,9 @@ import {
   KeyRound,
   History,
   CheckCircle2,
+  Sun,
+  Moon,
+  Palette,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -35,7 +38,7 @@ import {
 
 export const AdminSettingsPage: React.FC = () => {
   const { allTenants } = useTenant();
-  const { isDark } = useAdminTheme();
+  const { isDark, themeMode, setThemeMode } = useAdminTheme();
 
   const [config, setConfig] = useState<SaasPlatformConfig>(() => getSaasConfig());
   const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('kanwar_gemini_key') || '');
@@ -127,6 +130,73 @@ export const AdminSettingsPage: React.FC = () => {
       )}
 
       <form onSubmit={handleSaveSettings} className="space-y-6">
+        {/* Super Admin Theme Mode (Moved from header to platform settings) */}
+        <div
+          className={cn(
+            'border p-6 rounded-2xl space-y-4 transition-colors',
+            isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
+          )}
+        >
+          <div className="flex items-center justify-between">
+            <h3 className={cn('font-extrabold text-sm uppercase tracking-wider flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
+              <Palette className="w-4 h-4 text-amber-500" />
+              Super Admin Theme & Display Mode
+            </h3>
+            <span className="text-[10px] font-mono font-bold bg-amber-500/10 text-amber-500 px-2 py-0.5 rounded uppercase">
+              {themeMode} MODE ACTIVE
+            </span>
+          </div>
+          <p className={cn('text-xs', isDark ? 'text-slate-400' : 'text-slate-500')}>
+            Configure the visual appearance of the Super Admin Control Tower. Choose between dark room cockpit mode or crisp daylight high-contrast mode.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => setThemeMode('dark')}
+              className={cn(
+                'p-4 rounded-xl border flex items-center gap-3 transition-all text-left cursor-pointer',
+                isDark
+                  ? 'bg-slate-950 border-amber-500 ring-2 ring-amber-500/30 text-white'
+                  : 'bg-slate-900/40 border-slate-700 text-slate-400 hover:text-white hover:border-slate-600'
+              )}
+            >
+              <div className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-amber-400 shrink-0">
+                <Moon className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <span className="font-bold text-xs block text-white">Dark Cockpit Theme</span>
+                <span className="text-[11px] text-slate-400 block mt-0.5">
+                  Slate-950 deep canvas with high-contrast amber accents. Reduces eye strain.
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setThemeMode('light')}
+              className={cn(
+                'p-4 rounded-xl border flex items-center gap-3 transition-all text-left cursor-pointer',
+                !isDark
+                  ? 'bg-white border-amber-500 ring-2 ring-amber-500/30 text-slate-900 shadow-sm'
+                  : 'bg-slate-800/40 border-slate-700 text-slate-400 hover:text-white hover:border-slate-600'
+              )}
+            >
+              <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-center text-amber-600 shrink-0">
+                <Sun className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <span className={cn('font-bold text-xs block', isDark ? 'text-white' : 'text-slate-900')}>
+                  Light Daylight Theme
+                </span>
+                <span className="text-[11px] text-slate-500 block mt-0.5">
+                  Crisp white cards with clean borders for bright office environments.
+                </span>
+              </div>
+            </button>
+          </div>
+        </div>
+
         {/* White-Label Platform Identity */}
         <div
           className={cn(
@@ -299,24 +369,52 @@ export const AdminSettingsPage: React.FC = () => {
             isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
           )}
         >
-          <h3 className={cn('font-extrabold text-sm uppercase tracking-wider flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
-            <Bot className="w-4 h-4 text-sky-500" />
-            Master Google Gemini AI Key
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className={cn('font-extrabold text-sm uppercase tracking-wider flex items-center gap-2', isDark ? 'text-white' : 'text-slate-900')}>
+              <Bot className="w-4 h-4 text-sky-500" />
+              Master Google Gemini AI Engine & Model Selector
+            </h3>
+            <span className="text-[10px] font-mono font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 px-2 py-0.5 rounded-full">
+              MULTIMODAL AI
+            </span>
+          </div>
           <p className={cn('text-xs', isDark ? 'text-slate-400' : 'text-slate-500')}>
-            Used across all stores for intelligent features like <strong>Inward Bill OCR auto-scanning</strong> and <strong>Voice Billing & regional dialect translation</strong>. Client stores do not need to configure API keys.
+            Powers <strong>Inward Bill OCR auto-scanning</strong>, <strong>Agri-Doctor crop diagnostics</strong>, and automated purchase extraction across all connected merchant stores.
           </p>
-          <div className="space-y-1">
-            <label className={cn('text-xs font-bold', isDark ? 'text-slate-300' : 'text-slate-700')}>
-              Gemini API Key (AI Studio)
-            </label>
-            <Input
-              type="password"
-              value={geminiApiKey}
-              onChange={(e) => setGeminiApiKey(e.target.value)}
-              placeholder="AIzaSy..."
-              className={cn('font-mono', isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900')}
-            />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className={cn('text-xs font-bold', isDark ? 'text-slate-300' : 'text-slate-700')}>
+                Active Gemini AI Model
+              </label>
+              <select
+                value={config.active_ai_model || 'gemini-1.5-flash'}
+                onChange={(e) => setConfig({ ...config, active_ai_model: e.target.value })}
+                className={cn(
+                  'w-full px-3 py-2 rounded-xl text-sm font-semibold border transition-colors',
+                  isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                )}
+              >
+                <option value="gemini-1.5-flash">Gemini 1.5 Flash (Recommended: Ultra-fast & ₹0.04/scan)</option>
+                <option value="gemini-2.0-flash">Gemini 2.0 Flash (Next-Gen Multimodal Vision)</option>
+                <option value="gemini-1.5-pro">Gemini 1.5 Pro (Deep Multi-page Complex Reasoning)</option>
+              </select>
+              <span className="text-[10px] text-slate-400">Instantly applies across all stores with 0 code changes</span>
+            </div>
+
+            <div className="space-y-1">
+              <label className={cn('text-xs font-bold', isDark ? 'text-slate-300' : 'text-slate-700')}>
+                Gemini API Key (Google AI Studio)
+              </label>
+              <Input
+                type="password"
+                value={geminiApiKey}
+                onChange={(e) => setGeminiApiKey(e.target.value)}
+                placeholder="AIzaSy..."
+                className={cn('font-mono', isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900')}
+              />
+              <span className="text-[10px] text-slate-400">Master key holding central API credits for all stores</span>
+            </div>
           </div>
         </div>
 

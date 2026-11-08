@@ -16,6 +16,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   bank_account_holder: 'Kanwar Enterprises',
   invoice_prefix: 'KE/SL/25-26',
   default_invoice_format: 'bill_of_supply',
+  invoice_theme_id: 'classic_gst',
   terms_and_conditions: 'Thanks for doing business with us!',
   state: 'Himachal Pradesh',
   state_code: '02',
