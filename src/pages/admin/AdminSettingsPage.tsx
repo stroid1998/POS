@@ -25,7 +25,8 @@ import { Input } from '../../components/ui/Input';
 import { cn } from '../../lib/utils';
 import {
   setCustomPlatformKey,
-  DEFAULT_PLATFORM_KEY,
+  generateRandomPlatformKey,
+  getActivePlatformKey,
 } from '../../services/superAdminSecurityService';
 import {
   credentialAuditService,
@@ -38,7 +39,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   const [config, setConfig] = useState<SaasPlatformConfig>(() => getSaasConfig());
   const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('kanwar_gemini_key') || '');
-  const [platformKey, setPlatformKey] = useState(() => localStorage.getItem('dukaanhq_master_sec_hash') || DEFAULT_PLATFORM_KEY);
+  const [platformKey, setPlatformKey] = useState(() => getActivePlatformKey());
   const [keySaveMessage, setKeySaveMessage] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [fleetAuditLogs] = useState<CredentialAuditRecord[]>(() => credentialAuditService.getAllAuditRecords());
@@ -380,24 +381,39 @@ export const AdminSettingsPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row gap-3 items-end">
             <div className="flex-1 w-full space-y-1">
               <label className={cn('text-xs font-bold', isDark ? 'text-slate-300' : 'text-slate-700')}>
-                New Platform Master Key (Min 8 Characters)
+                Active Platform Master Key (Cryptographic High Entropy)
               </label>
               <Input
                 type="text"
                 value={platformKey}
                 onChange={(e) => setPlatformKey(e.target.value)}
-                placeholder="Enter new master key..."
+                placeholder="HQ-XXXX-YYYY-ZZZZ"
                 className={cn('font-mono font-bold tracking-wider', isDark ? 'bg-slate-800 border-slate-700 text-amber-300' : 'bg-slate-50 border-slate-200 text-slate-900')}
               />
             </div>
+
+            <Button
+              type="button"
+              onClick={() => {
+                const freshKey = generateRandomPlatformKey();
+                setPlatformKey(freshKey);
+              }}
+              variant="outline"
+              className="border-slate-700 hover:bg-slate-800 text-slate-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer py-2.5 px-3 rounded-xl shrink-0"
+              title="Generate a cryptographically randomized 128-bit key"
+            >
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <span>Generate Random Key</span>
+            </Button>
+
             <Button
               type="button"
               onClick={handleUpdatePlatformKey}
               variant="secondary"
-              className="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 font-bold text-xs flex items-center gap-1.5 cursor-pointer py-2.5 px-4 rounded-xl"
+              className="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 font-bold text-xs flex items-center gap-1.5 cursor-pointer py-2.5 px-4 rounded-xl shrink-0"
             >
               <KeyRound className="w-4 h-4" />
-              <span>Update Master Key</span>
+              <span>Save Key</span>
             </Button>
           </div>
         </div>
