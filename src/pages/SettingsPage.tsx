@@ -28,9 +28,12 @@ import { DEFAULT_STORE_SETTINGS, getStoreSettings, saveStoreSettings } from '../
 import { ExternalDataVerificationCard } from '../components/verification/ExternalDataVerificationCard';
 import { SecuritySettingsCard } from '../components/settings/SecuritySettingsCard';
 import { StaffManagementCard } from '../components/settings/StaffManagementCard';
-import { Users } from 'lucide-react';
+import { Users, Smartphone, ArrowRight } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { Link } from 'react-router-dom';
 
 export const SettingsPage: React.FC = () => {
+  const { role, profile } = useAuth();
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [activeTab, setActiveTab] = useState<'STORE' | 'STAFF' | 'HARDWARE' | 'IMPORT' | 'VERIFICATION' | 'SECURITY'>('STORE');
@@ -240,6 +243,100 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
     link.click();
     document.body.removeChild(link);
   };
+
+  // Dedicated streamlined view for Field Agent: No complicated hardware/GST clutter
+  if (role === 'field') {
+    return (
+      <div className="max-w-2xl mx-auto space-y-6 py-6 px-4">
+        {/* Field Agent Header Card */}
+        <div className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-sm space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200">
+              <Smartphone className="w-6 h-6" />
+            </div>
+            <div>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-100 text-emerald-800">
+                Field Officer Terminal
+              </span>
+              <h2 className="text-xl font-black text-slate-900 mt-1">Field Agent Settings & Sync</h2>
+              <p className="text-xs text-slate-500">
+                Simplified offline profile and territory sync controls for field operations.
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2 text-xs">
+            <div className="flex justify-between items-center text-slate-600">
+              <span>Logged-in Officer</span>
+              <span className="font-bold text-slate-900">{profile?.full_name || 'Field Officer'}</span>
+            </div>
+            <div className="flex justify-between items-center text-slate-600">
+              <span>Assigned Territory</span>
+              <span className="font-bold text-emerald-700">Theog • Fagu • Matiana Orchards</span>
+            </div>
+            <div className="flex justify-between items-center text-slate-600">
+              <span>Offline Database</span>
+              <span className="font-bold text-slate-900 font-mono flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                IndexedDB Active
+              </span>
+            </div>
+          </div>
+
+          {/* Action Links */}
+          <div className="pt-2 space-y-2">
+            <button
+              type="button"
+              onClick={handleForceHydrateMasterCatalog}
+              disabled={isHydratingMaster}
+              className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm transition-all"
+            >
+              <RefreshCw className={`w-4 h-4 ${isHydratingMaster ? 'animate-spin' : ''}`} />
+              <span>{isHydratingMaster ? 'Synchronizing Catalog...' : 'Force Sync Catalog & Growers'}</span>
+            </button>
+
+            {masterHydrateSuccess && (
+              <p className="text-xs font-semibold text-emerald-600 text-center animate-fade-in">
+                {masterHydrateSuccess}
+              </p>
+            )}
+
+            <Link
+              to="/field-sales"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm transition-all"
+            >
+              <span>Go to Field-Sales Terminal</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Audio / Feedback Preference */}
+        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+          <h3 className="font-bold text-sm text-slate-900">Audio Feedback</h3>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-slate-800">Touch & Scan Sound</p>
+              <p className="text-[11px] text-slate-500">Play confirmation tone when booking field orders</p>
+            </div>
+            <button
+              type="button"
+              onClick={toggleSound}
+              className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${
+                settings.sound_enabled ? 'bg-emerald-600' : 'bg-slate-300'
+              }`}
+            >
+              <div
+                className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform absolute top-0.5 ${
+                  settings.sound_enabled ? 'translate-x-6' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

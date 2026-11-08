@@ -107,29 +107,34 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
   }
 
   // Group 2: Field & Logistics
+  const fieldItems: DrawerItem[] = [
+    {
+      name: 'Mobile Field-Sales',
+      to: '/field-sales',
+      icon: Smartphone,
+      badge: 'Orchards',
+    },
+    {
+      name: 'Delivery & Routes',
+      to: '/delivery',
+      icon: Truck,
+      badge: 'Mountain Runs',
+    },
+  ];
+
+  if (role !== 'field') {
+    fieldItems.push({
+      name: 'Farmer Help-Desk',
+      to: '/help-desk',
+      icon: LifeBuoy,
+      badge: 'Scab Advisory',
+    });
+  }
+
   groups.push({
     id: 'field',
     label: 'Field & Logistics',
-    items: [
-      {
-        name: 'Mobile Field-Sales',
-        to: '/field-sales',
-        icon: Smartphone,
-        badge: 'Orchards',
-      },
-      {
-        name: 'Delivery & Routes',
-        to: '/delivery',
-        icon: Truck,
-        badge: 'Mountain Runs',
-      },
-      {
-        name: 'Farmer Help-Desk',
-        to: '/help-desk',
-        icon: LifeBuoy,
-        badge: 'Scab Advisory',
-      },
-    ],
+    items: fieldItems,
   });
 
   // Group 3: Warehouse & Supply Chain
@@ -302,46 +307,48 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
             ))}
 
             {/* System */}
-            <div className="pt-2 border-t border-slate-100 space-y-1">
-              <NavLink
-                to={systemItem.to}
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2.5 rounded-xl transition-all ${
-                    isActive
-                      ? 'bg-[#e8f3f4] text-[#0e525b] font-bold shadow-xs'
-                      : 'text-slate-700 hover:bg-slate-50 font-medium'
-                  }`
-                }
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
-                    <systemItem.icon className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs">{systemItem.name}</span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
-              </NavLink>
-
-              {/* Pinned Super Admin Module Link (Only visible if authenticated platform super admin) */}
-              {role === 'super_admin' && (
+            {role !== 'field' && (
+              <div className="pt-2 border-t border-slate-100 space-y-1">
                 <NavLink
-                  to="/admin/analytics"
+                  to={systemItem.to}
                   onClick={onClose}
-                  className="flex items-center justify-between px-3 py-2.5 rounded-xl transition-all bg-amber-500/15 text-amber-950 font-bold border border-amber-500/30 hover:bg-amber-500/25 shadow-xs"
+                  className={({ isActive }) =>
+                    `flex items-center justify-between px-3 py-2.5 rounded-xl transition-all ${
+                      isActive
+                        ? 'bg-[#e8f3f4] text-[#0e525b] font-bold shadow-xs'
+                        : 'text-slate-700 hover:bg-slate-50 font-medium'
+                    }`
+                  }
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-amber-500/25 flex items-center justify-center text-amber-700">
-                      <Shield className="w-4 h-4 fill-amber-500/30" />
+                    <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
+                      <systemItem.icon className="w-4 h-4" />
                     </div>
-                    <span className="text-xs font-black">Super Admin HQ</span>
+                    <span className="text-xs">{systemItem.name}</span>
                   </div>
-                  <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-500/20 px-2 py-0.5 rounded-md">
-                    PLATFORM
-                  </span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
                 </NavLink>
-              )}
-            </div>
+
+                {/* Pinned Super Admin Module Link (Only visible if authenticated platform super admin) */}
+                {role === 'super_admin' && (
+                  <NavLink
+                    to="/admin/analytics"
+                    onClick={onClose}
+                    className="flex items-center justify-between px-3 py-2.5 rounded-xl transition-all bg-amber-500/15 text-amber-950 font-bold border border-amber-500/30 hover:bg-amber-500/25 shadow-xs"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-amber-500/25 flex items-center justify-center text-amber-700">
+                        <Shield className="w-4 h-4 fill-amber-500/30" />
+                      </div>
+                      <span className="text-xs font-black">Super Admin HQ</span>
+                    </div>
+                    <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-500/20 px-2 py-0.5 rounded-md">
+                      PLATFORM
+                    </span>
+                  </NavLink>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

@@ -138,7 +138,7 @@ export const Sidebar: React.FC = () => {
       description: 'Runs & Dispatches',
     });
   }
-  if (tenant.features.HELP_DESK) {
+  if (tenant.features.HELP_DESK && role !== 'field') {
     fieldItems.push({
       name: 'Help-Desk & Tickets',
       to: '/help-desk',
@@ -341,73 +341,75 @@ export const Sidebar: React.FC = () => {
         ))}
 
         {/* System & Configuration Section */}
-        <div>
-          <div className="flex items-center justify-between px-3 mb-2">
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              System
-            </p>
-            <span className="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-mono font-bold">
-              CONFIG
-            </span>
-          </div>
-          <nav className="space-y-1">
-            <NavLink
-              to="/settings"
-              style={({ isActive }) => (isActive ? { backgroundColor: tenant.theme.primary } : {})}
-              className={({ isActive }) =>
-                cn(
-                  'group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
-                  isActive
-                    ? 'text-white shadow-md shadow-slate-950/40'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Settings
-                    className={cn(
-                      'w-5 h-5 transition-colors',
-                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
-                    )}
-                  />
-                  <div className="flex flex-col">
-                    <span>Store Settings</span>
-                    <span
-                      className={cn(
-                        'text-[10px]',
-                        isActive ? 'text-white/80' : 'text-slate-500'
-                      )}
-                    >
-                      Printers, Sound & Info
-                    </span>
-                  </div>
-                </>
-              )}
-            </NavLink>
-
-            {/* Platform Super Admin Link (Strictly isolated to platform Super Admin) */}
-            {role === 'super_admin' && (
+        {role !== 'field' && (
+          <div>
+            <div className="flex items-center justify-between px-3 mb-2">
+              <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                System
+              </p>
+              <span className="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-mono font-bold">
+                CONFIG
+              </span>
+            </div>
+            <nav className="space-y-1">
               <NavLink
-                to="/admin"
+                to="/settings"
+                style={({ isActive }) => (isActive ? { backgroundColor: tenant.theme.primary } : {})}
                 className={({ isActive }) =>
                   cn(
-                    'group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-amber-400 hover:bg-amber-500/10 hover:text-amber-300',
-                    isActive && 'bg-amber-500/20 text-amber-200'
+                    'group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
+                    isActive
+                      ? 'text-white shadow-md shadow-slate-950/40'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   )
                 }
               >
-                <Shield className="w-5 h-5 text-amber-400" />
-                <div className="flex flex-col">
-                  <span className="font-bold">Super Admin HQ</span>
-                  <span className="text-[10px] text-amber-400/70">
-                    Platform Control Tower
-                  </span>
-                </div>
+                {({ isActive }) => (
+                  <>
+                    <Settings
+                      className={cn(
+                        'w-5 h-5 transition-colors',
+                        isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                      )}
+                    />
+                    <div className="flex flex-col">
+                      <span>Store Settings</span>
+                      <span
+                        className={cn(
+                          'text-[10px]',
+                          isActive ? 'text-white/80' : 'text-slate-500'
+                        )}
+                      >
+                        Printers, Sound & Info
+                      </span>
+                    </div>
+                  </>
+                )}
               </NavLink>
-            )}
-          </nav>
-        </div>
+
+              {/* Platform Super Admin Link (Strictly isolated to platform Super Admin) */}
+              {role === 'super_admin' && (
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) =>
+                    cn(
+                      'group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-amber-400 hover:bg-amber-500/10 hover:text-amber-300',
+                      isActive && 'bg-amber-500/20 text-amber-200'
+                    )
+                  }
+                >
+                  <Shield className="w-5 h-5 text-amber-400" />
+                  <div className="flex flex-col">
+                    <span className="font-bold">Super Admin HQ</span>
+                    <span className="text-[10px] text-amber-400/70">
+                      Platform Control Tower
+                    </span>
+                  </div>
+                </NavLink>
+              )}
+            </nav>
+          </div>
+        )}
       </div>
 
       {/* Footer */}
