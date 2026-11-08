@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Lock, ShieldAlert, CheckCircle, Delete, RotateCcw, AlertTriangle, User, Fingerprint, CornerDownLeft, ArrowLeft, KeyRound } from 'lucide-react';
+import { Lock, ShieldAlert, CheckCircle, Delete, RotateCcw, AlertTriangle, User, Fingerprint, CornerDownLeft, ArrowLeft, HelpCircle } from 'lucide-react';
 import { unlockEnvelopeWithPin, generatePinAuthHash, initializeEnvelopeKeys, DEFAULT_COUNTER_PIN } from '../../lib/dexieCrypto';
 import { verifyOwnerMasterPin } from '../../services/ownerPinService';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { TerminalPinRecoveryModal } from './TerminalPinRecoveryModal';
 import {
   checkWebAuthnCapability,
   verifyCounterPasskey,
@@ -33,6 +34,7 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [hasWebAuthn, setHasWebAuthn] = useState<boolean>(false);
   const [isWebAuthnEnrolled, setIsWebAuthnEnrolled] = useState<boolean>(false);
+  const [isRecoveryModalOpen, setIsRecoveryModalOpen] = useState<boolean>(false);
   const { role } = useAuth();
   const navigate = useNavigate();
 
@@ -213,14 +215,6 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
     }
   };
 
-  const handleEmergencyBypass = () => {
-    if (role === 'owner' || role === 'super_admin' || role === 'manager') {
-      onUnlock();
-    } else {
-      verifyAndUnlock('1234');
-    }
-  };
-
   const handleExitToDashboard = () => {
     navigate('/');
   };
@@ -378,12 +372,12 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
         <div className="w-full flex items-center justify-between text-[11px] px-1 text-slate-400">
           <button
             type="button"
-            onClick={handleEmergencyBypass}
+            onClick={() => setIsRecoveryModalOpen(true)}
             className="hover:text-amber-400 flex items-center gap-1 transition-colors cursor-pointer"
-            title="Authenticate with store owner master override"
+            title="Reset PIN or unlock using Owner Master PIN / Google Authenticator OTP"
           >
-            <KeyRound className="w-3.5 h-3.5 text-amber-500" />
-            <span>Master PIN Override</span>
+            <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
+            <span>Forgot PIN? (2FA / OTP)</span>
           </button>
 
           <button
@@ -412,6 +406,18 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
           )}
         </div>
       </div>
+
+      {/* Emergency PIN Recovery Modal (Owner 2FA / OTP / Master PIN) */}
+      <TerminalPinRecoveryModal
+        isOpen={isRecoveryModalOpen}
+        onClose={() => setIsRecoveryModalOpen(false)}
+        onSuccess={() => {
+          setIsSuccess(true);
+          setTimeout(() => {
+            onUnlock();
+          }, 300);
+        }}
+      />
     </div>
   );
 };
