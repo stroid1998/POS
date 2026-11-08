@@ -14,9 +14,10 @@ import {
   Smartphone,
   ShoppingCart,
   Building2,
-  History,
   Lock,
+  ExternalLink,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useTenant } from '../../context/TenantContext';
 import { UserRole } from '../../types/database';
 import {
@@ -27,7 +28,7 @@ import {
   generateStrongPassword,
   formatCredentialHandoverText,
 } from '../../services/credentialGeneratorService';
-import { credentialAuditService, CredentialAuditRecord } from '../../services/credentialAuditService';
+import { credentialAuditService } from '../../services/credentialAuditService';
 import {
   passwordResetRequestService,
   PasswordResetRequest,
@@ -35,13 +36,12 @@ import {
 import { useAuth } from '../../context/AuthContext';
 
 export const StaffManagementCard: React.FC = () => {
+  const navigate = useNavigate();
   const { tenant } = useTenant();
   const { role } = useAuth();
 
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
-  const [auditLogs, setAuditLogs] = useState<CredentialAuditRecord[]>([]);
   const [pendingRequests, setPendingRequests] = useState<PasswordResetRequest[]>([]);
-  const [showAuditLogs, setShowAuditLogs] = useState(false);
   const [showRequests, setShowRequests] = useState(false);
 
   // Edit / Add Modal State
@@ -58,11 +58,10 @@ export const StaffManagementCard: React.FC = () => {
   const [createdDossier, setCreatedDossier] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Load Staff & Audit Logs
+  // Load Staff & Requests
   const loadStaff = async () => {
     const list = await staffManagementService.getStaffMembers(tenant.id);
     setStaffList(list);
-    setAuditLogs(credentialAuditService.getTenantAuditRecords(tenant.id));
     setPendingRequests(passwordResetRequestService.getTenantPendingRequests(tenant.id));
   };
 
@@ -265,17 +264,13 @@ export const StaffManagementCard: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setShowAuditLogs(!showAuditLogs)}
+            onClick={() => navigate('/audit?tab=security')}
             className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
-            title="Inspect audit trail of staff password & PIN changes"
+            title="Inspect audit trail of staff password & PIN changes in Owner Audit"
           >
-            <History className="w-4 h-4 text-slate-500" />
-            <span>{showAuditLogs ? 'Hide Audit Log' : 'Password Audit Log'}</span>
-            {auditLogs.length > 0 && (
-              <span className="bg-amber-500 text-white font-mono text-[10px] px-1.5 py-0.2 rounded-full font-bold">
-                {auditLogs.length}
-              </span>
-            )}
+            <Shield className="w-4 h-4 text-amber-600" />
+            <span>Security Audit Trail</span>
+            <ExternalLink className="w-3 h-3 text-slate-400" />
           </button>
 
           <button
@@ -350,77 +345,6 @@ export const StaffManagementCard: React.FC = () => {
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Audit Log Table (When toggled by Owner) */}
-      {showAuditLogs && (
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 animate-in fade-in">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-            <div className="flex items-center gap-2">
-              <Lock className="w-4 h-4 text-amber-600" />
-              <h4 className="text-xs font-black uppercase text-slate-800 tracking-wider">
-                Store Password & PIN Audit Ledger
-              </h4>
-            </div>
-            <span className="text-[11px] text-slate-500">
-              Only Store Owner &amp; Super Admin have visibility
-            </span>
-          </div>
-
-          {auditLogs.length === 0 ? (
-            <p className="text-xs text-slate-500 py-3 text-center">
-              No recent password changes recorded.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-700">
-                <thead>
-                  <tr className="border-b border-slate-200 font-bold text-slate-500 text-[10px] uppercase">
-                    <th className="py-2 px-2">Time (IST)</th>
-                    <th className="py-2 px-2">User / Email</th>
-                    <th className="py-2 px-2">Role</th>
-                    <th className="py-2 px-2">Action</th>
-                    <th className="py-2 px-2">Authorized By</th>
-                    <th className="py-2 px-2 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200/60 font-mono text-[11px]">
-                  {auditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-white/80 transition-colors">
-                      <td className="py-2 px-2 whitespace-nowrap text-slate-500">
-                        {new Date(log.timestamp).toLocaleString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </td>
-                      <td className="py-2 px-2 font-semibold text-slate-900 font-sans">
-                        {log.user_name}
-                        <span className="block text-[10px] text-slate-400 font-mono">{log.user_email}</span>
-                      </td>
-                      <td className="py-2 px-2 uppercase font-bold text-[10px] text-slate-600">
-                        {log.user_role}
-                      </td>
-                      <td className="py-2 px-2">
-                        <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 font-bold text-[10px]">
-                          {log.action.replace('_', ' ')}
-                        </span>
-                      </td>
-                      <td className="py-2 px-2 text-slate-600 font-sans">{log.changed_by}</td>
-                      <td className="py-2 px-2 text-right">
-                        <span className="text-emerald-600 font-bold flex items-center justify-end gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>{log.status}</span>
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           )}
         </div>
