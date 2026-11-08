@@ -27,6 +27,7 @@ import { generateClientOrderId, generateInvoiceNumber, CompletedSale } from '../
 import { formatInvoiceNumber, getStoreSettings } from '../../lib/settings';
 import { PaymentMode, Order } from '../../types/database';
 import { playBeep, triggerHaptic } from '../../lib/sound';
+import { soundFx } from '../../lib/soundFx';
 import { OwnerPinModal } from './OwnerPinModal';
 import { buildSafeUpiUri } from '../../lib/safeLinks';
 import { QuickCustomerModal } from '../pos/QuickCustomerModal';
@@ -396,6 +397,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         khataBalanceAfter: (paymentMode === 'KHATA' || (paymentMode === 'SPLIT' && splitKhataVal > 0)) ? khataBalanceAfter : undefined,
       };
 
+      soundFx.playPaymentSuccess();
       clearCart();
       onSaleCompleted(completedSale);
       onClose();
