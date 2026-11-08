@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
-import { Store, Lock, Mail, AlertCircle, Shield, ArrowLeft, CheckCircle2, HelpCircle } from 'lucide-react';
+import { Store, Lock, Mail, AlertCircle, ArrowLeft, CheckCircle2, HelpCircle } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -290,23 +290,6 @@ export const LoginPage: React.FC = () => {
             >
               Return to Sign In
             </Button>
-          </div>
-        )}
-
-        {/* Super Admin Access: Only revealed when ?admin=true is passed in URL */}
-        {isAdminMode && (
-          <div className="pt-2 border-t border-slate-800">
-            <button
-              type="button"
-              onClick={async () => {
-                await signIn('demo-admin@dukaanhq.com', 'demo');
-                navigate('/admin/tenants', { replace: true });
-              }}
-              className="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-2 active:scale-95"
-            >
-              <Shield className="w-4 h-4 text-amber-400" />
-              <span>⚡ DukaanHQ Super Admin Master Portal</span>
-            </button>
           </div>
         )}
 

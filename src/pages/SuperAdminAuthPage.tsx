@@ -220,7 +220,7 @@ export const SuperAdminAuthPage: React.FC = () => {
             </div>
             <Input
               type="text"
-              placeholder="Enter 6-digit code or fallback key"
+              placeholder="Enter 6-digit Authenticator code"
               value={authCode}
               onChange={(e) => setAuthCode(e.target.value)}
               required
@@ -229,7 +229,7 @@ export const SuperAdminAuthPage: React.FC = () => {
               className="bg-slate-800/80 border-amber-500/40 text-amber-300 font-mono placeholder:text-slate-500 focus:border-amber-500 focus:ring-amber-500/30 font-bold tracking-widest text-center"
             />
             <p className="text-[10px] text-slate-500 text-right">
-              Use Google Authenticator, or master key <code className="text-slate-400 font-mono">DUKAAN-HQ-2026</code>
+              Use Google Authenticator or authorized TOTP device
             </p>
           </div>
 

@@ -300,7 +300,7 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
             </p>
           )}
           {!error && !isSuccess && (
-            <p className="text-[11px] text-slate-500 font-mono">Default Counter PIN: 1234</p>
+            <p className="text-[11px] text-slate-500 font-mono">Enter 4-Digit Security PIN</p>
           )}
         </div>
 
@@ -369,7 +369,7 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
           ) : (
             <>
               <CornerDownLeft className="w-4 h-4 stroke-[3]" />
-              <span>{pin.length > 0 ? 'Unlock Counter (Enter)' : 'Unlock Terminal (1234)'}</span>
+              <span>Unlock Counter (Enter)</span>
             </>
           )}
         </button>
@@ -380,10 +380,10 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
             type="button"
             onClick={handleEmergencyBypass}
             className="hover:text-amber-400 flex items-center gap-1 transition-colors cursor-pointer"
-            title="Default counter pin 1234 or owner override"
+            title="Authenticate with store owner master override"
           >
             <KeyRound className="w-3.5 h-3.5 text-amber-500" />
-            <span>Default PIN: 1234</span>
+            <span>Master PIN Override</span>
           </button>
 
           <button

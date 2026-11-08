@@ -14,6 +14,8 @@ import {
   Smartphone,
   ShoppingCart,
   Building2,
+  History,
+  Lock,
 } from 'lucide-react';
 import { useTenant } from '../../context/TenantContext';
 import { UserRole } from '../../types/database';
@@ -25,11 +27,14 @@ import {
   generateStrongPassword,
   formatCredentialHandoverText,
 } from '../../services/credentialGeneratorService';
+import { credentialAuditService, CredentialAuditRecord } from '../../services/credentialAuditService';
 
 export const StaffManagementCard: React.FC = () => {
   const { tenant } = useTenant();
 
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
+  const [auditLogs, setAuditLogs] = useState<CredentialAuditRecord[]>([]);
+  const [showAuditLogs, setShowAuditLogs] = useState(false);
 
   // Edit / Add Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -45,10 +50,11 @@ export const StaffManagementCard: React.FC = () => {
   const [createdDossier, setCreatedDossier] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Load Staff
+  // Load Staff & Audit Logs
   const loadStaff = async () => {
     const list = await staffManagementService.getStaffMembers(tenant.id);
     setStaffList(list);
+    setAuditLogs(credentialAuditService.getTenantAuditRecords(tenant.id));
   };
 
   useEffect(() => {
@@ -107,6 +113,21 @@ export const StaffManagementCard: React.FC = () => {
         phone: formData.phone,
         role: formData.role,
       });
+
+      if (formData.password && formData.password.trim().length >= 6) {
+        credentialAuditService.logCredentialEvent({
+          tenant_id: tenant.id,
+          tenant_name: tenant.business_name,
+          user_email: formData.email,
+          user_name: formData.full_name,
+          user_role: formData.role.toUpperCase(),
+          changed_by: 'Owner',
+          action: 'CREDENTIALS_RESET',
+          status: 'SUCCESS',
+        });
+        credentialAuditService.recordUserPasswordTimestamp(formData.email);
+      }
+
       if (res.success) {
         setModalMessage({ text: res.message, type: 'success' });
         loadStaff();
@@ -129,6 +150,18 @@ export const StaffManagementCard: React.FC = () => {
       );
 
       if (res.success && res.data) {
+        credentialAuditService.logCredentialEvent({
+          tenant_id: tenant.id,
+          tenant_name: tenant.business_name,
+          user_email: formData.email,
+          user_name: formData.full_name,
+          user_role: formData.role.toUpperCase(),
+          changed_by: 'Owner',
+          action: 'CREDENTIALS_RESET',
+          status: 'SUCCESS',
+        });
+        credentialAuditService.recordUserPasswordTimestamp(formData.email);
+
         const handover = formatCredentialHandoverText({
           businessName: tenant.business_name,
           loginUrl: `${window.location.origin}/login`,
@@ -170,19 +203,107 @@ export const StaffManagementCard: React.FC = () => {
             <span>Store Team & Cashier Staff Management</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Add team members, assign terminal roles, set phone contacts, and generate login credentials.
+            Add team members, assign terminal roles, set phone contacts, and monitor credential security.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenAdd}
-          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-2 transition-all cursor-pointer shrink-0 self-start sm:self-auto"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>+ Add Staff Member</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAuditLogs(!showAuditLogs)}
+            className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+            title="Inspect audit trail of staff password & PIN changes"
+          >
+            <History className="w-4 h-4 text-slate-500" />
+            <span>{showAuditLogs ? 'Hide Audit Log' : 'Password Audit Log'}</span>
+            {auditLogs.length > 0 && (
+              <span className="bg-amber-500 text-white font-mono text-[10px] px-1.5 py-0.2 rounded-full font-bold">
+                {auditLogs.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-700/20 flex items-center gap-2 transition-all cursor-pointer shrink-0 self-start sm:self-auto"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>+ Add Staff Member</span>
+          </button>
+        </div>
       </div>
+
+      {/* Audit Log Table (When toggled by Owner) */}
+      {showAuditLogs && (
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 animate-in fade-in">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-amber-600" />
+              <h4 className="text-xs font-black uppercase text-slate-800 tracking-wider">
+                Store Password & PIN Audit Ledger
+              </h4>
+            </div>
+            <span className="text-[11px] text-slate-500">
+              Only Store Owner &amp; Super Admin have visibility
+            </span>
+          </div>
+
+          {auditLogs.length === 0 ? (
+            <p className="text-xs text-slate-500 py-3 text-center">
+              No recent password changes recorded.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead>
+                  <tr className="border-b border-slate-200 font-bold text-slate-500 text-[10px] uppercase">
+                    <th className="py-2 px-2">Time (IST)</th>
+                    <th className="py-2 px-2">User / Email</th>
+                    <th className="py-2 px-2">Role</th>
+                    <th className="py-2 px-2">Action</th>
+                    <th className="py-2 px-2">Authorized By</th>
+                    <th className="py-2 px-2 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/60 font-mono text-[11px]">
+                  {auditLogs.map((log) => (
+                    <tr key={log.id} className="hover:bg-white/80 transition-colors">
+                      <td className="py-2 px-2 whitespace-nowrap text-slate-500">
+                        {new Date(log.timestamp).toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </td>
+                      <td className="py-2 px-2 font-semibold text-slate-900 font-sans">
+                        {log.user_name}
+                        <span className="block text-[10px] text-slate-400 font-mono">{log.user_email}</span>
+                      </td>
+                      <td className="py-2 px-2 uppercase font-bold text-[10px] text-slate-600">
+                        {log.user_role}
+                      </td>
+                      <td className="py-2 px-2">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 font-bold text-[10px]">
+                          {log.action.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="py-2 px-2 text-slate-600 font-sans">{log.changed_by}</td>
+                      <td className="py-2 px-2 text-right">
+                        <span className="text-emerald-600 font-bold flex items-center justify-end gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{log.status}</span>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Staff Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
