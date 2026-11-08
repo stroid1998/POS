@@ -38,6 +38,7 @@ import { ReceiptModal } from '../components/checkout/ReceiptModal';
 import { InPosReturnModal } from '../components/pos/InPosReturnModal';
 import { ExpenseModal } from '../components/pos/ExpenseModal';
 import { GstReportModal } from '../components/reports/GstReportModal';
+import { BatchExpiryWarningModal } from '../components/pos/BatchExpiryWarningModal';
 import { CompletedSale } from '../lib/receipt';
 import { formatInvoiceNumber } from '../lib/settings';
 import { SettlementModal } from '../components/ledger/SettlementModal';
@@ -61,6 +62,7 @@ export const HomePage: React.FC = () => {
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [isGstModalOpen, setIsGstModalOpen] = useState(false);
+  const [isExpiryWatchOpen, setIsExpiryWatchOpen] = useState(false);
 
   // 24-Hour Edit Authorization modal state
   const [selectedOrderForEdit, setSelectedOrderForEdit] = useState<Order | null>(null);
@@ -832,6 +834,12 @@ export const HomePage: React.FC = () => {
       <GstReportModal
         isOpen={isGstModalOpen}
         onClose={() => setIsGstModalOpen(false)}
+      />
+
+      {/* Batch Expiry Warning Modal */}
+      <BatchExpiryWarningModal
+        isOpen={isExpiryWatchOpen}
+        onClose={() => setIsExpiryWatchOpen(false)}
       />
     </div>
   );
