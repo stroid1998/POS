@@ -160,14 +160,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, pinOrPassword: string): Promise<{ error?: string }> => {
     setIsLoading(true);
     try {
-      // Demo / Platform Admin sandbox fallback
-      const isDevOrSandbox = import.meta.env.DEV || !isSupabaseConfigured;
+      // Demo / Platform Admin sandbox fallback - Strictly restricted to development environments
+      const isDev = import.meta.env.DEV;
       const cleanEmail = email.trim().toLowerCase();
       const isPlatformDemoAdmin =
         (cleanEmail === 'demo-admin@dukaanhq.com' || cleanEmail === 'admin@dukaanhq.com') &&
         (pinOrPassword === 'demo' || pinOrPassword === 'admin');
 
-      if ((isDevOrSandbox && (cleanEmail.startsWith('demo-') || pinOrPassword === 'demo')) || isPlatformDemoAdmin) {
+      if (isDev && ((cleanEmail.startsWith('demo-') || pinOrPassword === 'demo') || isPlatformDemoAdmin)) {
         const demoRole: UserRole = cleanEmail.includes('admin') || cleanEmail.includes('super')
           ? 'super_admin'
           : cleanEmail.includes('manager')
