@@ -28,7 +28,15 @@ import {
 export interface SyncQueueItem {
   id?: number;
   client_order_id: string;
-  endpoint: 'process_offline_order' | 'khata_settlement' | 'save_bundle' | 'supplier_payment' | 'save_lead';
+  endpoint:
+    | 'sync_ingest_order'
+    | 'process_offline_order'
+    | 'khata_settlement'
+    | 'save_bundle'
+    | 'supplier_payment'
+    | 'save_lead'
+    | 'upsert_customer'
+    | 'save_purchase_bill';
   payload: any;
   status: 'pending' | 'syncing' | 'synced' | 'failed';
   retry_count: number;
