@@ -16,6 +16,8 @@ import { formatINR } from '../lib/utils';
 import { playBeep, triggerHaptic } from '../lib/sound';
 import { SupplierPaymentModal } from '../components/suppliers/SupplierPaymentModal';
 import { SupplierLedgerModal } from '../components/suppliers/SupplierLedgerModal';
+import { EmptyState } from '../components/ui/EmptyState';
+import { CardSkeleton, TableSkeleton } from '../components/ui/Skeleton';
 
 const DEFAULT_SEED_SUPPLIERS: Supplier[] = [
   {
@@ -156,9 +158,9 @@ export const SuppliersPage: React.FC = () => {
 
       await loadSuppliers();
       setIsModalOpen(false);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to save supplier:', err);
-      alert('Error saving distributor profile.');
+      alert(err?.message ? `Failed to save distributor profile: ${err.message}` : 'Failed to save distributor profile. Please verify mandatory fields (Name, Phone, GSTIN).');
     } finally {
       setIsSaving(false);
     }
@@ -257,14 +259,25 @@ export const SuppliersPage: React.FC = () => {
       {/* Mobile Distributor Cards (md:hidden) */}
       <div className="md:hidden space-y-2.5 pb-24">
         {loading ? (
-          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
-            Loading distributor directory...
-          </div>
+          <CardSkeleton count={3} />
         ) : filteredSuppliers.length === 0 ? (
-          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-slate-200 space-y-1">
-            <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="font-semibold text-slate-600">No distributors found</p>
-          </div>
+          <EmptyState
+            icon={Building2}
+            title="No Distributors Found"
+            description={
+              searchQuery
+                ? 'No distributors match your search query. Clear search or onboard a new distributor.'
+                : 'No distributors or suppliers registered in directory.'
+            }
+            actionLabel={searchQuery ? 'Clear Search' : 'Add Distributor'}
+            onAction={() => {
+              if (searchQuery) {
+                setSearchQuery('');
+              } else {
+                setIsModalOpen(true);
+              }
+            }}
+          />
         ) : (
           filteredSuppliers.map((supp) => (
             <div
@@ -360,15 +373,30 @@ export const SuppliersPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
-                    Loading distributor directory...
+                  <td colSpan={7} className="p-4">
+                    <TableSkeleton rows={4} />
                   </td>
                 </tr>
               ) : filteredSuppliers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400 space-y-1">
-                    <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
-                    <p className="font-semibold text-slate-600">No distributors found</p>
+                  <td colSpan={7} className="py-12 px-4 text-center">
+                    <EmptyState
+                      icon={Building2}
+                      title="No Distributors Match Search"
+                      description={
+                        searchQuery
+                          ? 'No distributors match your query. Clear search or add a new supplier.'
+                          : 'No distributors or suppliers registered in directory.'
+                      }
+                      actionLabel={searchQuery ? 'Clear Search' : 'Add Distributor'}
+                      onAction={() => {
+                        if (searchQuery) {
+                          setSearchQuery('');
+                        } else {
+                          setIsModalOpen(true);
+                        }
+                      }}
+                    />
                   </td>
                 </tr>
               ) : (

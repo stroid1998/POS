@@ -315,7 +315,7 @@ export const AuditPage: React.FC = () => {
                 <TrendingUp className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="text-xl font-black text-[#0e525b] font-mono pt-1 truncate">
+            <div className="text-xl font-black text-[#0e525b] font-mono pt-1 break-words">
               {formatINR(totalSales)}
             </div>
             <p className="text-[10px] text-teal-600 font-medium">Tap for order ledger →</p>
@@ -332,7 +332,7 @@ export const AuditPage: React.FC = () => {
                 <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="text-xl font-black text-emerald-700 font-mono pt-1 truncate">
+            <div className="text-xl font-black text-emerald-700 font-mono pt-1 break-words">
               {formatINR(receivedAmount)}
             </div>
             <p className="text-[10px] text-emerald-600 font-medium">Cash + UPI paid →</p>
@@ -349,7 +349,7 @@ export const AuditPage: React.FC = () => {
                 <AlertTriangle className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="text-xl font-black text-amber-700 font-mono pt-1 truncate">
+            <div className="text-xl font-black text-amber-700 font-mono pt-1 break-words">
               {formatINR(unpaidAmount)}
             </div>
             <p className="text-[10px] text-amber-600 font-medium">View Khata list →</p>

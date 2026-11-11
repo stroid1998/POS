@@ -17,6 +17,7 @@ import { useHelpDeskStore } from '../store/useHelpDeskStore';
 import { formatISTDate } from '../lib/utils';
 import { CreateTicketModal } from '../components/helpDesk/CreateTicketModal';
 import { ResolveTicketModal } from '../components/helpDesk/ResolveTicketModal';
+import { EmptyState } from '../components/ui/EmptyState';
 import { TicketStatus, TicketPriority } from '../types/helpDesk';
 
 export const HelpDeskPage: React.FC = () => {
@@ -216,11 +217,29 @@ export const HelpDeskPage: React.FC = () => {
           {/* Ticket Cards List */}
           <div className="space-y-3">
             {filteredTickets.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-2xl border border-slate-200">
-                <LifeBuoy className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-xs font-bold text-slate-700">No support tickets found</p>
-                <p className="text-[11px] text-slate-400">Click &ldquo;Open Ticket&rdquo; to log a farmer inquiry.</p>
-              </div>
+              <EmptyState
+                icon={LifeBuoy}
+                title="No Support Tickets Found"
+                description={
+                  searchQuery || filterStatus !== 'ALL' || filterPriority !== 'ALL'
+                    ? 'No farmer support tickets match your filter settings. Reset filters to see all tickets.'
+                    : 'No farmer support tickets or complaints pending resolution.'
+                }
+                actionLabel={
+                  searchQuery || filterStatus !== 'ALL' || filterPriority !== 'ALL'
+                    ? 'Reset Filters'
+                    : 'Open New Ticket'
+                }
+                onAction={() => {
+                  if (searchQuery || filterStatus !== 'ALL' || filterPriority !== 'ALL') {
+                    setSearchQuery('');
+                    setFilterStatus('ALL');
+                    setFilterPriority('ALL');
+                  } else {
+                    openCreateModal();
+                  }
+                }}
+              />
             ) : (
               filteredTickets.map((t) => {
                 const isSelected = t.id === selectedTicket?.id;

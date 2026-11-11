@@ -32,6 +32,7 @@ import { OwnerPinModal } from './OwnerPinModal';
 import { buildSafeUpiUri } from '../../lib/safeLinks';
 import { QuickCustomerModal } from '../pos/QuickCustomerModal';
 import { CustomerSelectModal } from '../pos/CustomerSelectModal';
+import { LegalDisclaimer } from '../ui/LegalDisclaimer';
 
 
 interface CheckoutModalProps {
@@ -1371,6 +1372,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             )}
           </button>
         </div>
+        <div className="px-4 pb-2">
+          <LegalDisclaimer variant="light" className="text-[10px]" />
+        </div>
       </div>
 
       {/* ============================================================ */}
@@ -2093,30 +2097,33 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
 
           {/* Modal Footer */}
-          <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs transition-colors"
-            >
-              Cancel
-            </button>
+          <div className="p-4 border-t border-slate-200 bg-slate-50 shrink-0 space-y-2">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs transition-colors"
+              >
+                Cancel
+              </button>
 
-            <button
-              type="button"
-              disabled={isProcessing || (paymentMode === 'KHATA' && !selectedCustomer)}
-              onClick={handleConfirmPayment}
-              className="px-6 py-2.5 rounded-xl bg-[#0e525b] hover:bg-[#093c43] disabled:opacity-50 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-teal-950/20 flex items-center gap-2 transition-all"
-            >
-              {isProcessing ? (
-                <span>Saving Order...</span>
-              ) : (
-                <>
-                  <span>Complete Sale ({formatINR(netAmount)})</span>
-                  <CheckCircle2 className="w-4 h-4" />
-                </>
-              )}
-            </button>
+              <button
+                type="button"
+                disabled={isProcessing || (paymentMode === 'KHATA' && !selectedCustomer)}
+                onClick={handleConfirmPayment}
+                className="px-6 py-2.5 rounded-xl bg-[#0e525b] hover:bg-[#093c43] disabled:opacity-50 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-teal-950/20 flex items-center gap-2 transition-all cursor-pointer"
+              >
+                {isProcessing ? (
+                  <span>Saving Order...</span>
+                ) : (
+                  <>
+                    <span>Complete Sale ({formatINR(netAmount)})</span>
+                    <CheckCircle2 className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </div>
+            <LegalDisclaimer variant="light" className="text-[10px]" />
           </div>
         </div>
       </div>

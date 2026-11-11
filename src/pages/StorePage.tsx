@@ -6,6 +6,8 @@ import { ProductCard } from '../components/store/ProductCard';
 import { StoreCartDrawer } from '../components/store/StoreCartDrawer';
 import { StoreCheckoutModal } from '../components/store/StoreCheckoutModal';
 import { OrderConfirmationModal } from '../components/store/OrderConfirmationModal';
+import { EmptyState } from '../components/ui/EmptyState';
+import { CardSkeleton } from '../components/ui/Skeleton';
 import { useTenant } from '../context/TenantContext';
 import {
   Search,
@@ -255,16 +257,33 @@ export const StorePage: React.FC = () => {
 
       {/* Product Grid */}
       {isLoading ? (
-        <div className="py-16 text-center">
-          <RefreshCw className="w-8 h-8 text-emerald-600 animate-spin mx-auto mb-3" />
-          <p className="text-sm font-medium text-slate-500">Loading product catalog...</p>
+        <div className="py-6 space-y-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
+            <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />
+            <span>Loading store products &amp; inventory balances...</span>
+          </div>
+          <CardSkeleton count={8} />
         </div>
       ) : filteredProducts.length === 0 ? (
-        <div className="py-16 text-center bg-white rounded-2xl border border-slate-200 shadow-2xs">
-          <Package className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-sm font-bold text-slate-900">No Products Found</p>
-          <p className="text-xs text-slate-500 mt-1">Try adjusting your search or filters.</p>
-        </div>
+        <EmptyState
+          icon={Package}
+          title="No Products Found"
+          description={
+            searchQuery || selectedCategory !== 'ALL' || selectedBrand !== 'ALL'
+              ? 'No items matched your current filter criteria. Reset your filters to browse the full catalog.'
+              : 'Our store inventory is currently being updated. Please check back shortly.'
+          }
+          actionLabel={
+            searchQuery || selectedCategory !== 'ALL' || selectedBrand !== 'ALL'
+              ? 'Reset All Filters'
+              : undefined
+          }
+          onAction={() => {
+            setSearchQuery('');
+            setSelectedCategory('ALL');
+            setSelectedBrand('ALL');
+          }}
+        />
       ) : (
         <>
           <div className="flex items-center justify-between">

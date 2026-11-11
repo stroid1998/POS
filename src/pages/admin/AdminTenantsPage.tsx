@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTenant } from '../../context/TenantContext';
-import { TenantConfig, TenantSector, SubscriptionStatus, DEFAULT_TENANT } from '../../types/tenant';
+import { TenantConfig, TenantSector, SubscriptionStatus, PosLayoutPreset, DEFAULT_TENANT } from '../../types/tenant';
 import { UserRole } from '../../types/database';
 import { ProvisionCredentialsModal } from '../../components/admin/ProvisionCredentialsModal';
 import { SECTOR_TEMPLATES } from '../../config/sectorTemplates';
@@ -114,7 +114,7 @@ export const AdminTenantsPage: React.FC = () => {
     slug: '',
     sector: 'general' as TenantSector,
     contact_person: '',
-    // Theme Colors
+    // Theme Colors & Layout Architecture
     primaryColor: '#2563eb',
     primaryDark: '#1d4ed8',
     primaryLight: '#dbeafe',
@@ -122,6 +122,9 @@ export const AdminTenantsPage: React.FC = () => {
     sidebarBg: '#0f172a',
     sidebarText: '#f8fafc',
     loginBg: '#020617',
+    layout_preset: 'speed_counter' as PosLayoutPreset,
+    card_radius: 'md' as 'sm' | 'md' | 'lg' | 'xl' | '2xl',
+    surface_tone: 'slate' as 'slate' | 'zinc' | 'stone' | 'neutral',
     // Terminology
     customerLabel: 'Customer',
     ledgerLabel: 'Credit Book',
@@ -203,10 +206,13 @@ export const AdminTenantsPage: React.FC = () => {
       primaryColor: defaultSector.theme.primary,
       primaryDark: defaultSector.theme.primary_dark,
       primaryLight: defaultSector.theme.primary_light,
-      accentColor: '#0f172a',
-      sidebarBg: '#0f172a',
-      sidebarText: '#f8fafc',
-      loginBg: '#020617',
+      accentColor: defaultSector.theme.accent || '#0f172a',
+      sidebarBg: defaultSector.theme.sidebar_bg || '#0f172a',
+      sidebarText: defaultSector.theme.sidebar_text || '#f8fafc',
+      loginBg: defaultSector.theme.login_bg || '#020617',
+      layout_preset: defaultSector.theme.layout_preset || 'speed_counter',
+      card_radius: defaultSector.theme.card_radius || 'md',
+      surface_tone: defaultSector.theme.surface_tone || 'slate',
       customerLabel: defaultSector.labels.customer,
       ledgerLabel: defaultSector.labels.ledger,
       productLabel: defaultSector.labels.product,
@@ -286,6 +292,9 @@ export const AdminTenantsPage: React.FC = () => {
       sidebarBg: t.theme.sidebar_bg || '#0f172a',
       sidebarText: t.theme.sidebar_text || '#f8fafc',
       loginBg: t.theme.login_bg || '#020617',
+      layout_preset: t.theme.layout_preset || 'speed_counter',
+      card_radius: t.theme.card_radius || 'md',
+      surface_tone: t.theme.surface_tone || 'slate',
       customerLabel: t.labels.customer,
       ledgerLabel: t.labels.ledger,
       productLabel: t.labels.product,
@@ -344,6 +353,13 @@ export const AdminTenantsPage: React.FC = () => {
       primaryColor: template.theme.primary,
       primaryDark: template.theme.primary_dark,
       primaryLight: template.theme.primary_light,
+      accentColor: template.theme.accent || '#0f172a',
+      sidebarBg: template.theme.sidebar_bg || '#0f172a',
+      sidebarText: template.theme.sidebar_text || '#f8fafc',
+      loginBg: template.theme.login_bg || '#020617',
+      layout_preset: template.theme.layout_preset || 'speed_counter',
+      card_radius: template.theme.card_radius || 'md',
+      surface_tone: template.theme.surface_tone || 'slate',
       customerLabel: template.labels.customer,
       ledgerLabel: template.labels.ledger,
       productLabel: template.labels.product,
@@ -389,6 +405,9 @@ export const AdminTenantsPage: React.FC = () => {
         sidebar_bg: formData.sidebarBg,
         sidebar_text: formData.sidebarText,
         login_bg: formData.loginBg,
+        layout_preset: formData.layout_preset,
+        card_radius: formData.card_radius,
+        surface_tone: formData.surface_tone,
       },
       labels: {
         customer: formData.customerLabel,
@@ -780,6 +799,14 @@ export const AdminTenantsPage: React.FC = () => {
                     </span>
                     <span className={cn('truncate max-w-[170px] text-right', isDark ? 'text-slate-200' : 'text-slate-800')}>
                       {t.store_settings.state || 'India'} {t.store_settings.pincode ? `(${t.store_settings.pincode})` : ''}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-400 flex items-center gap-1">
+                      <Sliders className="w-3 h-3 text-sky-400" /> POS Layout Mode:
+                    </span>
+                    <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                      {t.theme.layout_preset || 'speed_counter'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
@@ -1225,10 +1252,101 @@ export const AdminTenantsPage: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 2: THEME & COLOR BRANDING (Unified Single Intuitive View) */}
+              {/* TAB 2: THEME & COLOR BRANDING & LAYOUT ARCHITECTURE */}
               {activeModalTab === 'THEME' && (
-                <div className="space-y-5">
+                <div className="space-y-6">
+                  {/* Layout Preset Selector */}
                   <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <Sliders className="w-3.5 h-3.5 text-amber-400" />
+                        POS Operating Layout Architecture
+                      </span>
+                      <span className="text-[10px] text-slate-500 font-normal">Controls screen workflow & ergonomics</span>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {[
+                        {
+                          id: 'speed_counter',
+                          title: 'Speed Barcode Counter',
+                          desc: 'Rapid continuous scanner stream for Kirana, FMCG, Supermarkets',
+                          badge: 'FMCG / Kirana',
+                        },
+                        {
+                          id: 'agri_orchard',
+                          title: 'Agri Orchard & Advisory',
+                          desc: 'Live farmer ledger balances, spray calendar alerts & chemical active salts',
+                          badge: 'Agro Retail',
+                        },
+                        {
+                          id: 'batch_matrix',
+                          title: 'Batch & Expiry Matrix',
+                          desc: 'Chemist medicine strips, batch verification, generic substitutes & Rx',
+                          badge: 'Pharmacy',
+                        },
+                        {
+                          id: 'table_kot',
+                          title: 'Table & KOT Terminal',
+                          desc: 'Dine-in tables, room delivery, combo modifiers & kitchen printer route',
+                          badge: 'Restaurant / Cafe',
+                        },
+                        {
+                          id: 'variant_showcase',
+                          title: 'Variant Style Matrix',
+                          desc: 'Apparel size & color pills, seasonal offer banners, loyalty rewards',
+                          badge: 'Clothing / Fashion',
+                        },
+                        {
+                          id: 'imei_warranty',
+                          title: 'Serial & IMEI Tracker',
+                          desc: 'Dual-pane IMEI prompt on scan, warranty slips & device repair book',
+                          badge: 'Electronics',
+                        },
+                        {
+                          id: 'bulk_contractor',
+                          title: 'Bulk & Contractor Dispatch',
+                          desc: 'Tonnage/sq ft converter, builder site drop tags & weight calculation',
+                          badge: 'Hardware & Spares',
+                        },
+                      ].map((layout) => {
+                        const isSelected = formData.layout_preset === layout.id;
+                        return (
+                          <button
+                            key={layout.id}
+                            type="button"
+                            onClick={() => setFormData({ ...formData, layout_preset: layout.id as PosLayoutPreset })}
+                            className={`p-3 rounded-2xl border text-left transition-all cursor-pointer relative flex flex-col justify-between ${
+                              isSelected
+                                ? 'bg-amber-500/10 border-amber-500 ring-2 ring-amber-400/50'
+                                : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                            }`}
+                          >
+                            <div>
+                              <div className="flex items-center justify-between gap-1 mb-1">
+                                <span className={`text-xs font-black ${isSelected ? 'text-amber-300' : 'text-white'}`}>
+                                  {layout.title}
+                                </span>
+                                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">
+                                  {layout.badge}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-400 leading-tight">
+                                {layout.desc}
+                              </p>
+                            </div>
+                            {isSelected && (
+                              <div className="flex items-center gap-1 text-[10px] font-black text-amber-400 mt-2">
+                                <Check className="w-3 h-3 stroke-[3]" /> Active Layout
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Visual Theme Palette Selector */}
+                  <div className="space-y-2 pt-2 border-t border-slate-800">
                     <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
                         <Palette className="w-3.5 h-3.5 text-amber-400" />
@@ -1264,19 +1382,54 @@ export const AdminTenantsPage: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Surface Tone & Card Radius */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-slate-400">Card Radius Style</label>
+                      <select
+                        value={formData.card_radius}
+                        onChange={(e) => setFormData({ ...formData, card_radius: e.target.value as any })}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                      >
+                        <option value="sm">Sharp Minimal (sm) - Technical / Industrial</option>
+                        <option value="md">Modern Compact (md) - Supermarket / Tech</option>
+                        <option value="lg">Smooth Rounded (lg) - Standard Agro & Retail</option>
+                        <option value="xl">Boutique Elegant (xl) - Fashion / Lifestyle</option>
+                        <option value="2xl">Pill Curve (2xl) - Cafe & Restaurant</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold text-slate-400">Dark Surface Tone</label>
+                      <select
+                        value={formData.surface_tone}
+                        onChange={(e) => setFormData({ ...formData, surface_tone: e.target.value as any })}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                      >
+                        <option value="slate">Cool Slate (Default Retail)</option>
+                        <option value="zinc">Cyber Zinc (Electronics & Tech)</option>
+                        <option value="stone">Warm Stone (Hardware & Industrial)</option>
+                        <option value="neutral">Pure Neutral (Clinical & Fashion)</option>
+                      </select>
+                    </div>
+                  </div>
+
                   {/* Single Clean Active Theme Preview */}
-                  <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between">
+                  <div className="p-3.5 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-black shadow-md text-sm"
+                        className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-black shadow-md text-sm"
                         style={{ backgroundColor: formData.primaryColor }}
                       >
                         POS
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-white block">Active Theme Preview</span>
-                        <span className="text-[10px] font-mono text-slate-400">
-                          Primary: {formData.primaryColor} • Accent: {formData.accentColor}
+                        <span className="text-xs font-black text-white block">Active Theme & Layout Preview</span>
+                        <span className="text-[10px] font-mono text-slate-400 block mt-0.5">
+                          Layout: <strong className="text-amber-400">{formData.layout_preset}</strong> • Radius: {formData.card_radius} • Tone: {formData.surface_tone}
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-500">
+                          Primary: {formData.primaryColor} • Sidebar: {formData.sidebarBg}
                         </span>
                       </div>
                     </div>
@@ -1284,9 +1437,9 @@ export const AdminTenantsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowAdvancedColors(!showAdvancedColors)}
-                      className="text-xs font-bold text-amber-400 hover:text-amber-300 underline cursor-pointer"
+                      className="text-xs font-bold text-amber-400 hover:text-amber-300 underline cursor-pointer shrink-0"
                     >
-                      {showAdvancedColors ? 'Hide Custom Hex Codes' : 'Custom Colors (Advanced)'}
+                      {showAdvancedColors ? 'Hide Custom Hex' : 'Custom Hex Pickers'}
                     </button>
                   </div>
 

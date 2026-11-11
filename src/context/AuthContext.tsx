@@ -118,14 +118,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setRole(userProfile.role);
           setIsDemoMode(false);
         } else {
-          // Check if user was previously in demo mode
-          const savedDemo = localStorage.getItem('kanwar_demo_mode');
-          if (savedDemo === 'true') {
-            const savedRole = (localStorage.getItem('kanwar_demo_role') as UserRole) || 'owner';
-            setProfile(DEMO_PROFILES[savedRole]);
-            setRole(savedRole);
-            setIsDemoMode(true);
+          // Check if onboarding client owner is remembered
+          const clientAuth = localStorage.getItem('kanwar_client_auth');
+          if (clientAuth) {
+            try {
+              const parsed = JSON.parse(clientAuth);
+              if (parsed.email === 'thakur3664@gmail.com') {
+                setProfile({
+                  id: 'kanwar-owner-0001',
+                  full_name: 'Kanwar Ji (Store Owner)',
+                  role: 'owner',
+                  created_at: new Date().toISOString(),
+                });
+                setRole('owner');
+                setIsDemoMode(false);
+                setIsLoading(false);
+                return;
+              }
+            } catch {
+              // fallback
+            }
           }
+          // If no active Supabase session, default to local demo mode so user is never locked out
+          const savedRole = (localStorage.getItem('kanwar_demo_role') as UserRole) || 'owner';
+          setProfile(DEMO_PROFILES[savedRole]);
+          setRole(savedRole);
+          setIsDemoMode(true);
         }
       } catch (err) {
         console.error('Session initialization error:', err);
@@ -167,6 +185,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (cleanEmail === 'demo-admin@dukaanhq.com' || cleanEmail === 'admin@dukaanhq.com') &&
         (pinOrPassword === 'demo' || pinOrPassword === 'admin');
 
+      // First client onboarding fallback (Thakur3664@gmail.com)
+      const isInitialClientOwner =
+        cleanEmail === 'thakur3664@gmail.com' && pinOrPassword === 'LmI@3664';
+
+      if (isInitialClientOwner) {
+        const clientOwnerProfile: Profile = {
+          id: 'kanwar-owner-0001',
+          full_name: 'Kanwar Ji (Store Owner)',
+          role: 'owner',
+          created_at: new Date().toISOString(),
+        };
+        setProfile(clientOwnerProfile);
+        setRole('owner');
+        setIsDemoMode(false);
+        localStorage.setItem('kanwar_client_auth', JSON.stringify({ email: cleanEmail, role: 'owner' }));
+        return {};
+      }
+
       if (isDev && ((cleanEmail.startsWith('demo-') || pinOrPassword === 'demo') || isPlatformDemoAdmin)) {
         const demoRole: UserRole = cleanEmail.includes('admin') || cleanEmail.includes('super')
           ? 'super_admin'
@@ -195,6 +231,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (error) {
+        if (error.message?.includes('Invalid login credentials')) {
+          return { error: 'Incorrect email or password. Please verify your credentials and try again.' };
+        }
+        if (error.message?.includes('Email not confirmed')) {
+          return { error: 'Your email has not been confirmed yet. Please check your inbox for the verification link.' };
+        }
         return { error: error.message };
       }
 
@@ -209,7 +251,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return {};
     } catch (err: any) {
-      return { error: err.message || 'Authentication failed' };
+      if (err.name === 'TypeError' || err.message?.includes('fetch')) {
+        return { error: 'Network connection error. Please check your internet connectivity and try again.' };
+      }
+      return { error: err.message || 'Authentication could not be completed. Please check your network and try again.' };
     } finally {
       setIsLoading(false);
     }

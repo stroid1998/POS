@@ -188,10 +188,10 @@ export const FieldOrderModal: React.FC<FieldOrderModalProps> = ({
               <button
                 type="button"
                 onClick={handleAddProduct}
-                className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shrink-0"
+                className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add</span>
+                <span>Add to Order</span>
               </button>
             </div>
           </div>

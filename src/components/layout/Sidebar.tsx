@@ -258,9 +258,12 @@ export const Sidebar: React.FC = () => {
   }
 
   return (
-    <aside className="hidden md:flex flex-col w-64 bg-slate-900 text-slate-100 h-screen sticky top-0 border-r border-slate-800">
+    <aside
+      className="hidden md:flex flex-col w-64 text-slate-100 h-screen sticky top-0 border-r border-slate-800 transition-colors"
+      style={{ backgroundColor: tenant.theme.sidebar_bg || '#0f172a' }}
+    >
       {/* Brand logo top banner */}
-      <div className="h-16 flex items-center gap-3 px-5 border-b border-slate-800 bg-slate-950/40">
+      <div className="h-16 flex items-center gap-3 px-5 border-b border-white/10 bg-black/20">
         <div
           className="h-9 w-9 rounded-lg flex items-center justify-center font-black text-white text-base shadow-sm shrink-0"
           style={{ backgroundColor: tenant.theme.primary }}

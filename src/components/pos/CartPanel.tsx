@@ -11,6 +11,7 @@ import {
   UserPlus,
   Truck,
   FileText,
+  Search,
 } from 'lucide-react';
 import { useCartStore, CartItem } from '../../store/useCartStore';
 import { CartItemRow } from './CartItemRow';
@@ -245,12 +246,28 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
       {/* Cart Items List */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
         {items.length === 0 ? (
-          <div className="py-12 text-center space-y-2">
-            <ShoppingCart className="w-10 h-10 text-slate-200 mx-auto stroke-1" />
-            <p className="text-xs text-slate-400 font-medium">No products added yet</p>
-            <p className="text-[11px] text-slate-400">
-              Scan barcode, speak into mic, or click items to build a bill
-            </p>
+          <div className="py-12 px-3 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto shadow-inner">
+              <ShoppingCart className="w-6 h-6 stroke-[1.8]" />
+            </div>
+            <div>
+              <p className="text-sm text-slate-800 font-bold">Cart is empty</p>
+              <p className="text-xs text-slate-500 mt-1 max-w-[220px] mx-auto leading-relaxed">
+                Scan a barcode, speak into mic, or click an item from catalog to build bill.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const searchEl = document.querySelector('input[type="search"], input[placeholder*="Search"]') as HTMLInputElement | null;
+                if (searchEl) searchEl.focus();
+                else window.dispatchEvent(new CustomEvent('pos_open_search'));
+              }}
+              className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Browse Catalog (F1)</span>
+            </button>
           </div>
         ) : (
           items.map((item) => (

@@ -338,10 +338,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </label>
                 <input
                   type="text"
+                  placeholder="e.g. 38089190"
                   value={hsnCode}
                   onChange={(e) => setHsnCode(e.target.value)}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-900 focus:outline-none focus:border-emerald-600"
                 />
+                <p className="text-[10px] text-slate-400 mt-1">8-digit GST tariff code for agricultural goods</p>
               </div>
 
               <div>
@@ -485,11 +487,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="Barcode..."
+                  placeholder="Scan or enter barcode..."
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
                   className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-900 focus:outline-none focus:border-emerald-600"
                 />
+                <p className="text-[10px] text-slate-400 mt-1">Enables instant counter lookup via laser or camera scanner</p>
               </div>
             </div>
           </div>
