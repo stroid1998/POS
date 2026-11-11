@@ -37,9 +37,13 @@ WHERE LOWER(name) LIKE '%paraquat%'
    OR LOWER(COALESCE(technical_name, '')) LIKE '%zineb%'
    OR LOWER(COALESCE(technical_name, '')) LIKE '%dimethoate%';
 
--- 5. Drop NOT NULL on products.batch_no if present, then null out synthetic batch numbers & dummy expiry dates
+-- 5. Drop NOT NULL on products.batch_no and expiry_date if present, then null out synthetic batch numbers & dummy expiry dates
 DO $$ BEGIN
     ALTER TABLE public.products ALTER COLUMN batch_no DROP NOT NULL;
+EXCEPTION WHEN others THEN null; END $$;
+
+DO $$ BEGIN
+    ALTER TABLE public.products ALTER COLUMN expiry_date DROP NOT NULL;
 EXCEPTION WHEN others THEN null; END $$;
 
 UPDATE public.products
