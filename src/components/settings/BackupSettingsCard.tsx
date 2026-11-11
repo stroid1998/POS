@@ -13,12 +13,44 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { backupService, AutoBackupConfig, DEFAULT_AUTO_BACKUP_CONFIG } from '../../services/backupService';
+import { db } from '../../lib/db';
 import { Button } from '../ui/Button';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 
 export const BackupSettingsCard: React.FC = () => {
   const [config, setConfig] = useState<AutoBackupConfig>(DEFAULT_AUTO_BACKUP_CONFIG);
   const [isExporting, setIsExporting] = useState(false);
+  const [isWiping, setIsWiping] = useState(false);
+
+  const handleClearLocalData = async () => {
+    if (!window.confirm('Are you sure you want to clear all locally cached products, customers, and orders from this device? This will wipe your local offline database so you can re-import a clean catalog.')) {
+      return;
+    }
+
+    try {
+      setIsWiping(true);
+      await db.products.clear();
+      await db.customers.clear();
+      await db.orders.clear();
+      await db.sync_queue.clear();
+      await db.sync_meta.clear();
+      
+      setStatusMessage({
+        type: 'success',
+        text: 'Local offline database cleared successfully! The catalog is now clean.',
+      });
+      setTimeout(() => {
+        window.location.reload();
+      }, 1200);
+    } catch (err: any) {
+      setStatusMessage({
+        type: 'error',
+        text: `Failed to clear local database: ${err.message}`,
+      });
+    } finally {
+      setIsWiping(false);
+    }
+  };
   const [isRestoring, setIsRestoring] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [lastBackupTime, setLastBackupTime] = useState<string | null>(null);
@@ -133,7 +165,7 @@ export const BackupSettingsCard: React.FC = () => {
       )}
 
       {/* Quick Action Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Card 1: Immediate Manual Export */}
         <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 space-y-3 flex flex-col justify-between">
           <div className="space-y-1.5">
@@ -203,6 +235,36 @@ export const BackupSettingsCard: React.FC = () => {
               disabled={isRestoring}
             />
           </label>
+        </div>
+
+        {/* Card 3: Clear Local Cache */}
+        <div className="p-4 rounded-xl border border-red-200/80 bg-red-50/30 space-y-3 flex flex-col justify-between">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-red-900 font-bold text-sm">
+              <RefreshCw className="w-4 h-4 text-red-700" />
+              <span>Wipe Local Device Storage</span>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Clears the IndexedDB cache (products, customers, offline orders) on this browser to start fresh or remove old demo items.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleClearLocalData}
+            disabled={isWiping}
+            className="w-full bg-white hover:bg-red-50 text-red-700 border-red-300 text-xs font-bold mt-2"
+          >
+            {isWiping ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin text-red-600 mr-2" />
+                <span>Clearing Local Data...</span>
+              </>
+            ) : (
+              <span>Clear Local Data</span>
+            )}
+          </Button>
         </div>
       </div>
 
