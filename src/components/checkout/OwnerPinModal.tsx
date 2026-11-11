@@ -34,19 +34,46 @@ export const OwnerPinModal: React.FC<OwnerPinModalProps> = ({
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+
   if (!isOpen) return null;
+
+  const isRateLimited = lockedUntil !== null && Date.now() < lockedUntil;
+
+  const handleClose = () => {
+    setPin('');
+    setError(null);
+    onClose();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    // Verify against Owner Master PIN (customizable in Settings -> Security) or if current user is logged in as Owner
-    if (verifyOwnerMasterPin(pin, role === 'owner')) {
-      onAuthorized();
-      onClose();
-    } else {
-      setError('Incorrect Owner PIN. Authorization rejected.');
+    if (isRateLimited) {
+      const waitSec = Math.ceil((lockedUntil! - Date.now()) / 1000);
+      setError(`Too many failed attempts. Locked for ${waitSec}s.`);
+      return;
+    }
+
+    if (verifyOwnerMasterPin(pin)) {
+      setFailedAttempts(0);
       setPin('');
+      onAuthorized();
+      handleClose();
+    } else {
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      setPin('');
+
+      if (nextAttempts >= 5) {
+        const lockoutTime = Date.now() + 60 * 1000; // 60s lockout after 5 fails
+        setLockedUntil(lockoutTime);
+        setError('5 incorrect attempts. Terminal locked for 60 seconds.');
+      } else {
+        setError(`Incorrect Owner PIN (${5 - nextAttempts} attempts remaining).`);
+      }
     }
   };
 
@@ -62,7 +89,7 @@ export const OwnerPinModal: React.FC<OwnerPinModalProps> = ({
             <ShieldAlert className="w-5 h-5 text-amber-600" />
             <span>{title}</span>
           </div>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+          <button onClick={handleClose} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
             <X className="w-4 h-4" />
           </button>
         </div>

@@ -16,15 +16,11 @@ export function useTerminalLock({
   timeoutMs = 45000,
   enabled = true,
 }: UseTerminalLockOptions = {}) {
-  // Mobile Device Detection: Touch device or screen width < 768px
-  const isMobileDevice = typeof window !== 'undefined' && (
-    'ontouchstart' in window ||
-    navigator.maxTouchPoints > 0 ||
-    window.innerWidth < 768
-  );
+  // Mobile handset detection (narrow screen phone only, not touchscreen POS monitors or counter laptops)
+  const isNarrowPhone = typeof window !== 'undefined' && window.innerWidth < 640;
 
-  // On personal mobile devices, auto-inactivity lock is disabled to avoid app-switching lockouts
-  const effectiveEnabled = enabled && !isMobileDevice;
+  // Terminal idle lock remains enabled on counter terminals, touchscreen POS machines, and laptops
+  const effectiveEnabled = enabled && !isNarrowPhone;
 
   // If envelope was initialized in past session and active DEK is not in RAM, start locked
   const [isLocked, setIsLocked] = useState<boolean>(() => {
@@ -75,6 +71,8 @@ export function useTerminalLock({
 
   const lockManually = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    // Clear any dangling authorization callback to prevent stale executions
+    onApprovedCallbackRef.current = null;
     // Purge cryptographic key from JavaScript RAM immediately
     lockEnvelopePurgeMemory();
     setLockReason('MANUAL_LOCK');

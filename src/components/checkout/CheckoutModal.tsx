@@ -73,12 +73,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const roundOffAmount = getRoundOffAmount();
   const netAmount = getNetAmount();
 
-  const [previewInvoiceNo] = useState(() => generateInvoiceNumber());
+  const [previewInvoiceNo, setPreviewInvoiceNo] = useState(() => generateInvoiceNumber());
   const todayDateStr = new Date().toLocaleDateString('en-GB', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
   }).replace(/\//g, '-');
+
+  // Regenerate invoice number when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setPreviewInvoiceNo(generateInvoiceNumber());
+      setIsOwnerOverrideApproved(false);
+    }
+  }, [isOpen]);
 
   // Payment Mode: pre-select KHATA if customer has an account with us, else CASH
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(() => (selectedCustomer ? 'KHATA' : 'CASH'));
@@ -248,8 +256,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   }, [paymentMode, netAmount, activeStoreSettings.static_qr_image_url, merchantVpa, activeStoreSettings.store_name]);
 
-  if (!isOpen) return null;
-
   const tenderedNum = parseFloat(cashTendered) || 0;
   const changeAmount = Math.max(0, tenderedNum - netAmount);
 
@@ -270,7 +276,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setCashTendered(amt.toString());
   };
 
+  const isCommittingRef = React.useRef(false);
+
   const executeCommit = async () => {
+    if (isCommittingRef.current) return;
+    isCommittingRef.current = true;
     setIsProcessing(true);
     try {
       const clientOrderId = generateClientOrderId();
@@ -406,6 +416,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
       soundFx.playPaymentSuccess();
       clearCart();
+      setIsOwnerOverrideApproved(false);
       onSaleCompleted(completedSale);
       onClose();
     } catch (err) {
@@ -413,6 +424,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       alert('Error saving transaction to local database. Please try again.');
     } finally {
       setIsProcessing(false);
+      isCommittingRef.current = false;
     }
   };
 
@@ -453,6 +465,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     executeCommit();
   };
 
+  // Track recent keystroke intervals to distinguish human presses from barcode scanner bursts
+  const lastKeyTimeRef = React.useRef(0);
+
   // Keyboard navigation inside Checkout Modal
   useEffect(() => {
     if (!isOpen) return;
@@ -461,20 +476,28 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       const target = e.target as HTMLElement | null;
       const isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
 
+      const now = performance.now();
+      const interval = now - lastKeyTimeRef.current;
+      lastKeyTimeRef.current = now;
+
+      // Barcode scanners output characters with inter-character delay < 35ms.
+      // If a rapid scanner burst just finished with Enter, ignore it to prevent accidental checkout trigger.
+      const isBarcodeScannerBurst = interval < 35;
+
       if (e.key === 'Escape') {
         onClose();
         return;
       }
 
-      // Enter key submits payment if not inside an input
-      if (e.key === 'Enter' && !isProcessing) {
+      // Enter key submits payment only if not typing in an input field and not a barcode scanner burst
+      if (e.key === 'Enter' && !isInput && !isProcessing && !isBarcodeScannerBurst) {
         e.preventDefault();
         handleConfirmPayment();
         return;
       }
 
-      // Hotkeys 1, 2, 3, 4 (when not typing in an input field)
-      if (!isInput) {
+      // Hotkeys 1, 2, 3, 4 (when not typing in an input field and not scanner input)
+      if (!isInput && !isBarcodeScannerBurst) {
         if (e.key === '1' || e.key === 'c' || e.key === 'C') {
           e.preventDefault();
           setPaymentMode('CASH');
@@ -497,6 +520,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   // Helper presets for Additional Charges
   const chargePresets = ['Labour', 'Freight', 'Loading', 'Delivery'];
+
+  if (!isOpen) return null;
 
   return (
     <>
