@@ -78,17 +78,29 @@ DROP POLICY IF EXISTS "Staff can insert order items" ON public.order_items;
 DROP POLICY IF EXISTS "Staff can view khata entries" ON public.khata_ledger;
 DROP POLICY IF EXISTS "Staff can insert khata" ON public.khata_ledger;
 
--- Auxiliary tables (04 & 05)
-DROP POLICY IF EXISTS "Allow public read spray_bundles" ON public.spray_bundles;
-DROP POLICY IF EXISTS "Allow authenticated insert/update spray_bundles" ON public.spray_bundles;
-DROP POLICY IF EXISTS "Allow public read advisories" ON public.university_advisories;
-DROP POLICY IF EXISTS "Allow authenticated manage advisories" ON public.university_advisories;
-DROP POLICY IF EXISTS "Allow authenticated read suppliers" ON public.suppliers;
-DROP POLICY IF EXISTS "Allow authenticated write suppliers" ON public.suppliers;
-DROP POLICY IF EXISTS "Allow authenticated read purchase_bills" ON public.purchase_bills;
-DROP POLICY IF EXISTS "Allow authenticated write purchase_bills" ON public.purchase_bills;
-DROP POLICY IF EXISTS "Allow authenticated read shift_reports" ON public.shift_reports;
-DROP POLICY IF EXISTS "Allow authenticated write shift_reports" ON public.shift_reports;
+-- Auxiliary tables (04 & 05) - Wrapped in conditional checks if tables exist
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'spray_bundles') THEN
+        DROP POLICY IF EXISTS "Allow public read spray_bundles" ON public.spray_bundles;
+        DROP POLICY IF EXISTS "Allow authenticated insert/update spray_bundles" ON public.spray_bundles;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'university_advisories') THEN
+        DROP POLICY IF EXISTS "Allow public read advisories" ON public.university_advisories;
+        DROP POLICY IF EXISTS "Allow authenticated manage advisories" ON public.university_advisories;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'suppliers') THEN
+        DROP POLICY IF EXISTS "Allow authenticated read suppliers" ON public.suppliers;
+        DROP POLICY IF EXISTS "Allow authenticated write suppliers" ON public.suppliers;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'purchase_bills') THEN
+        DROP POLICY IF EXISTS "Allow authenticated read purchase_bills" ON public.purchase_bills;
+        DROP POLICY IF EXISTS "Allow authenticated write purchase_bills" ON public.purchase_bills;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'shift_reports') THEN
+        DROP POLICY IF EXISTS "Allow authenticated read shift_reports" ON public.shift_reports;
+        DROP POLICY IF EXISTS "Allow authenticated write shift_reports" ON public.shift_reports;
+    END IF;
+END $$;
 
 -- Auxiliary ERP suite (07)
 DO $$
@@ -149,7 +161,7 @@ $$;
 -- 5. REBUILD STRICT TENANT-SCOPED POLICIES (Explicit TO authenticated)
 -- ------------------------------------------------------------------------------
 
--- Ensure RLS is active across all tables
+-- Ensure RLS is active across all core tables
 ALTER TABLE public.tenants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
@@ -157,13 +169,31 @@ ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.khata_ledger ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.suppliers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.purchase_bills ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.shift_reports ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.spray_bundles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.university_advisories ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.tenant_dek_escrow ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.stock_movements ENABLE ROW LEVEL SECURITY;
+
+-- Conditionally enable RLS on auxiliary tables if they exist
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'suppliers') THEN
+        ALTER TABLE public.suppliers ENABLE ROW LEVEL SECURITY;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'purchase_bills') THEN
+        ALTER TABLE public.purchase_bills ENABLE ROW LEVEL SECURITY;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'shift_reports') THEN
+        ALTER TABLE public.shift_reports ENABLE ROW LEVEL SECURITY;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'spray_bundles') THEN
+        ALTER TABLE public.spray_bundles ENABLE ROW LEVEL SECURITY;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'university_advisories') THEN
+        ALTER TABLE public.university_advisories ENABLE ROW LEVEL SECURITY;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'tenant_dek_escrow') THEN
+        ALTER TABLE public.tenant_dek_escrow ENABLE ROW LEVEL SECURITY;
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'stock_movements') THEN
+        ALTER TABLE public.stock_movements ENABLE ROW LEVEL SECURITY;
+    END IF;
+END $$;
 
 -- Products
 DROP POLICY IF EXISTS products_tenant_select ON public.products;
@@ -210,100 +240,134 @@ WITH CHECK (
 );
 
 -- Suppliers
-CREATE POLICY suppliers_tenant_select ON public.suppliers
-FOR SELECT TO authenticated
-USING (tenant_id = (SELECT public.current_tenant_id()));
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'suppliers') THEN
+        DROP POLICY IF EXISTS suppliers_tenant_select ON public.suppliers;
+        DROP POLICY IF EXISTS suppliers_manager_all ON public.suppliers;
+        CREATE POLICY suppliers_tenant_select ON public.suppliers
+        FOR SELECT TO authenticated
+        USING (tenant_id = (SELECT public.current_tenant_id()));
 
-CREATE POLICY suppliers_manager_all ON public.suppliers
-FOR ALL TO authenticated
-USING (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND (SELECT public.current_user_role()) IN ('owner', 'manager')
-)
-WITH CHECK (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND (SELECT public.current_user_role()) IN ('owner', 'manager')
-);
+        CREATE POLICY suppliers_manager_all ON public.suppliers
+        FOR ALL TO authenticated
+        USING (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND (SELECT public.current_user_role()) IN ('owner', 'manager')
+        )
+        WITH CHECK (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND (SELECT public.current_user_role()) IN ('owner', 'manager')
+        );
+    END IF;
+END $$;
 
 -- Purchase Bills
-CREATE POLICY purchase_bills_tenant_select ON public.purchase_bills
-FOR SELECT TO authenticated
-USING (tenant_id = (SELECT public.current_tenant_id()));
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'purchase_bills') THEN
+        DROP POLICY IF EXISTS purchase_bills_tenant_select ON public.purchase_bills;
+        DROP POLICY IF EXISTS purchase_bills_manager_write ON public.purchase_bills;
+        CREATE POLICY purchase_bills_tenant_select ON public.purchase_bills
+        FOR SELECT TO authenticated
+        USING (tenant_id = (SELECT public.current_tenant_id()));
 
-CREATE POLICY purchase_bills_manager_write ON public.purchase_bills
-FOR ALL TO authenticated
-USING (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND (SELECT public.current_user_role()) IN ('owner', 'manager')
-)
-WITH CHECK (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND (SELECT public.current_user_role()) IN ('owner', 'manager')
-);
+        CREATE POLICY purchase_bills_manager_write ON public.purchase_bills
+        FOR ALL TO authenticated
+        USING (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND (SELECT public.current_user_role()) IN ('owner', 'manager')
+        )
+        WITH CHECK (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND (SELECT public.current_user_role()) IN ('owner', 'manager')
+        );
+    END IF;
+END $$;
 
 -- Shift Reports
-CREATE POLICY shift_reports_tenant_select ON public.shift_reports
-FOR SELECT TO authenticated
-USING (tenant_id = (SELECT public.current_tenant_id()));
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'shift_reports') THEN
+        DROP POLICY IF EXISTS shift_reports_tenant_select ON public.shift_reports;
+        DROP POLICY IF EXISTS shift_reports_tenant_insert ON public.shift_reports;
+        CREATE POLICY shift_reports_tenant_select ON public.shift_reports
+        FOR SELECT TO authenticated
+        USING (tenant_id = (SELECT public.current_tenant_id()));
 
-CREATE POLICY shift_reports_tenant_insert ON public.shift_reports
-FOR INSERT TO authenticated
-WITH CHECK (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND cashier_id = auth.uid()
-);
+        CREATE POLICY shift_reports_tenant_insert ON public.shift_reports
+        FOR INSERT TO authenticated
+        WITH CHECK (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND cashier_id = auth.uid()
+        );
+    END IF;
+END $$;
 
 -- Advisories and Spray Bundles (Admin/Owner manage, Authenticated read)
-CREATE POLICY advisories_tenant_select ON public.university_advisories
-FOR SELECT TO authenticated
-USING (tenant_id IS NULL OR tenant_id = (SELECT public.current_tenant_id()));
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'university_advisories') THEN
+        DROP POLICY IF EXISTS advisories_tenant_select ON public.university_advisories;
+        DROP POLICY IF EXISTS advisories_owner_write ON public.university_advisories;
+        CREATE POLICY advisories_tenant_select ON public.university_advisories
+        FOR SELECT TO authenticated
+        USING (tenant_id IS NULL OR tenant_id = (SELECT public.current_tenant_id()));
 
-CREATE POLICY advisories_owner_write ON public.university_advisories
-FOR ALL TO authenticated
-USING (
-    (SELECT public.current_user_role()) IN ('owner', 'super_admin')
-)
-WITH CHECK (
-    (SELECT public.current_user_role()) IN ('owner', 'super_admin')
-);
+        CREATE POLICY advisories_owner_write ON public.university_advisories
+        FOR ALL TO authenticated
+        USING (
+            (SELECT public.current_user_role()) IN ('owner', 'super_admin')
+        )
+        WITH CHECK (
+            (SELECT public.current_user_role()) IN ('owner', 'super_admin')
+        );
+    END IF;
+END $$;
 
-CREATE POLICY spray_bundles_tenant_select ON public.spray_bundles
-FOR SELECT TO authenticated
-USING (tenant_id = (SELECT public.current_tenant_id()));
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'spray_bundles') THEN
+        DROP POLICY IF EXISTS spray_bundles_tenant_select ON public.spray_bundles;
+        DROP POLICY IF EXISTS spray_bundles_owner_write ON public.spray_bundles;
+        CREATE POLICY spray_bundles_tenant_select ON public.spray_bundles
+        FOR SELECT TO authenticated
+        USING (tenant_id = (SELECT public.current_tenant_id()));
 
-CREATE POLICY spray_bundles_owner_write ON public.spray_bundles
-FOR ALL TO authenticated
-USING (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND (SELECT public.current_user_role()) IN ('owner', 'manager')
-)
-WITH CHECK (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND (SELECT public.current_user_role()) IN ('owner', 'manager')
-);
+        CREATE POLICY spray_bundles_owner_write ON public.spray_bundles
+        FOR ALL TO authenticated
+        USING (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND (SELECT public.current_user_role()) IN ('owner', 'manager')
+        )
+        WITH CHECK (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND (SELECT public.current_user_role()) IN ('owner', 'manager')
+        );
+    END IF;
+END $$;
 
 -- Escrow Table: Restricted STRICTLY to Owner and SuperAdmin
-DROP POLICY IF EXISTS "Tenants can manage own escrowed DEK" ON public.tenant_dek_escrow;
-DROP POLICY IF EXISTS "Owners can view their tenant DEK escrow" ON public.tenant_dek_escrow;
-DROP POLICY IF EXISTS "Owners can upsert their tenant DEK escrow" ON public.tenant_dek_escrow;
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'tenant_dek_escrow') THEN
+        DROP POLICY IF EXISTS "Tenants can manage own escrowed DEK" ON public.tenant_dek_escrow;
+        DROP POLICY IF EXISTS "Owners can view their tenant DEK escrow" ON public.tenant_dek_escrow;
+        DROP POLICY IF EXISTS "Owners can upsert their tenant DEK escrow" ON public.tenant_dek_escrow;
 
-CREATE POLICY "Owners can view their tenant DEK escrow" ON public.tenant_dek_escrow
-FOR SELECT TO authenticated
-USING (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND (SELECT public.current_user_role()) IN ('owner', 'super_admin')
-);
+        CREATE POLICY "Owners can view their tenant DEK escrow" ON public.tenant_dek_escrow
+        FOR SELECT TO authenticated
+        USING (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND (SELECT public.current_user_role()) IN ('owner', 'super_admin')
+        );
 
-CREATE POLICY "Owners can upsert their tenant DEK escrow" ON public.tenant_dek_escrow
-FOR ALL TO authenticated
-USING (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND (SELECT public.current_user_role()) IN ('owner', 'super_admin')
-)
-WITH CHECK (
-    tenant_id = (SELECT public.current_tenant_id())
-    AND (SELECT public.current_user_role()) IN ('owner', 'super_admin')
-);
+        CREATE POLICY "Owners can upsert their tenant DEK escrow" ON public.tenant_dek_escrow
+        FOR ALL TO authenticated
+        USING (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND (SELECT public.current_user_role()) IN ('owner', 'super_admin')
+        )
+        WITH CHECK (
+            tenant_id = (SELECT public.current_tenant_id())
+            AND (SELECT public.current_user_role()) IN ('owner', 'super_admin')
+        );
+    END IF;
+END $$;
 
 -- ------------------------------------------------------------------------------
 -- 6. PER-TENANT UNIQUENESS CONSTRAINTS
