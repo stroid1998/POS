@@ -3,15 +3,16 @@ import fs from 'fs';
 import path from 'path';
 
 describe('Production Security & Build Hardening Verification', () => {
-  it('AuthContext strictly restricts demo mode to import.meta.env.DEV', () => {
+  it('AuthContext fails closed and rejects unauthenticated sessions', () => {
     const authContextPath = path.resolve(__dirname, '../context/AuthContext.tsx');
     const content = fs.readFileSync(authContextPath, 'utf-8');
 
-    // Confirm isDev check is present and guarding demoRole assignment
-    expect(content).toContain('const isDev = import.meta.env.DEV;');
-    expect(content).toContain('if (isDev && ((cleanEmail.startsWith(\'demo-\') || pinOrPassword === \'demo\') || isPlatformDemoAdmin))');
-    // Ensure old insecure bypass is not present
-    expect(content).not.toContain('const isDevOrSandbox = import.meta.env.DEV || !isSupabaseConfigured;');
+    // Confirm that hardcoded client bypasses and demo auto-logins have been removed
+    expect(content).not.toContain('thakur3664@gmail.com');
+    expect(content).not.toContain('demo-owner-uuid-0001');
+    expect(content).not.toContain('kanwar-owner-0001');
+    // Ensure fail-closed default for profiles
+    expect(content).toContain("role: 'staff'");
   });
 
   it('vite.config.ts drops console and debugger in production and disables sourcemaps', () => {

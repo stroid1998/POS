@@ -57,12 +57,14 @@ export function generateWhatsAppReceiptUrl(sale: CompletedSale): string {
   const isKhata = order.payment_mode === 'KHATA';
   const receivedAmount = isKhata ? 0 : order.net_amount;
 
-  let text = `🧾 *BILL OF SUPPLY*\n`;
+  const storeDisplayName = (settings.store_name || 'Retail Store').toUpperCase();
+  let text = `🧾 *TAX INVOICE / CASH BILL*\n`;
   text += `*[ ORIGINAL FOR RECIPIENT ]*\n\n`;
-  text += `*${(settings.store_name || 'KANWAR ENTERPRISES').toUpperCase()}*\n`;
-  text += `📍 ${settings.address || 'Shali Bazar , Theog , THEOG, Himachal Pradesh, 171212'}\n`;
-  text += `GSTIN: *${settings.gstin || '02AYPPS3238K1Z2'}* | Mob: *${settings.phone || '8219740484'}*\n`;
-  text += `───────────────────────────\n`;
+  text += `*${storeDisplayName}*\n`;
+  if (settings.address) text += `📍 ${settings.address}\n`;
+  if (settings.gstin) text += `GSTIN: *${settings.gstin}* `;
+  if (settings.phone) text += `| Mob: *${settings.phone}*`;
+  text += `\n───────────────────────────\n`;
   text += `*Invoice No:* \`${invoiceNoFormatted}\`\n`;
   text += `*Date:* ${invoiceDate} | *Due Date:* ${invoiceDate}\n`;
   text += `*Bill To:* *${customer?.name || 'Walk-in Cash Customer'}*\n`;
@@ -109,15 +111,24 @@ export function generateWhatsAppReceiptUrl(sale: CompletedSale): string {
   }
 
   text += `*Total in Words:* _${amountToIndianWords(order.net_amount)}_\n`;
+  if (settings.bank_name && settings.bank_account_no) {
+    text += `───────────────────────────\n`;
+    text += `🏦 *BANK DETAILS:*\n`;
+    text += `Bank: *${settings.bank_name}*\n`;
+    text += `A/C No: *${settings.bank_account_no}*\n`;
+    text += `IFSC: *${settings.bank_ifsc || ''}*\n`;
+    if (settings.bank_account_holder) {
+      text += `A/C Holder: *${settings.bank_account_holder}*\n`;
+    }
+    if (settings.upi_vpa) {
+      text += `UPI ID: *${settings.upi_vpa}*\n`;
+    }
+  } else if (settings.upi_vpa) {
+    text += `───────────────────────────\n`;
+    text += `UPI ID: *${settings.upi_vpa}*\n`;
+  }
   text += `───────────────────────────\n`;
-  text += `🏦 *BANK DETAILS:*\n`;
-  text += `Bank: *${settings.bank_name || 'UCO Bank ,THEOG'}*\n`;
-  text += `A/C No: *${settings.bank_account_no || '13290500010156'}*\n`;
-  text += `IFSC: *${settings.bank_ifsc || 'UCBA0001329'}*\n`;
-  text += `A/C Holder: *${settings.bank_account_holder || 'Kanwar Enterprises'}*\n`;
-  text += `UPI ID: *${settings.upi_vpa || '8219740484@okbizaxis'}*\n`;
-  text += `───────────────────────────\n`;
-  text += `_${settings.terms_and_conditions || 'Thanks for doing business with us!'}_ 🍎\n`;
+  text += `_${settings.terms_and_conditions || 'Thank you for your business!'}_ \n`;
 
   const safePhone = sanitizeIndianPhone(customer?.phone);
   return buildSafeWhatsAppUrl(safePhone, text);
@@ -134,17 +145,17 @@ export function generateWhatsAppKhataReminderUrl(
   tone: ReminderTone = 'STANDARD'
 ): string {
   const settings = storeSettings || getStoreSettings();
-  const storeName = settings.store_name || settings.business_name || 'DukaanHQ Store';
-  const upiId = settings.upi_vpa || '8219740484@okbizaxis';
+  const storeName = settings.store_name || settings.business_name || 'Retail Store';
+  const upiId = settings.upi_vpa?.trim() || '';
   const dueAmt = Math.round(customer.current_balance || 0);
 
-  // Generate Hardened NPCI UPI Intent Link with Strict VPA Validation
-  const upiPayLink = buildSafeUpiUri({
+  // Generate Hardened NPCI UPI Intent Link with Strict VPA Validation if VPA is configured
+  const upiPayLink = upiId ? buildSafeUpiUri({
     vpa: upiId,
     name: storeName,
     amountRupees: dueAmt,
     note: `Khata Payment - ${customer.name}`,
-  });
+  }) : '';
 
   let text = '';
 
@@ -152,10 +163,12 @@ export function generateWhatsAppKhataReminderUrl(
     text = `🙏 *नमस्ते ${customer.name} जी,*\n\n`;
     text += `आशा है आपकी फसल और बागवानी बहुत अच्छी चल रही होगी।\n`;
     text += `*${storeName}* की तरफ से आपके खाते का वर्तमान बैलेंस *${formatINR(dueAmt)}* है।\n\n`;
-    text += `सुविधा अनुसार आप नीचे दिए लिंक से सीधे UPI द्वारा भुगतान कर सकते हैं:\n`;
-    text += `👉 *1-Click UPI Pay Link:* ${upiPayLink}\n\n`;
-    text += `• UPI ID: \`${upiId}\`\n`;
-    if (settings.bank_name) {
+    if (upiPayLink) {
+      text += `सुविधा अनुसार आप नीचे दिए लिंक से सीधे UPI द्वारा भुगतान कर सकते हैं:\n`;
+      text += `👉 *1-Click UPI Pay Link:* ${upiPayLink}\n\n`;
+      text += `• UPI ID: \`${upiId}\`\n`;
+    }
+    if (settings.bank_name && settings.bank_account_no) {
       text += `• Bank: *${settings.bank_name}* (A/C: \`${settings.bank_account_no || ''}\` IFSC: \`${settings.bank_ifsc || ''}\`)\n`;
     }
   } else if (tone === 'URGENT') {

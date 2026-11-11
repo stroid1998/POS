@@ -1,6 +1,5 @@
 import { db } from '../lib/db';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { INITIAL_PRODUCTS, INITIAL_CUSTOMERS, INITIAL_SUPPLIERS } from '../data/seedData';
 import { Product, Customer } from '../types/database';
 import { generateBlindTokens } from '../lib/dexieCrypto';
 
@@ -60,32 +59,11 @@ class SyncEngine {
   }
 
   /**
-   * Hydrates local IndexedDB catalog with products, suppliers, and customer records.
-   * If offline or tables don't exist yet on remote, safely fallbacks to bundled seed catalog.
+   * Hydrates local IndexedDB catalog with products, suppliers, and customer records from Supabase.
+   * Does NOT seed mock or hardcoded data into client databases.
    */
-  public async hydrateCatalog(force: boolean = false): Promise<void> {
-    const productCount = await db.products.count();
-    const supplierCount = await db.suppliers.count();
-
-    // 1. Initial Local Seed Hydration if local Dexie is fresh or contains legacy placeholder catalog (<400 items)
-    if (productCount < 400 || force) {
-      console.log('[SyncEngine] Seeding comprehensive real catalog (473 products) into Dexie...');
-      await db.products.bulkPut(INITIAL_PRODUCTS);
-      const customersWithTokens = await Promise.all(
-        INITIAL_CUSTOMERS.map(async (c) => ({
-          ...c,
-          blind_tokens: await generateBlindTokens({ name: c.name, phone: c.phone, village: c.village }),
-        }))
-      );
-      await db.customers.bulkPut(customersWithTokens);
-    }
-
-    if (supplierCount === 0 || force) {
-      console.log('[SyncEngine] Seeding 18 real distributors into Dexie...');
-      await db.suppliers.bulkPut(INITIAL_SUPPLIERS);
-    }
-
-    // 2. Remote Pull from Supabase if online and configured
+  public async hydrateCatalog(_force: boolean = false): Promise<void> {
+    // Remote Pull from Supabase if online and configured
     if (navigator.onLine && isSupabaseConfigured) {
       try {
         console.log('[SyncEngine] Fetching fresh catalog from Supabase...');

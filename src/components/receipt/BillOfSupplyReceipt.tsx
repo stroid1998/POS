@@ -43,7 +43,7 @@ export const BillOfSupplyReceipt: React.FC<BillOfSupplyReceiptProps> = ({
   const balanceDue = isKhata ? order.net_amount : 0;
 
   // Generate UPI QR Code URL
-  const upiId = settings.upi_vpa || '8219740484@okbizaxis';
+  const upiId = settings.upi_vpa?.trim() || '';
   const merchantName = settings.bank_account_holder || settings.store_name || 'Kanwar Enterprises';
   const upiString = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
     merchantName
@@ -93,19 +93,23 @@ export const BillOfSupplyReceipt: React.FC<BillOfSupplyReceiptProps> = ({
 
           <div>
             <h1 className="font-extrabold text-lg text-inherit tracking-wide uppercase">
-              {settings.store_name || 'KANWAR ENTERPRISES'}
+              {settings.store_name || 'RETAIL STORE'}
             </h1>
-            <p className="text-[11px] text-white/80 font-medium">
-              {settings.address || 'Shali Bazar , Theog , THEOG, Himachal Pradesh, 171212'}
-            </p>
+            {settings.address ? (
+              <p className="text-[11px] text-white/80 font-medium">
+                {settings.address}
+              </p>
+            ) : null}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/90 font-semibold mt-1">
-              <span>
-                GSTIN : <strong className="font-mono">{settings.gstin || '02AYPPS3238K1Z2'}</strong>
-              </span>
-              <span>•</span>
-              <span>
-                Mobile : <strong className="font-mono">{settings.phone || '8219740484'}</strong>
-              </span>
+              {settings.gstin ? (
+                <span>
+                  GSTIN : <strong className="font-mono">{settings.gstin}</strong>
+                </span>
+              ) : null}
+              {settings.gstin && settings.phone ? <span>•</span> : null}
+              {settings.phone ? (
+                <span>Mobile : <strong className="font-mono">{settings.phone}</strong></span>
+              ) : null}
             </div>
           </div>
         </div>
@@ -259,25 +263,25 @@ export const BillOfSupplyReceipt: React.FC<BillOfSupplyReceiptProps> = ({
             <div className="grid grid-cols-3 gap-1">
               <span className="text-slate-500 font-medium">Name:</span>
               <span className="col-span-2 font-bold text-slate-800">
-                {settings.bank_account_holder || settings.store_name || 'Kanwar Enterprises'}
+                {settings.bank_account_holder || settings.store_name || '-'}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-1">
               <span className="text-slate-500 font-medium">IFSC:</span>
               <span className="col-span-2 font-mono font-bold text-slate-800">
-                {settings.bank_ifsc || 'UCBA0001329'}
+                {settings.bank_ifsc || '-'}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-1">
               <span className="text-slate-500 font-medium">Account No:</span>
               <span className="col-span-2 font-mono font-bold text-slate-800">
-                {settings.bank_account_no || '13290500010156'}
+                {settings.bank_account_no || '-'}
               </span>
             </div>
             <div className="grid grid-cols-3 gap-1">
               <span className="text-slate-500 font-medium">Bank:</span>
               <span className="col-span-2 font-semibold text-slate-800">
-                {settings.bank_name || 'UCO Bank ,THEOG'}
+                {settings.bank_name || '-'}
               </span>
             </div>
           </div>

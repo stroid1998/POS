@@ -211,7 +211,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   }, [isOpen]);
 
-  const merchantVpa = activeStoreSettings.upi_vpa || 'kanwar.enterprises@upi';
+  const merchantVpa = activeStoreSettings.upi_vpa?.trim() || '';
 
   // Keep cash tendered in sync when netAmount changes if it matched previous ceil
   useEffect(() => {
@@ -221,6 +221,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Generate dynamic UPI QR Code with Hardened NPCI VPA Validation
   useEffect(() => {
     if (paymentMode === 'UPI') {
+      // If no valid merchant UPI VPA is configured, do not render a misleading QR code
+      if (!merchantVpa) {
+        setUpiQrDataUrl('');
+        return;
+      }
+
       // If store owner uploaded a static merchant QR code image, use it directly
       if (activeStoreSettings.static_qr_image_url) {
         setUpiQrDataUrl(activeStoreSettings.static_qr_image_url);
@@ -229,9 +235,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
       const upiUrl = buildSafeUpiUri({
         vpa: merchantVpa,
-        name: activeStoreSettings.store_name || 'Kanwar Enterprises',
+        name: activeStoreSettings.store_name || 'Retail Store',
         amountRupees: netAmount,
-        note: `Counter Bill ${Math.floor(1000 + Math.random() * 9000)}`,
+        note: `Bill payment`,
       });
 
       if (upiUrl) {

@@ -1275,7 +1275,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                   <input
                     type="text"
                     value={settings.upi_vpa}
-                    placeholder="e.g. 8219740484@okbizaxis"
+                    placeholder="e.g. merchant@okaxis"
                     onChange={(e) => setSettings({ ...settings, upi_vpa: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
                   />
