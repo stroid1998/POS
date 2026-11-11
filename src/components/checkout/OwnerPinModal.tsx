@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { ShieldAlert, KeyRound, X, CheckCircle2 } from 'lucide-react';
 import { Customer } from '../../types/database';
 import { formatINR } from '../../lib/utils';
-import { useAuth } from '../../context/AuthContext';
 import { verifyOwnerMasterPin } from '../../services/ownerPinService';
 
 interface OwnerPinModalProps {
@@ -30,7 +29,6 @@ export const OwnerPinModal: React.FC<OwnerPinModalProps> = ({
   intendedPrice,
   minPrice,
 }) => {
-  const { role } = useAuth();
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
 

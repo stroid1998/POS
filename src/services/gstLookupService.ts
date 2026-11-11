@@ -1,6 +1,6 @@
 /**
  * Indian GSTIN Validation and Auto-Resolution Service
- * Formats: 15 Alpha-Numeric Characters (e.g., 02AYPPS3238K1Z2)
+ * Formats: 15 Alpha-Numeric Characters (e.g., 02AAAAA0000A1Z5)
  * Digits 1-2: State Code
  * Digits 3-12: Permanent Account Number (PAN)
  * Digit 13: Entity number of the same PAN within the State

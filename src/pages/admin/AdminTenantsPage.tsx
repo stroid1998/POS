@@ -1035,7 +1035,7 @@ export const AdminTenantsPage: React.FC = () => {
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="Paste 15-digit Indian GSTIN (e.g. 02AYPPS3238K1Z2)..."
+                    placeholder="Paste 15-digit Indian GSTIN (e.g. 02AAAAA0000A1Z5)..."
                     value={quickGstInput}
                     onChange={(e) => setQuickGstInput(e.target.value.toUpperCase())}
                     className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white font-mono placeholder:text-slate-500 uppercase focus:outline-hidden focus:border-amber-400"
@@ -1566,7 +1566,7 @@ export const AdminTenantsPage: React.FC = () => {
                       <label className="text-xs font-bold text-slate-300">GSTIN (Goods & Service Tax No.)</label>
                       <Input
                         type="text"
-                        placeholder="e.g. 02AYPPS3238K1Z2"
+                        placeholder="e.g. 02AAAAA0000A1Z5"
                         value={formData.gstin}
                         onChange={(e) => setFormData({ ...formData, gstin: e.target.value })}
                         className="bg-slate-800 border-slate-700 text-white font-mono"

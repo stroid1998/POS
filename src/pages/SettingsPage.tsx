@@ -805,7 +805,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                       <input
                         type="text"
                         value={settings.bank_account_no || ''}
-                        placeholder="e.g. 13290500010156"
+                        placeholder="e.g. 12345678901234"
                         onChange={(e) => setSettings({ ...settings, bank_account_no: e.target.value })}
                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs"
                       />
@@ -1251,7 +1251,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                   <input
                     type="text"
                     value={settings.bank_account_no || ''}
-                    placeholder="e.g. 13290500010156"
+                    placeholder="e.g. 12345678901234"
                     onChange={(e) => setSettings({ ...settings, bank_account_no: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
                   />
