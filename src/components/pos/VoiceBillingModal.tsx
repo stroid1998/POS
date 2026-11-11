@@ -14,8 +14,12 @@ import {
   Minus,
   Check,
   Search,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { parseSpokenOrder, ParsedSpeechOrder, saveLearnedVoiceMapping } from '../../services/speechParser';
+import { transcribeAndParseOrderAudio } from '../../services/aiVoiceService';
+import { getStoredGeminiKey } from '../../services/purchaseInvoiceParser';
 import { Product, Customer } from '../../types/database';
 import { useCartStore } from '../../store/useCartStore';
 import { formatINR } from '../../lib/utils';
@@ -42,6 +46,10 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
   const [activeUnmatchedSearch, setActiveUnmatchedSearch] = useState<string | null>(null);
   const [manualSearchQuery, setManualSearchQuery] = useState('');
   const [learnedNotification, setLearnedNotification] = useState<string | null>(null);
+  const [useAIEngine, setUseAIEngine] = useState<boolean>(() => Boolean(getStoredGeminiKey()));
+  const [isProcessingAI, setIsProcessingAI] = useState<boolean>(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   const recognitionRef = useRef<any>(null);
   const addItem = useCartStore((state) => state.addItem);
@@ -111,7 +119,92 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
 
   if (!isOpen) return null;
 
-  const toggleListening = () => {
+  const toggleListening = async () => {
+    // If AI Engine is preferred and available, record real audio snippet via MediaRecorder
+    if (useAIEngine && navigator.mediaDevices?.getUserMedia) {
+      if (isListening) {
+        // Stop recording
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+          mediaRecorderRef.current.stop();
+        }
+        setIsListening(false);
+      } else {
+        try {
+          setTranscript('');
+          setParsedResult(null);
+          setCheckedItemIds({});
+          audioChunksRef.current = [];
+
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mediaRecorder = new MediaRecorder(stream);
+          mediaRecorderRef.current = mediaRecorder;
+
+          mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+              audioChunksRef.current.push(event.data);
+            }
+          };
+
+          mediaRecorder.onstop = async () => {
+            // Stop all audio tracks
+            stream.getTracks().forEach((t) => t.stop());
+            const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+
+            setIsProcessingAI(true);
+            try {
+              const aiResult = await transcribeAndParseOrderAudio(audioBlob, customers, products);
+              setTranscript(aiResult.transcriptText);
+
+              // Map to standard parsed result format for existing UI
+              const detectedItems = aiResult.items
+                .filter((it) => it.matchedProduct !== null && it.matchedProduct !== undefined)
+                .map((it) => ({
+                  product: it.matchedProduct!,
+                  quantity: it.quantity,
+                  matchedPhrase: it.productName,
+                }));
+
+              const unmatchedPhrases = aiResult.items
+                .filter((it) => !it.matchedProduct)
+                .map((it) => it.productName);
+
+              const formatted: ParsedSpeechOrder = {
+                rawTranscript: aiResult.transcriptText,
+                detectedCustomer: aiResult.matchedCustomer ?? null,
+                detectedPaymentMode: aiResult.paymentModeHint ?? null,
+                detectedItems,
+                unmatchedPhrases,
+              };
+
+              setParsedResult(formatted);
+              const initialChecked: Record<string, boolean> = {};
+              detectedItems.forEach((it) => {
+                initialChecked[it.product.id] = true;
+              });
+              setCheckedItemIds(initialChecked);
+              playBeep(2200, 150);
+            } catch (err: any) {
+              console.warn('AI voice transcription fallback:', err);
+              // Fallback to standard parsing if AI transcription fails
+              const fallback = parseSpokenOrder(transcript, customers, products);
+              setParsedResult(fallback);
+            } finally {
+              setIsProcessingAI(false);
+            }
+          };
+
+          mediaRecorder.start();
+          setIsListening(true);
+          playBeep(1200, 100);
+        } catch (err) {
+          console.error('Failed to start MediaRecorder:', err);
+          setUseAIEngine(false);
+        }
+      }
+      return;
+    }
+
+    // Default Web Speech API fallback
     if (!speechSupported) return;
 
     if (isListening) {
@@ -226,26 +319,69 @@ export const VoiceBillingModal: React.FC<VoiceBillingModalProps> = ({
 
         {/* Microphone Pulse & Status Area */}
         <div className="p-6 bg-slate-50 border-b border-slate-200 flex flex-col items-center justify-center text-center space-y-4">
+          {/* Mode Switcher Toggle Pill */}
+          <div className="flex items-center gap-1.5 p-1 bg-slate-200/80 rounded-full text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setUseAIEngine(true)}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition-all ${
+                useAIEngine
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Gemini AI Multimodal</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setUseAIEngine(false)}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-full transition-all ${
+                !useAIEngine
+                  ? 'bg-slate-800 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+              <span>Local Offline Engine</span>
+            </button>
+          </div>
+
           <div className="relative">
             {isListening && (
               <div className="absolute -inset-3 rounded-full bg-rose-500/20 animate-ping" />
             )}
             <button
               type="button"
+              disabled={isProcessingAI}
               onClick={toggleListening}
               className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-all shadow-xl ${
-                isListening
+                isProcessingAI
+                  ? 'bg-amber-500 text-white cursor-wait'
+                  : isListening
                   ? 'bg-rose-600 text-white hover:bg-rose-500 scale-105 shadow-rose-600/30'
                   : 'bg-emerald-600 text-white hover:bg-emerald-500 shadow-emerald-700/30'
               }`}
             >
-              {isListening ? <MicOff className="w-8 h-8" /> : <Mic className="w-8 h-8" />}
+              {isProcessingAI ? (
+                <Loader2 className="w-8 h-8 animate-spin" />
+              ) : isListening ? (
+                <MicOff className="w-8 h-8" />
+              ) : (
+                <Mic className="w-8 h-8" />
+              )}
             </button>
           </div>
 
           <div className="space-y-1">
             <p className="text-sm font-bold text-slate-900">
-              {isListening ? 'Listening (Hindi, Hinglish, English)...' : 'Click microphone to speak'}
+              {isProcessingAI
+                ? 'Parsing Audio with Gemini 1.5 Flash...'
+                : isListening
+                ? useAIEngine
+                  ? 'Recording voice audio... (click to finish)'
+                  : 'Listening (Hindi, Hinglish, English)...'
+                : 'Click microphone to speak'}
             </p>
             <p className="text-xs text-slate-500 max-w-sm">
               Speak naturally: "Ramesh Sharma 2 bori Urea aur 1 shishi Score khate me likho"

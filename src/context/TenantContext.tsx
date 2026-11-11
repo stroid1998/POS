@@ -38,6 +38,10 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (t.theme.sidebar_text) {
       root.style.setProperty('--color-sidebar-text', t.theme.sidebar_text);
     }
+    // Set layout preset data attribute on root for targeted CSS/layout selectors
+    root.setAttribute('data-pos-layout', t.theme.layout_preset || 'speed_counter');
+    root.setAttribute('data-tenant-sector', t.sector || 'general');
+    root.setAttribute('data-surface-tone', t.theme.surface_tone || 'slate');
     document.title = `${t.business_name} - Strata Retail OS`;
   };
 
@@ -47,6 +51,26 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       let loaded: TenantConfig[] = [];
 
+      // Always seed all preset sectors so multi-sector testing works reliably
+      const saved = localStorage.getItem(LOCAL_TENANTS_KEY);
+      if (saved) {
+        try {
+          loaded = JSON.parse(saved);
+        } catch {
+          loaded = [...SEED_TENANTS];
+        }
+      } else {
+        loaded = [...SEED_TENANTS];
+      }
+
+      // Merge any missing seed sector tenants
+      const existingSectors = new Set(loaded.map((t) => t.sector));
+      const missingSeeds = SEED_TENANTS.filter((s) => !existingSectors.has(s.sector));
+      if (missingSeeds.length > 0) {
+        loaded = [...loaded, ...missingSeeds];
+        localStorage.setItem(LOCAL_TENANTS_KEY, JSON.stringify(loaded));
+      }
+
       if (isSupabaseConfigured) {
         const { data, error } = await supabase
           .from('tenants')
@@ -54,7 +78,7 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           .order('created_at', { ascending: true });
 
         if (!error && data && data.length > 0) {
-          loaded = data.map((d: any) => ({
+          const remoteTenants = data.map((d: any) => ({
             ...d,
             theme: d.theme || DEFAULT_TENANT.theme,
             labels: d.labels || DEFAULT_TENANT.labels,
@@ -65,57 +89,45 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             monthly_price: d.monthly_price ?? (d.plan === 'enterprise' ? 3999 : d.plan === 'pro' ? 1999 : 999),
             last_synced_at: d.last_synced_at || new Date().toISOString(),
           }));
+          // Merge remote tenants
+          const remoteSectors = new Set(remoteTenants.map((t: any) => t.sector));
+          loaded = [...remoteTenants, ...loaded.filter((l) => !remoteSectors.has(l.sector))];
         }
-      }
-
-      // If empty or offline, fallback to localStorage cache
-      if (loaded.length === 0) {
-        const saved = localStorage.getItem(LOCAL_TENANTS_KEY);
-        if (saved) {
-          try {
-            const parsed = JSON.parse(saved);
-            loaded = parsed.map((d: any) => ({
-              ...d,
-              subscription_status: d.subscription_status || 'active',
-              subscription_renews_at: d.subscription_renews_at || '2026-12-31',
-              monthly_price: d.monthly_price ?? (d.plan === 'enterprise' ? 3999 : d.plan === 'pro' ? 1999 : 999),
-              last_synced_at: d.last_synced_at || new Date().toISOString(),
-            }));
-          } catch {
-            loaded = [...SEED_TENANTS];
-          }
-        } else {
-          loaded = [...SEED_TENANTS];
-          localStorage.setItem(LOCAL_TENANTS_KEY, JSON.stringify(SEED_TENANTS));
-        }
-      }
-
-      // Ensure full seed client portfolio is present for multi-tenant SaaS simulation
-      if (loaded.length <= 1) {
-        const existingIds = new Set(loaded.map((t) => t.id));
-        const merged = [...loaded, ...SEED_TENANTS.filter((s) => !existingIds.has(s.id))];
-        loaded = merged;
-        localStorage.setItem(LOCAL_TENANTS_KEY, JSON.stringify(merged));
       }
 
       setAllTenants(loaded);
 
       // Determine active tenant
-      const activeId = getActiveTenantId();
-      const userRole = localStorage.getItem('kanwar_demo_role');
+      const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      const urlTenantId = urlParams ? urlParams.get('tenant') : null;
+      const urlSector = urlParams ? urlParams.get('sector') : null;
 
-      // STRICT ISOLATION GUARD:
-      // If the active session is a retail customer (owner, manager, cashier, field) or unauthenticated,
-      // the store MUST ALWAYS default to Kanwar Enterprises (DEFAULT_TENANT).
-      // Only platform Super Admins impersonating another store in /admin/tenants can view other tenants.
-      const isSuperAdmin = userRole === 'super_admin';
-      const targetId = isSuperAdmin ? activeId : DEFAULT_TENANT.id;
+      let targetTenant: TenantConfig | undefined;
 
-      if (!isSuperAdmin && activeId !== DEFAULT_TENANT.id) {
-        setActiveTenantId(DEFAULT_TENANT.id);
+      if (urlSector) {
+        // Direct sector demo link (e.g. ?sector=pharmacy, ?sector=general, ?sector=hardware)
+        targetTenant = loaded.find((t) => t.sector.toLowerCase() === urlSector.toLowerCase());
+        // If loaded list didn't have it, look up directly in SEED_TENANTS
+        if (!targetTenant) {
+          targetTenant = SEED_TENANTS.find((t) => t.sector.toLowerCase() === urlSector.toLowerCase());
+        }
+        if (targetTenant) {
+          setActiveTenantId(targetTenant.id);
+        }
+      } else if (urlTenantId) {
+        targetTenant = loaded.find((t) => t.id === urlTenantId || t.slug === urlTenantId);
+        if (targetTenant) {
+          setActiveTenantId(targetTenant.id);
+        }
       }
 
-      const current = loaded.find((t) => t.id === targetId) || DEFAULT_TENANT;
+      if (!targetTenant) {
+        const activeId = getActiveTenantId();
+        targetTenant = loaded.find((t) => t.id === activeId) || DEFAULT_TENANT;
+      }
+
+      const current = targetTenant;
+      setActiveTenantId(current.id);
       setActiveTenant(current);
       applyTheme(current);
       if (current.store_settings) {
@@ -136,7 +148,7 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Switch Active Tenant
   const switchTenant = (tenantId: string) => {
-    const target = allTenants.find((t) => t.id === tenantId);
+    const target = allTenants.find((t) => t.id === tenantId || t.sector === tenantId || t.slug === tenantId);
     if (target) {
       setActiveTenantId(target.id);
       setActiveTenant(target);

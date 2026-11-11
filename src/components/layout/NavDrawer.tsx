@@ -284,10 +284,11 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
                     key={link.to}
                     to={link.to}
                     onClick={onClose}
+                    style={({ isActive }) => (isActive ? { backgroundColor: tenant.theme.primary_light, color: tenant.theme.primary_dark } : {})}
                     className={({ isActive }) =>
                       `flex items-center justify-between px-3 py-2.5 rounded-xl transition-all ${
                         isActive
-                          ? 'bg-[#e8f3f4] text-[#0e525b] font-bold shadow-xs'
+                          ? 'font-bold shadow-xs'
                           : 'text-slate-700 hover:bg-slate-50 font-medium'
                       }`
                     }

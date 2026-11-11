@@ -53,6 +53,12 @@ import { useTerminalLock } from '../hooks/useTerminalLock';
 import { getPosCustomSettings, PosCustomizationSettings } from '../lib/posHotkeys';
 import { usePosKeyboardShortcuts } from '../hooks/usePosKeyboardShortcuts';
 import { Toast } from '../components/ui/Toast';
+import { SectorQuickSwitcher } from '../components/pos/SectorQuickSwitcher';
+import { SectorLayoutBanner } from '../components/pos/SectorLayoutBanner';
+import { RestaurantTableManager } from '../components/pos/RestaurantTableManager';
+import { HardwareDimensionalCalculator } from '../components/pos/HardwareDimensionalCalculator';
+import { ImeiCaptureModal } from '../components/pos/ImeiCaptureModal';
+import { SECTOR_DEMO_DATA } from '../data/sectorDemoData';
 import {
   searchLocalCustomers,
   getActiveAdvisories,
@@ -101,6 +107,8 @@ export const PosPage: React.FC = () => {
   const [isQuickCustomerModalOpen, setIsQuickCustomerModalOpen] = useState<boolean>(false);
   const [isEstimatesListOpen, setIsEstimatesListOpen] = useState<boolean>(false);
   const [isBarcodeStickerOpen, setIsBarcodeStickerOpen] = useState<boolean>(false);
+  const [isImeiModalOpen, setIsImeiModalOpen] = useState<boolean>(false);
+  const [pendingImeiProduct, setPendingImeiProduct] = useState<string>('');
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(null);
 
   // Mobile tools ribbon scroll ref & handler
@@ -167,7 +175,7 @@ export const PosPage: React.FC = () => {
     unlock: unlockTerminal,
     lockManually: lockTerminalManually,
     requestAuthForKhata,
-  } = useTerminalLock({ timeoutMs: 30000, enabled: true });
+  } = useTerminalLock({ timeoutMs: 45000, enabled: true });
 
   useEffect(() => {
     if (!isEnvelopeInitialized()) {
@@ -254,9 +262,22 @@ export const PosPage: React.FC = () => {
       isHeldCartsOpen,
   });
 
-  // Load products from local Dexie database
+  // Load products from local Dexie database or Sector Demo Catalog
   const loadCatalog = async () => {
     try {
+      const currentSector = tenant.sector || 'agri';
+      // If non-agri sector, load industry-tailored inventory demo dataset
+      if (currentSector !== 'agri' && SECTOR_DEMO_DATA[currentSector]?.sampleProducts?.length > 0) {
+        const demoProducts = SECTOR_DEMO_DATA[currentSector].sampleProducts;
+        if (selectedCategory === 'ALL') {
+          setProducts(demoProducts);
+        } else {
+          setProducts(demoProducts.filter((p) => p.category.toUpperCase() === selectedCategory.toUpperCase()));
+        }
+        setLoading(false);
+        return;
+      }
+
       const allActive = await db.products.filter((p) => p.is_active).toArray();
       if (selectedCategory === 'ALL') {
         setProducts(allActive);
@@ -264,7 +285,7 @@ export const PosPage: React.FC = () => {
         setProducts(allActive.filter((p) => p.category.toUpperCase() === selectedCategory.toUpperCase()));
       }
     } catch (err) {
-      console.error('Error loading POS catalog from Dexie:', err);
+      console.error('Error loading POS catalog:', err);
     } finally {
       setLoading(false);
     }
@@ -301,6 +322,11 @@ export const PosPage: React.FC = () => {
   // Load customers for voice entity recognition
   const loadCustomers = async () => {
     try {
+      const currentSector = tenant.sector || 'agri';
+      if (currentSector !== 'agri' && SECTOR_DEMO_DATA[currentSector]?.sampleCustomers?.length > 0) {
+        setCustomers(SECTOR_DEMO_DATA[currentSector].sampleCustomers);
+        return;
+      }
       const results = await searchLocalCustomers('');
       setCustomers(results);
     } catch (err) {
@@ -308,9 +334,25 @@ export const PosPage: React.FC = () => {
     }
   };
 
-  // Load active university advisories
+  // Load active university or regulatory advisories
   const loadAdvisories = async () => {
     try {
+      const currentSector = tenant.sector || 'agri';
+      if (currentSector !== 'agri' && SECTOR_DEMO_DATA[currentSector]?.bannerAdvisory) {
+        const adv = SECTOR_DEMO_DATA[currentSector].bannerAdvisory!;
+        setAdvisories([
+          {
+            id: `adv-${currentSector}`,
+            title: adv.title,
+            alert_text: adv.description,
+            severity: adv.severity,
+            source: adv.source,
+            is_active: true,
+            published_date: new Date().toISOString(),
+          },
+        ]);
+        return;
+      }
       const advs = await getActiveAdvisories();
       setAdvisories(advs);
     } catch (err) {
@@ -322,7 +364,7 @@ export const PosPage: React.FC = () => {
     loadCatalog();
     loadCustomers();
     loadAdvisories();
-  }, [selectedCategory, isSyncing]);
+  }, [selectedCategory, isSyncing, tenant.sector]);
 
   // Global keyboard shortcuts: Ctrl + K (Search), Ctrl + M (Voice), Ctrl + D (Doctor), Ctrl + H (History)
   useEffect(() => {
@@ -359,6 +401,10 @@ export const PosPage: React.FC = () => {
       !isRecentSalesOpen &&
       !isShiftCloseOpen,
     onScanSuccess: (product) => {
+      if (tenant.sector === 'electronics') {
+        setPendingImeiProduct(product.name);
+        setIsImeiModalOpen(true);
+      }
       setToast({
         type: 'success',
         message: `Scanned: ${product.name} (Batch ${product.batch_no})`,
@@ -380,19 +426,25 @@ export const PosPage: React.FC = () => {
     }
   }, [toast]);
 
-  const categories = [
-    'ALL',
-    'Fungicide',
-    'Insecticide',
-    'Seeds',
-    'Fertilizer',
-    'Packaging',
-    'Bio Stimulant',
-    'Tonic',
-    'PGR',
-    'Oils',
-    'Tools',
-  ];
+  const categories = React.useMemo(() => {
+    const currentSector = tenant.sector || 'agri';
+    if (SECTOR_DEMO_DATA[currentSector]?.categories) {
+      return SECTOR_DEMO_DATA[currentSector].categories;
+    }
+    return [
+      'ALL',
+      'Fungicide',
+      'Insecticide',
+      'Seeds',
+      'Fertilizer',
+      'Packaging',
+      'Bio Stimulant',
+      'Tonic',
+      'PGR',
+      'Oils',
+      'Tools',
+    ];
+  }, [tenant.sector]);
 
   const handleProceedToPayment = () => {
     setIsCheckoutModalOpen(true);
@@ -507,15 +559,31 @@ export const PosPage: React.FC = () => {
 
         {/* Right: Tools & Live Clock */}
         <div className="flex items-center gap-2">
-          {/* Agri-Doctor (Ctrl + D) */}
+          {/* Quick Business Layout & Theme Switcher */}
+          <SectorQuickSwitcher className="hidden lg:flex" />
+
+          {/* Agri-Doctor (Ctrl + D) - Only for Agri sector */}
+          {tenant.sector === 'agri' && (
+            <button
+              type="button"
+              onClick={() => setIsAgriDoctorOpen(true)}
+              className="hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-900/60 border border-emerald-700/50 text-emerald-300 text-xs font-bold hover:bg-emerald-800/60"
+              title="Agri-Doctor Compendium (Ctrl + D)"
+            >
+              <FlaskConical className="w-3.5 h-3.5" />
+              <span>Doctor</span>
+            </button>
+          )}
+
+          {/* Instant Terminal Lock Button (Desktop) */}
           <button
             type="button"
-            onClick={() => setIsAgriDoctorOpen(true)}
-            className="hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-900/60 border border-emerald-700/50 text-emerald-300 text-xs font-bold hover:bg-emerald-800/60"
-            title="Agri-Doctor Compendium (Ctrl + D)"
+            onClick={lockTerminalManually}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-950/80 border border-slate-700 hover:border-rose-700/60 text-slate-300 hover:text-rose-300 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+            title="Lock POS Terminal Instantly"
           >
-            <FlaskConical className="w-3.5 h-3.5" />
-            <span>Doctor</span>
+            <Lock className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Lock</span>
           </button>
 
           {/* Live IST Clock */}
@@ -623,6 +691,16 @@ export const PosPage: React.FC = () => {
           <Calculator className="w-4 h-4 text-amber-400" />
           <span>Shift Close</span>
         </button>
+
+        {/* Instant Lock (Mobile) */}
+        <button
+          type="button"
+          onClick={lockTerminalManually}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 font-extrabold text-xs whitespace-nowrap active:scale-95 shrink-0 transition-colors shadow-2xs"
+        >
+          <Lock className="w-4 h-4 text-rose-600" />
+          <span>Lock POS</span>
+        </button>
       </div>
 
       {/* Main Terminal Workspace (Split Left Catalog + Right Cart) */}
@@ -678,6 +756,19 @@ export const PosPage: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
+          )}
+
+          {/* Unique Sector Layout Architecture Banner */}
+          <SectorLayoutBanner onOpenAgriDoctor={() => setIsAgriDoctorOpen(true)} />
+
+          {/* Restaurant Sector: Active Dine-In Tables & Kitchen KOT Selector */}
+          {tenant.sector === 'restaurant' && (
+            <RestaurantTableManager />
+          )}
+
+          {/* Hardware Sector: Contractor Area & Dimensional Converter */}
+          {tenant.sector === 'hardware' && (
+            <HardwareDimensionalCalculator />
           )}
 
           {/* Pre-Product Customer & Pricing Mode Bar */}
@@ -736,16 +827,16 @@ export const PosPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCustomerModalOpen(true)}
-                  className="flex-1 py-2 px-3 rounded-xl border border-dashed border-slate-300 hover:border-emerald-500 text-slate-600 hover:text-emerald-700 text-xs font-bold flex items-center gap-2 transition-all bg-slate-50/50 hover:bg-emerald-50/30 truncate"
+                  className="flex-1 py-2 px-3 rounded-xl border border-dashed border-slate-300 hover:border-primary text-slate-600 hover:text-primary text-xs font-bold flex items-center gap-2 transition-all bg-slate-50/50 hover:bg-primary-light/30 truncate"
                 >
-                  <User className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span className="truncate">Select Customer</span>
+                  <User className="w-4 h-4 text-primary shrink-0" />
+                  <span className="truncate">Select {tenant.labels.customer || 'Customer'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsQuickCustomerModalOpen(true)}
-                  className="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200/80 text-[#0e525b] text-xs font-bold flex items-center gap-1 shrink-0 transition-colors active:scale-95"
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1 shrink-0 transition-colors active:scale-95"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>+ New</span>
@@ -758,7 +849,7 @@ export const PosPage: React.FC = () => {
                     onClick={() => setPricingTier('CASH')}
                     className={`px-2.5 py-1 rounded-lg transition-colors ${
                       pricingTier === 'CASH'
-                        ? 'bg-emerald-600 text-white shadow-xs'
+                        ? 'bg-primary text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                     title="Cash selling rate"
@@ -773,9 +864,9 @@ export const PosPage: React.FC = () => {
                         ? 'bg-amber-600 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
-                    title="Khata seasonal credit rate"
+                    title={tenant.labels.ledger || 'Credit rate'}
                   >
-                    Khata
+                    {tenant.labels.ledger?.split(' ')[0] || 'Credit'}
                   </button>
                 </div>
               </div>
@@ -873,24 +964,26 @@ export const PosPage: React.FC = () => {
                 <span className="hidden sm:inline">Voice Bill</span>
               </Button>
 
-              {/* Agri-Doctor Compendium Button */}
-              <Button
-                variant="outline"
-                size="md"
-                onClick={() => setIsAgriDoctorOpen(true)}
-                className="bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-800 text-xs font-bold gap-1.5 shadow-xs"
-                title="Look up apple diseases, chemical salts & 200L dosages (Ctrl + D)"
-              >
-                <FlaskConical className="w-4 h-4 text-emerald-700" />
-                <span>Agri-Doctor</span>
-              </Button>
+              {/* Agri-Doctor Compendium Button (Agri Sector Only) */}
+              {tenant.sector === 'agri' && (
+                <Button
+                  variant="outline"
+                  size="md"
+                  onClick={() => setIsAgriDoctorOpen(true)}
+                  className="bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-800 text-xs font-bold gap-1.5 shadow-xs"
+                  title="Look up apple diseases, chemical salts & 200L dosages (Ctrl + D)"
+                >
+                  <FlaskConical className="w-4 h-4 text-emerald-700" />
+                  <span>Agri-Doctor</span>
+                </Button>
+              )}
 
               {/* Camera Scan Button */}
               <Button
                 variant="primary"
                 size="md"
                 onClick={() => setIsCameraModalOpen(true)}
-                className="bg-[#0e525b] hover:bg-[#093c43] text-xs font-bold gap-1.5 shadow-sm"
+                className="bg-primary hover:bg-primary-dark text-white text-xs font-bold gap-1.5 shadow-sm"
               >
                 <Camera className="w-4 h-4" />
                 <span className="hidden sm:inline">Scan</span>
@@ -898,16 +991,18 @@ export const PosPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 1-Click Apple Spray Calendar Combos */}
-          <SprayBundleSelector
-            products={products}
-            onBundleAdded={(title, count) =>
-              setToast({
-                type: 'success',
-                message: `Added ${count} items from "${title}" to cart`,
-              })
-            }
-          />
+          {/* 1-Click Apple Spray Calendar Combos (Strictly for Agri Sector) */}
+          {tenant.sector === 'agri' && (
+            <SprayBundleSelector
+              products={products}
+              onBundleAdded={(title, count) =>
+                setToast({
+                  type: 'success',
+                  message: `Added ${count} items from "${title}" to cart`,
+                })
+              }
+            />
+          )}
 
           {/* Category Pills Filter Ribbon */}
           <div className="w-full min-w-0 max-w-full">
@@ -1326,7 +1421,7 @@ export const PosPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Terminal Hard-Lock Security Overlay (30s Inactivity / High-Value Credit Authorization) */}
+      {/* Terminal Hard-Lock Security Overlay (45s Inactivity / High-Value Credit Authorization) */}
       <TerminalLockModal
         isOpen={isTerminalLocked}
         onUnlock={(authHash) => {
@@ -1335,6 +1430,19 @@ export const PosPage: React.FC = () => {
         reason={terminalLockReason}
         amountRupees={terminalAuthAmount}
         cashierName="Counter Cashier (Mohit Sharma)"
+      />
+
+      {/* Electronics IMEI Prompt Modal */}
+      <ImeiCaptureModal
+        isOpen={isImeiModalOpen}
+        onClose={() => setIsImeiModalOpen(false)}
+        productName={pendingImeiProduct}
+        onConfirm={(imei) => {
+          setToast({
+            type: 'success',
+            message: `Linked IMEI: ${imei} to ${pendingImeiProduct}`,
+          });
+        }}
       />
     </div>
   );

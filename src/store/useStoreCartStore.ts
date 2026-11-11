@@ -33,11 +33,32 @@ interface StoreCartState {
   getItemCount: () => number;
 }
 
+// Keys for customer details persistence in store
+const STORE_CUSTOMER_KEY = 'store_customer_info';
+
+interface SavedCustomerInfo {
+  name: string;
+  phone: string;
+  village: string;
+}
+
+const getSavedCustomer = (): SavedCustomerInfo => {
+  try {
+    const raw = localStorage.getItem(STORE_CUSTOMER_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // Ignore storage parse error
+  }
+  return { name: '', phone: '', village: 'Theog' };
+};
+
+const savedInfo = getSavedCustomer();
+
 export const useStoreCartStore = create<StoreCartState>((set, get) => ({
   items: [],
-  customerName: '',
-  customerPhone: '',
-  customerVillage: 'Theog',
+  customerName: savedInfo.name,
+  customerPhone: savedInfo.phone,
+  customerVillage: savedInfo.village || 'Theog',
   deliveryNotes: '',
   lastOrder: null,
 
@@ -94,11 +115,47 @@ export const useStoreCartStore = create<StoreCartState>((set, get) => ({
     });
   },
 
-  clearCart: () => set({ items: [], customerName: '', customerPhone: '', customerVillage: 'Theog', deliveryNotes: '' }),
+  clearCart: () => {
+    // Preserve customer info for convenience across multiple purchases
+    set({ items: [], deliveryNotes: '' });
+  },
 
-  setCustomerName: (customerName) => set({ customerName }),
-  setCustomerPhone: (customerPhone) => set({ customerPhone }),
-  setCustomerVillage: (customerVillage) => set({ customerVillage }),
+  setCustomerName: (customerName) => {
+    set({ customerName });
+    try {
+      const current = get();
+      localStorage.setItem(
+        STORE_CUSTOMER_KEY,
+        JSON.stringify({ name: customerName, phone: current.customerPhone, village: current.customerVillage })
+      );
+    } catch {
+      // storage unavailable
+    }
+  },
+  setCustomerPhone: (customerPhone) => {
+    set({ customerPhone });
+    try {
+      const current = get();
+      localStorage.setItem(
+        STORE_CUSTOMER_KEY,
+        JSON.stringify({ name: current.customerName, phone: customerPhone, village: current.customerVillage })
+      );
+    } catch {
+      // storage unavailable
+    }
+  },
+  setCustomerVillage: (customerVillage) => {
+    set({ customerVillage });
+    try {
+      const current = get();
+      localStorage.setItem(
+        STORE_CUSTOMER_KEY,
+        JSON.stringify({ name: current.customerName, phone: current.customerPhone, village: customerVillage })
+      );
+    } catch {
+      // storage unavailable
+    }
+  },
   setDeliveryNotes: (deliveryNotes) => set({ deliveryNotes }),
   setLastOrder: (lastOrder) => set({ lastOrder }),
 

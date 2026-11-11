@@ -16,6 +16,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastScannedProduct, setLastScannedProduct] = useState<Product | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
+  const [hasUserConsented, setHasUserConsented] = useState<boolean>(false);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const lastScanTimeRef = useRef<number>(0);
   const lastScannedCodeRef = useRef<string>('');
@@ -25,6 +26,11 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
   useEffect(() => {
     if (!isOpen) {
       cleanupScanner();
+      setHasUserConsented(false);
+      return;
+    }
+
+    if (!hasUserConsented) {
       return;
     }
 
@@ -146,22 +152,46 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
 
         {/* Viewfinder Camera Area */}
         <div className="relative bg-black flex-1 min-h-[300px] flex items-center justify-center overflow-hidden">
-          <div id="camera-barcode-reader" className="w-full h-full" />
-
-          {/* Scanner Overlay Guide */}
-          {isScanning && (
-            <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-              <div className="w-[280px] h-[160px] border-2 border-emerald-500 rounded-xl relative shadow-[0_0_0_9999px_rgba(0,0,0,0.4)]">
-                <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-white -mt-0.5 -ml-0.5" />
-                <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-white -mt-0.5 -mr-0.5" />
-                <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-white -mb-0.5 -ml-0.5" />
-                <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-white -mb-0.5 -mr-0.5" />
-                <div className="w-full h-0.5 bg-emerald-400/80 animate-pulse absolute top-1/2" />
+          {!hasUserConsented ? (
+            <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center p-6 text-center space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20">
+                <Camera className="w-7 h-7 stroke-[2]" />
               </div>
-              <p className="mt-4 text-xs text-white/80 bg-slate-900/80 px-3 py-1 rounded-full font-medium">
-                Align barcode inside frame
-              </p>
+              <div className="space-y-1 max-w-xs">
+                <h4 className="text-sm font-bold text-white">Enable Camera Access</h4>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Kanwar POS uses your camera locally in the browser to scan SKU barcodes and add items to your cart. No images are stored or uploaded.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHasUserConsented(true)}
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-900/30 transition-all cursor-pointer flex items-center gap-2"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Start Camera Scanner</span>
+              </button>
             </div>
+          ) : (
+            <>
+              <div id="camera-barcode-reader" className="w-full h-full" />
+
+              {/* Scanner Overlay Guide */}
+              {isScanning && (
+                <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
+                  <div className="w-[280px] h-[160px] border-2 border-emerald-500 rounded-xl relative shadow-[0_0_0_9999px_rgba(0,0,0,0.4)]">
+                    <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-white -mt-0.5 -ml-0.5" />
+                    <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-white -mt-0.5 -mr-0.5" />
+                    <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-white -mb-0.5 -ml-0.5" />
+                    <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-white -mb-0.5 -mr-0.5" />
+                    <div className="w-full h-0.5 bg-emerald-400/80 animate-pulse absolute top-1/2" />
+                  </div>
+                  <p className="mt-4 text-xs text-white/80 bg-slate-900/80 px-3 py-1 rounded-full font-medium">
+                    Align barcode inside frame
+                  </p>
+                </div>
+              )}
+            </>
           )}
 
           {/* Error Message Alert */}

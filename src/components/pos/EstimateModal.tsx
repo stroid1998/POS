@@ -99,7 +99,7 @@ export const EstimateModal: React.FC<EstimateModalProps> = ({
                 {storeSettings.address || 'Shali Bazar, Theog, Shimla (H.P.)'}
               </p>
               <p className="text-[10px] text-gray-700 font-mono">
-                Mob: {storeSettings.phone || '8219740484'}
+                {storeSettings.phone ? `Mob: ${storeSettings.phone}` : ''}
               </p>
 
               {/* Bold Disclaimer Banner */}

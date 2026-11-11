@@ -8,14 +8,20 @@ import {
 export type LockReason = 'IDLE_TIMEOUT' | 'HIGH_VALUE_KHATA' | 'CASH_DRAWER' | 'MANUAL_LOCK';
 
 interface UseTerminalLockOptions {
-  timeoutMs?: number; // Default 30,000 ms (30 seconds) per expert audit recommendation
+  timeoutMs?: number; // Default 45,000 ms (45 seconds) on desktop
   enabled?: boolean;
 }
 
 export function useTerminalLock({
-  timeoutMs = 30000,
+  timeoutMs = 45000,
   enabled = true,
 }: UseTerminalLockOptions = {}) {
+  // Mobile handset detection (narrow screen phone only, not touchscreen POS monitors or counter laptops)
+  const isNarrowPhone = typeof window !== 'undefined' && window.innerWidth < 640;
+
+  // Terminal idle lock remains enabled on counter terminals, touchscreen POS machines, and laptops
+  const effectiveEnabled = enabled && !isNarrowPhone;
+
   // If envelope was initialized in past session and active DEK is not in RAM, start locked
   const [isLocked, setIsLocked] = useState<boolean>(() => {
     return isEnvelopeInitialized() && !isEnvelopeUnlocked();
@@ -30,7 +36,7 @@ export function useTerminalLock({
     if (timerRef.current) {
       clearTimeout(timerRef.current);
     }
-    if (enabled && !isLocked) {
+    if (effectiveEnabled && !isLocked) {
       timerRef.current = setTimeout(() => {
         // Purge cryptographic key from JavaScript RAM
         lockEnvelopePurgeMemory();
@@ -39,11 +45,11 @@ export function useTerminalLock({
         setIsLocked(true);
       }, timeoutMs);
     }
-  }, [enabled, isLocked, timeoutMs]);
+  }, [effectiveEnabled, isLocked, timeoutMs]);
 
   // Set up global activity listeners
   useEffect(() => {
-    if (!enabled) return;
+    if (!effectiveEnabled) return;
 
     const activityEvents = ['mousedown', 'mousemove', 'keydown', 'touchstart', 'scroll'];
     const handleActivity = () => {
@@ -61,10 +67,12 @@ export function useTerminalLock({
         clearTimeout(timerRef.current);
       }
     };
-  }, [enabled, isLocked, resetTimer]);
+  }, [effectiveEnabled, isLocked, resetTimer]);
 
   const lockManually = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
+    // Clear any dangling authorization callback to prevent stale executions
+    onApprovedCallbackRef.current = null;
     // Purge cryptographic key from JavaScript RAM immediately
     lockEnvelopePurgeMemory();
     setLockReason('MANUAL_LOCK');

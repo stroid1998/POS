@@ -249,7 +249,7 @@ export const MasterCatalogModal: React.FC<MasterCatalogModalProps> = ({
                           className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500 hover:text-slate-950 text-amber-300 font-bold text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Plus className="w-3 h-3 stroke-[3]" />
-                          <span>Add</span>
+                          <span>Import Product</span>
                         </button>
                       )}
                     </td>

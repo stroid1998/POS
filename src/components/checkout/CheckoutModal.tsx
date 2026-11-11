@@ -32,6 +32,7 @@ import { OwnerPinModal } from './OwnerPinModal';
 import { buildSafeUpiUri } from '../../lib/safeLinks';
 import { QuickCustomerModal } from '../pos/QuickCustomerModal';
 import { CustomerSelectModal } from '../pos/CustomerSelectModal';
+import { LegalDisclaimer } from '../ui/LegalDisclaimer';
 
 
 interface CheckoutModalProps {
@@ -72,12 +73,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const roundOffAmount = getRoundOffAmount();
   const netAmount = getNetAmount();
 
-  const [previewInvoiceNo] = useState(() => generateInvoiceNumber());
+  const [previewInvoiceNo, setPreviewInvoiceNo] = useState(() => generateInvoiceNumber());
   const todayDateStr = new Date().toLocaleDateString('en-GB', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
   }).replace(/\//g, '-');
+
+  // Regenerate invoice number when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setPreviewInvoiceNo(generateInvoiceNumber());
+      setIsOwnerOverrideApproved(false);
+    }
+  }, [isOpen]);
 
   // Payment Mode: pre-select KHATA if customer has an account with us, else CASH
   const [paymentMode, setPaymentMode] = useState<PaymentMode>(() => (selectedCustomer ? 'KHATA' : 'CASH'));
@@ -210,7 +219,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   }, [isOpen]);
 
-  const merchantVpa = activeStoreSettings.upi_vpa || 'kanwar.enterprises@upi';
+  const merchantVpa = activeStoreSettings.upi_vpa?.trim() || '';
 
   // Keep cash tendered in sync when netAmount changes if it matched previous ceil
   useEffect(() => {
@@ -220,6 +229,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Generate dynamic UPI QR Code with Hardened NPCI VPA Validation
   useEffect(() => {
     if (paymentMode === 'UPI') {
+      // If no valid merchant UPI VPA is configured, do not render a misleading QR code
+      if (!merchantVpa) {
+        setUpiQrDataUrl('');
+        return;
+      }
+
       // If store owner uploaded a static merchant QR code image, use it directly
       if (activeStoreSettings.static_qr_image_url) {
         setUpiQrDataUrl(activeStoreSettings.static_qr_image_url);
@@ -228,9 +243,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
       const upiUrl = buildSafeUpiUri({
         vpa: merchantVpa,
-        name: activeStoreSettings.store_name || 'Kanwar Enterprises',
+        name: activeStoreSettings.store_name || 'Retail Store',
         amountRupees: netAmount,
-        note: `Counter Bill ${Math.floor(1000 + Math.random() * 9000)}`,
+        note: `Bill payment`,
       });
 
       if (upiUrl) {
@@ -240,8 +255,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       }
     }
   }, [paymentMode, netAmount, activeStoreSettings.static_qr_image_url, merchantVpa, activeStoreSettings.store_name]);
-
-  if (!isOpen) return null;
 
   const tenderedNum = parseFloat(cashTendered) || 0;
   const changeAmount = Math.max(0, tenderedNum - netAmount);
@@ -263,7 +276,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setCashTendered(amt.toString());
   };
 
+  const isCommittingRef = React.useRef(false);
+
   const executeCommit = async () => {
+    if (isCommittingRef.current) return;
+    isCommittingRef.current = true;
     setIsProcessing(true);
     try {
       const clientOrderId = generateClientOrderId();
@@ -399,6 +416,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
       soundFx.playPaymentSuccess();
       clearCart();
+      setIsOwnerOverrideApproved(false);
       onSaleCompleted(completedSale);
       onClose();
     } catch (err) {
@@ -406,6 +424,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       alert('Error saving transaction to local database. Please try again.');
     } finally {
       setIsProcessing(false);
+      isCommittingRef.current = false;
     }
   };
 
@@ -446,6 +465,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     executeCommit();
   };
 
+  // Track recent keystroke intervals to distinguish human presses from barcode scanner bursts
+  const lastKeyTimeRef = React.useRef(0);
+
   // Keyboard navigation inside Checkout Modal
   useEffect(() => {
     if (!isOpen) return;
@@ -454,20 +476,28 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       const target = e.target as HTMLElement | null;
       const isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
 
+      const now = performance.now();
+      const interval = now - lastKeyTimeRef.current;
+      lastKeyTimeRef.current = now;
+
+      // Barcode scanners output characters with inter-character delay < 35ms.
+      // If a rapid scanner burst just finished with Enter, ignore it to prevent accidental checkout trigger.
+      const isBarcodeScannerBurst = interval < 35;
+
       if (e.key === 'Escape') {
         onClose();
         return;
       }
 
-      // Enter key submits payment if not inside an input
-      if (e.key === 'Enter' && !isProcessing) {
+      // Enter key submits payment only if not typing in an input field and not a barcode scanner burst
+      if (e.key === 'Enter' && !isInput && !isProcessing && !isBarcodeScannerBurst) {
         e.preventDefault();
         handleConfirmPayment();
         return;
       }
 
-      // Hotkeys 1, 2, 3, 4 (when not typing in an input field)
-      if (!isInput) {
+      // Hotkeys 1, 2, 3, 4 (when not typing in an input field and not scanner input)
+      if (!isInput && !isBarcodeScannerBurst) {
         if (e.key === '1' || e.key === 'c' || e.key === 'C') {
           e.preventDefault();
           setPaymentMode('CASH');
@@ -490,6 +520,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   // Helper presets for Additional Charges
   const chargePresets = ['Labour', 'Freight', 'Loading', 'Delivery'];
+
+  if (!isOpen) return null;
 
   return (
     <>
@@ -1371,6 +1403,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             )}
           </button>
         </div>
+        <div className="px-4 pb-2">
+          <LegalDisclaimer variant="light" className="text-[10px]" />
+        </div>
       </div>
 
       {/* ============================================================ */}
@@ -2093,30 +2128,33 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
 
           {/* Modal Footer */}
-          <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs transition-colors"
-            >
-              Cancel
-            </button>
+          <div className="p-4 border-t border-slate-200 bg-slate-50 shrink-0 space-y-2">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs transition-colors"
+              >
+                Cancel
+              </button>
 
-            <button
-              type="button"
-              disabled={isProcessing || (paymentMode === 'KHATA' && !selectedCustomer)}
-              onClick={handleConfirmPayment}
-              className="px-6 py-2.5 rounded-xl bg-[#0e525b] hover:bg-[#093c43] disabled:opacity-50 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-teal-950/20 flex items-center gap-2 transition-all"
-            >
-              {isProcessing ? (
-                <span>Saving Order...</span>
-              ) : (
-                <>
-                  <span>Complete Sale ({formatINR(netAmount)})</span>
-                  <CheckCircle2 className="w-4 h-4" />
-                </>
-              )}
-            </button>
+              <button
+                type="button"
+                disabled={isProcessing || (paymentMode === 'KHATA' && !selectedCustomer)}
+                onClick={handleConfirmPayment}
+                className="px-6 py-2.5 rounded-xl bg-[#0e525b] hover:bg-[#093c43] disabled:opacity-50 active:scale-95 text-white font-extrabold text-xs shadow-md shadow-teal-950/20 flex items-center gap-2 transition-all cursor-pointer"
+              >
+                {isProcessing ? (
+                  <span>Saving Order...</span>
+                ) : (
+                  <>
+                    <span>Complete Sale ({formatINR(netAmount)})</span>
+                    <CheckCircle2 className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </div>
+            <LegalDisclaimer variant="light" className="text-[10px]" />
           </div>
         </div>
       </div>

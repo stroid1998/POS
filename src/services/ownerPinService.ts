@@ -21,8 +21,9 @@ export const setOwnerMasterPin = (newPin: string): { success: boolean; message: 
   return { success: true, message: 'Owner Master PIN updated successfully.' };
 };
 
-export const verifyOwnerMasterPin = (enteredPin: string, isOwnerUser: boolean = false): boolean => {
-  if (isOwnerUser) return true;
+export const verifyOwnerMasterPin = (enteredPin: string, _isOwnerUser: boolean = false): boolean => {
+  // Phase 4 Audit Fix: Never allow role-based bypass of master override PIN.
+  // Every sensitive override (credit limit, floor price, void) must require explicit PIN verification.
   const currentPin = getOwnerMasterPin();
   return enteredPin.trim() === currentPin;
 };

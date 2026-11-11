@@ -1,5 +1,6 @@
 import { PurchaseBillItem, UnitMeasure } from '../types/database';
 import { getSaasConfig } from './saasPlatformService';
+import { tokenTrackerService } from './tokenTrackerService';
 
 export interface ParsedInvoiceResult {
   supplier_name: string;
@@ -121,6 +122,16 @@ Output strictly a single valid JSON object following this exact schema:
 
       if (response.ok) {
         const data = await response.json();
+        // Log token usage if provided by Gemini metadata
+        const usage = data.usageMetadata;
+        if (usage) {
+          tokenTrackerService.logUsage({
+            operation: 'INWARD_OCR',
+            model: activeModel,
+            promptTokens: usage.promptTokenCount || 0,
+            candidateTokens: usage.candidatesTokenCount || 0,
+          });
+        }
         const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (jsonText) {
           const parsed = JSON.parse(jsonText);

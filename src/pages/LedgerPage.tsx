@@ -32,6 +32,7 @@ import { SettlementModal } from '../components/ledger/SettlementModal';
 import { MandiArhtiyaReportModal } from '../components/ledger/MandiArhtiyaReportModal';
 import { ReceiptModal } from '../components/checkout/ReceiptModal';
 import { SendReminderModal } from '../components/ledger/SendReminderModal';
+import { EmptyState } from '../components/ui/EmptyState';
 import { useTenant } from '../context/TenantContext';
 import { CompletedSale } from '../lib/receipt';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -433,9 +434,9 @@ export const LedgerPage: React.FC = () => {
       setNewCreditLimit('50000');
       setNewCreditMarkupPercent('15');
       setNewArhtiyaName('');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to create customer:', err);
-      alert('Error creating customer');
+      alert(err?.message ? `Failed to create customer account: ${err.message}` : 'Failed to create customer account. Please ensure the phone number is valid and unique.');
     } finally {
       setIsSubmittingCustomer(false);
     }
@@ -536,11 +537,23 @@ export const LedgerPage: React.FC = () => {
             {/* List of Transaction Cards (Screen 4) */}
             <div className="space-y-2.5">
               {filteredOrders.length === 0 ? (
-                <div className="p-8 text-center bg-white rounded-2xl border border-[#e2edf0] space-y-2">
-                  <Receipt className="w-10 h-10 text-slate-300 mx-auto" />
-                  <p className="text-sm font-bold text-slate-700">No transactions found</p>
-                  <p className="text-xs text-slate-400">Complete sales in POS to record transaction entries</p>
-                </div>
+                <EmptyState
+                  icon={Receipt}
+                  title="No Transactions Found"
+                  description={
+                    searchQuery
+                      ? 'No transactions match your current search criteria. Try a different keyword.'
+                      : 'Complete sales in the POS Billing Terminal to automatically record ledger entries.'
+                  }
+                  actionLabel={searchQuery ? 'Clear Search' : 'Open POS Terminal'}
+                  onAction={() => {
+                    if (searchQuery) {
+                      setSearchQuery('');
+                    } else {
+                      window.location.href = '/pos';
+                    }
+                  }}
+                />
               ) : (
                 filteredOrders.map((order) => {
                   const cust = order.customer_id ? customers.find((c) => c.id === order.customer_id) : null;
@@ -685,10 +698,23 @@ export const LedgerPage: React.FC = () => {
             {/* Customer Cards List */}
             <div className="space-y-2.5">
               {customers.length === 0 ? (
-                <div className="p-8 text-center bg-white rounded-2xl border border-[#e2edf0] space-y-2">
-                  <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
-                  <p className="text-sm font-bold text-slate-700">No customers found</p>
-                </div>
+                <EmptyState
+                  icon={BookOpen}
+                  title="No Customers Found"
+                  description={
+                    searchQuery
+                      ? 'No customer records match your search filter. Clear the search or create a new account.'
+                      : 'No customer accounts registered yet in this store ledger.'
+                  }
+                  actionLabel={searchQuery ? 'Clear Search' : 'Add New Customer'}
+                  onAction={() => {
+                    if (searchQuery) {
+                      setSearchQuery('');
+                    } else {
+                      setIsNewCustomerModalOpen(true);
+                    }
+                  }}
+                />
               ) : (
                 customers.map((c) => {
                   return (
@@ -929,8 +955,24 @@ export const LedgerPage: React.FC = () => {
                 </tr>
               ) : customers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-400">
-                    No matching customer accounts found.
+                  <td colSpan={8} className="py-12 px-4 text-center">
+                    <EmptyState
+                      icon={BookOpen}
+                      title="No Customers Found in Ledger"
+                      description={
+                        searchQuery
+                          ? 'No customer accounts matched your search keyword. Clear the search to view all accounts.'
+                          : 'You have not added any customer accounts to the ledger yet.'
+                      }
+                      actionLabel={searchQuery ? 'Clear Search' : 'Add New Customer'}
+                      onAction={() => {
+                        if (searchQuery) {
+                          setSearchQuery('');
+                        } else {
+                          setIsNewCustomerModalOpen(true);
+                        }
+                      }}
+                    />
                   </td>
                 </tr>
               ) : (
@@ -1214,6 +1256,7 @@ export const LedgerPage: React.FC = () => {
                     onChange={(e) => setNewCreditLimit(e.target.value)}
                     className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-600"
                   />
+                  <p className="text-[10px] text-slate-400">Maximum Khata balance allowed before counter lockout</p>
                 </div>
               </div>
 

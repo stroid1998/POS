@@ -8,32 +8,32 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const DEMO_PROFILES: Record<UserRole, Profile> = {
   super_admin: {
-    id: 'demo-superadmin-uuid-0000',
+    id: '00000000-0000-0000-0000-000000000000',
     full_name: 'Platform Super Admin',
     role: 'super_admin',
     created_at: new Date().toISOString(),
   },
   owner: {
-    id: 'demo-owner-uuid-0001',
-    full_name: 'Kanwar Ji (Store Owner)',
+    id: '00000000-0000-0000-0000-000000000001',
+    full_name: 'Store Owner',
     role: 'owner',
     created_at: new Date().toISOString(),
   },
   manager: {
-    id: 'demo-manager-uuid-0003',
-    full_name: 'Virender Kanwar (Store Manager)',
+    id: '00000000-0000-0000-0000-000000000002',
+    full_name: 'Store Manager',
     role: 'manager',
     created_at: new Date().toISOString(),
   },
   staff: {
-    id: 'demo-staff-uuid-0002',
-    full_name: 'Mohit Sharma (Cashier Staff)',
+    id: '00000000-0000-0000-0000-000000000003',
+    full_name: 'Counter Cashier',
     role: 'staff',
     created_at: new Date().toISOString(),
   },
   field: {
-    id: 'demo-field-uuid-0004',
-    full_name: 'Pankaj Jhina (Orchard Field Agent)',
+    id: '00000000-0000-0000-0000-000000000004',
+    full_name: 'Field Agent',
     role: 'field',
     created_at: new Date().toISOString(),
   },
@@ -71,24 +71,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .single();
 
       if (error || !data) {
-        // Fallback: If table doesn't exist yet or profile not inserted, default role based on email
-        const isSuperAdminEmail = userEmail?.toLowerCase().includes('admin');
-        const isOwnerEmail = userEmail?.toLowerCase().includes('owner') || userEmail?.toLowerCase().includes('kanwar');
-        const isManagerEmail = userEmail?.toLowerCase().includes('manager');
-        const isFieldEmail = userEmail?.toLowerCase().includes('field') || userEmail?.toLowerCase().includes('agent');
-        const fallbackRole: UserRole = isSuperAdminEmail ? 'super_admin' : isOwnerEmail ? 'owner' : isManagerEmail ? 'manager' : isFieldEmail ? 'field' : 'staff';
+        // Fail-closed default: Lowest privilege staff, never guessed from email substring
         return {
           id: userId,
-          full_name: userEmail?.split('@')[0] || 'Store User',
-          role: fallbackRole,
+          full_name: userEmail?.split('@')[0] || 'Store Staff',
+          role: 'staff',
         };
       }
       return data as Profile;
     } catch (err) {
-      console.warn('Could not fetch remote profile, using session fallback', err);
+      console.warn('Could not fetch remote profile, defaulting to lowest privilege staff:', err);
       return {
         id: userId,
-        full_name: userEmail?.split('@')[0] || 'Store User',
+        full_name: userEmail?.split('@')[0] || 'Store Staff',
         role: 'staff',
       };
     }
@@ -99,11 +94,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const initSession = async () => {
       try {
         if (!isSupabaseConfigured) {
-          // Default to demo mode if no configuration
-          const savedRole = (localStorage.getItem('kanwar_demo_role') as UserRole) || 'owner';
-          setProfile(DEMO_PROFILES[savedRole]);
-          setRole(savedRole);
-          setIsDemoMode(true);
           setIsLoading(false);
           return;
         }
@@ -118,14 +108,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setRole(userProfile.role);
           setIsDemoMode(false);
         } else {
-          // Check if user was previously in demo mode
-          const savedDemo = localStorage.getItem('kanwar_demo_mode');
-          if (savedDemo === 'true') {
-            const savedRole = (localStorage.getItem('kanwar_demo_role') as UserRole) || 'owner';
-            setProfile(DEMO_PROFILES[savedRole]);
-            setRole(savedRole);
-            setIsDemoMode(true);
-          }
+          // No active Supabase session - Fail closed to prevent unauthorized access
+          setUser(null);
+          setProfile(null);
+          setRole(null);
+          setIsDemoMode(false);
         }
       } catch (err) {
         console.error('Session initialization error:', err);
@@ -160,33 +147,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, pinOrPassword: string): Promise<{ error?: string }> => {
     setIsLoading(true);
     try {
-      // Demo / Platform Admin sandbox fallback
-      const isDevOrSandbox = import.meta.env.DEV || !isSupabaseConfigured;
-      const cleanEmail = email.trim().toLowerCase();
-      const isPlatformDemoAdmin =
-        (cleanEmail === 'demo-admin@dukaanhq.com' || cleanEmail === 'admin@dukaanhq.com') &&
-        (pinOrPassword === 'demo' || pinOrPassword === 'admin');
-
-      if ((isDevOrSandbox && (cleanEmail.startsWith('demo-') || pinOrPassword === 'demo')) || isPlatformDemoAdmin) {
-        const demoRole: UserRole = cleanEmail.includes('admin') || cleanEmail.includes('super')
-          ? 'super_admin'
-          : cleanEmail.includes('manager')
-          ? 'manager'
-          : cleanEmail.includes('staff')
-          ? 'staff'
-          : cleanEmail.includes('field')
-          ? 'field'
-          : 'owner';
-        setProfile(DEMO_PROFILES[demoRole]);
-        setRole(demoRole);
-        setIsDemoMode(true);
-        localStorage.setItem('kanwar_demo_mode', 'true');
-        localStorage.setItem('kanwar_demo_role', demoRole);
-        return {};
-      }
-
       if (!isSupabaseConfigured) {
-        return { error: 'Supabase credentials not configured. Please check environment settings.' };
+        return { error: 'Supabase authentication service is not configured. Please contact administrator.' };
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -195,6 +157,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (error) {
+        if (error.message?.includes('Invalid login credentials')) {
+          return { error: 'Incorrect email or password. Please verify your credentials and try again.' };
+        }
+        if (error.message?.includes('Email not confirmed')) {
+          return { error: 'Your email has not been confirmed yet. Please check your inbox for the verification link.' };
+        }
         return { error: error.message };
       }
 
@@ -209,7 +177,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return {};
     } catch (err: any) {
-      return { error: err.message || 'Authentication failed' };
+      if (err.name === 'TypeError' || err.message?.includes('fetch')) {
+        return { error: 'Network connection error. Please check your internet connectivity and try again.' };
+      }
+      return { error: err.message || 'Authentication could not be completed. Please check your network and try again.' };
     } finally {
       setIsLoading(false);
     }
@@ -291,7 +262,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     try {
-      if (!isDemoMode && isSupabaseConfigured) {
+      if (isSupabaseConfigured) {
         await supabase.auth.signOut();
       }
     } catch (err) {
@@ -303,7 +274,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsDemoMode(false);
       localStorage.removeItem('kanwar_demo_mode');
       localStorage.removeItem('kanwar_demo_role');
-      localStorage.setItem('saas_active_tenant_id', '00000000-0000-0000-0000-000000000001');
+      localStorage.removeItem('kanwar_client_auth');
+      sessionStorage.clear();
     }
   };
 

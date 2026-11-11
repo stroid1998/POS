@@ -3,6 +3,8 @@ import { Package, Plus, Search, AlertCircle, Database, Edit3, Barcode, FileSprea
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
+import { EmptyState } from '../components/ui/EmptyState';
+import { CardSkeleton, TableSkeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { useSync } from '../hooks/useSync';
 import { searchLocalProducts } from '../lib/db';
@@ -148,13 +150,13 @@ export const ProductsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Category Pills */}
+        {/* Category Pills & Reset Filter */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 selectedCategory.toUpperCase() === cat.toUpperCase()
                   ? 'bg-emerald-700 text-white shadow-sm shadow-emerald-700/20'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -163,19 +165,43 @@ export const ProductsPage: React.FC = () => {
               {cat}
             </button>
           ))}
+          {(selectedCategory !== 'ALL' || searchQuery.trim().length > 0) && (
+            <button
+              onClick={() => {
+                setSelectedCategory('ALL');
+                setSearchQuery('');
+              }}
+              className="px-3 py-1.5 rounded-lg text-rose-700 bg-rose-50 hover:bg-rose-100 font-bold whitespace-nowrap transition-colors cursor-pointer border border-rose-200 ml-auto"
+            >
+              Clear Filters
+            </button>
+          )}
         </div>
       </div>
 
       {/* Mobile Inventory Cards View (md:hidden) */}
       <div className="md:hidden space-y-2.5 pb-28">
         {loading ? (
-          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-[#e2edf0]">
-            Loading local product inventory...
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-slate-500">Loading catalog items...</p>
+            <CardSkeleton count={4} />
           </div>
         ) : products.length === 0 ? (
-          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-[#e2edf0]">
-            No matching products found.
-          </div>
+          <EmptyState
+            icon={Package}
+            title="No Matching Products"
+            description="No inventory items match your search or filter. Try searching for trade name, salt, or reset filters."
+            actionLabel={selectedCategory !== 'ALL' || searchQuery ? 'Reset Filters' : 'Add New Product'}
+            onAction={() => {
+              if (selectedCategory !== 'ALL' || searchQuery) {
+                setSelectedCategory('ALL');
+                setSearchQuery('');
+              } else {
+                setEditingProduct(null);
+                setIsFormModalOpen(true);
+              }
+            }}
+          />
         ) : (
           products.map((p) => {
             const expiring = isExpiringSoon(p.expiry_date);
@@ -187,12 +213,12 @@ export const ProductsPage: React.FC = () => {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="font-extrabold text-sm text-slate-900 truncate">{p.name}</p>
-                    <p className="text-xs text-teal-800 font-bold truncate mt-0.5">
+                    <p className="font-extrabold text-sm text-slate-900 break-words leading-tight">{p.name}</p>
+                    <p className="text-xs text-teal-800 font-bold mt-0.5 break-words">
                       {p.technical_name || p.brand}
                     </p>
                   </div>
-                  <span className="text-sm font-black text-[#0e525b] font-mono shrink-0">
+                  <span className="text-sm font-black text-[#0e525b] font-mono shrink-0 whitespace-nowrap">
                     {formatINR(p.retail_price)}
                   </span>
                 </div>
@@ -281,14 +307,28 @@ export const ProductsPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
-                    Loading local product catalog...
+                  <td colSpan={6} className="p-4">
+                    <TableSkeleton rows={6} />
                   </td>
                 </tr>
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
-                    No matching products found.
+                  <td colSpan={6} className="py-12 px-4 text-center">
+                    <EmptyState
+                      icon={Package}
+                      title="No Matching Products Found"
+                      description="No catalog items matched your search query or category filter. You can reset filters or add a new SKU."
+                      actionLabel={selectedCategory !== 'ALL' || searchQuery ? 'Reset All Filters' : 'Add New Product'}
+                      onAction={() => {
+                        if (selectedCategory !== 'ALL' || searchQuery) {
+                          setSelectedCategory('ALL');
+                          setSearchQuery('');
+                        } else {
+                          setEditingProduct(null);
+                          setIsFormModalOpen(true);
+                        }
+                      }}
+                    />
                   </td>
                 </tr>
               ) : (

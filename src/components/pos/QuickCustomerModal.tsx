@@ -5,6 +5,7 @@ import { createLocalCustomer } from '../../lib/db';
 import { Customer } from '../../types/database';
 import { useCartStore } from '../../store/useCartStore';
 import { playBeep, triggerHaptic } from '../../lib/sound';
+import { customerSchema } from '../../lib/validationSchemas';
 
 interface QuickCustomerModalProps {
   isOpen: boolean;
@@ -36,25 +37,22 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({
     const cleanName = name.trim();
     const cleanPhone = phone.trim().replace(/\D/g, '');
     const cleanVillage = village.trim();
+    const parsedLimit = parseFloat(creditLimit) || 50000;
 
-    if (!cleanName) {
-      setError('Please enter customer name');
-      return;
-    }
+    const validation = customerSchema.safeParse({
+      name: cleanName,
+      phone: cleanPhone,
+      village: cleanVillage,
+      credit_limit: parsedLimit,
+    });
 
-    if (cleanPhone.length !== 10) {
-      setError('Please enter a valid 10-digit Indian mobile number');
-      return;
-    }
-
-    if (!cleanVillage) {
-      setError('Please enter village / location (e.g. Theog, Fagu, Premnagar)');
+    if (!validation.success) {
+      setError(validation.error.issues[0]?.message || 'Invalid customer information');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const parsedLimit = parseFloat(creditLimit) || 50000;
       const newCustomer = await createLocalCustomer({
         name: cleanName,
         phone: cleanPhone,

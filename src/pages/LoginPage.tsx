@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { LegalDisclaimer } from '../components/ui/LegalDisclaimer';
 import { Store, Lock, Mail, AlertCircle, ArrowLeft, CheckCircle2, HelpCircle } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
@@ -25,16 +26,6 @@ export const LoginPage: React.FC = () => {
 
   const from = (location.state as any)?.from?.pathname || '/pos';
   const isAdminMode = location.search.includes('admin') || location.search.includes('portal');
-
-  // Auto-heal: If not in platform admin mode, ensure active store is Kanwar Enterprises
-  React.useEffect(() => {
-    if (!isAdminMode && tenant.slug !== 'kanwar') {
-      const kanwarTenant = allTenants.find((t) => t.slug === 'kanwar') || allTenants[0];
-      if (kanwarTenant && kanwarTenant.id !== tenant.id) {
-        switchTenant(kanwarTenant.id);
-      }
-    }
-  }, [isAdminMode, tenant.id, tenant.slug, allTenants, switchTenant]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -176,10 +167,12 @@ export const LoginPage: React.FC = () => {
                 size="lg"
                 isLoading={loading}
                 style={{ backgroundColor: tenant.theme.primary }}
-                className="w-full font-bold text-sm tracking-wide shadow-md hover:brightness-110 active:scale-98 transition-all text-white border-transparent"
+                className="w-full font-bold text-sm tracking-wide shadow-md hover:brightness-110 active:scale-98 transition-all text-white border-transparent cursor-pointer"
               >
                 Sign In to {tenant.business_name}
               </Button>
+
+              <LegalDisclaimer variant="dark" className="pt-2" />
             </form>
           </>
         )}

@@ -12,6 +12,7 @@ import {
 import { Order } from '../../types/database';
 import { useStoreCartStore } from '../../store/useStoreCartStore';
 import { storeService } from '../../services/storeService';
+import { LegalDisclaimer } from '../ui/LegalDisclaimer';
 
 const VILLAGES = [
   'Theog',
@@ -254,15 +255,20 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
             </div>
 
             {/* Delivery Notes */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-emerald-400 focus-within:bg-white transition-colors">
-              <MapPin className="w-4.5 h-4.5 text-slate-400 shrink-0 mt-0.5" />
-              <textarea
-                placeholder="Delivery notes / landmarks (optional)"
-                value={deliveryNotes}
-                onChange={(e) => setDeliveryNotes(e.target.value)}
-                rows={2}
-                className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 outline-none resize-none"
-              />
+            <div className="space-y-1">
+              <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-emerald-400 focus-within:bg-white transition-colors">
+                <MapPin className="w-4.5 h-4.5 text-slate-400 shrink-0 mt-0.5" />
+                <textarea
+                  placeholder="Delivery notes / landmarks (optional)"
+                  value={deliveryNotes}
+                  onChange={(e) => setDeliveryNotes(e.target.value)}
+                  rows={2}
+                  className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 outline-none resize-none"
+                />
+              </div>
+              <p className="text-[10px] text-slate-400 ml-1">
+                E.g. Near Apple Yard, Dhalli bypass road, or orchard drop point
+              </p>
             </div>
           </div>
 
@@ -371,6 +377,8 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
               )}
             </button>
           </div>
+
+          <LegalDisclaimer variant="light" className="pt-2" />
         </form>
       </div>
     </div>

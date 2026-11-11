@@ -29,15 +29,17 @@ import { ExternalDataVerificationCard } from '../components/verification/Externa
 import { CustomerDataMigrationCard } from '../components/verification/CustomerDataMigrationCard';
 import { SecuritySettingsCard } from '../components/settings/SecuritySettingsCard';
 import { StaffManagementCard } from '../components/settings/StaffManagementCard';
+import { BackupSettingsCard } from '../components/settings/BackupSettingsCard';
 import { Users, Smartphone, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
+import { validateUploadedFile } from '../lib/fileValidation';
 
 export const SettingsPage: React.FC = () => {
   const { role, profile } = useAuth();
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [activeTab, setActiveTab] = useState<'STORE' | 'STAFF' | 'HARDWARE' | 'IMPORT' | 'VERIFICATION' | 'SECURITY'>('STORE');
+  const [activeTab, setActiveTab] = useState<'STORE' | 'STAFF' | 'HARDWARE' | 'IMPORT' | 'BACKUP' | 'VERIFICATION' | 'SECURITY'>('STORE');
 
   // Mobile Active Edit Sheet
   const [mobileActiveSetting, setMobileActiveSetting] = useState<
@@ -803,7 +805,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                       <input
                         type="text"
                         value={settings.bank_account_no || ''}
-                        placeholder="e.g. 13290500010156"
+                        placeholder="e.g. 12345678901234"
                         onChange={(e) => setSettings({ ...settings, bank_account_no: e.target.value })}
                         className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs"
                       />
@@ -866,11 +868,12 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                           type="file"
                           accept="image/*"
                           className="hidden"
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const file = e.target.files?.[0];
                             if (file) {
-                              if (file.size > 2 * 1024 * 1024) {
-                                alert('QR image must be under 2MB');
+                              const validation = await validateUploadedFile(file, ['IMAGE']);
+                              if (!validation.valid) {
+                                alert(validation.error || 'Invalid QR image file');
                                 return;
                               }
                               const reader = new FileReader();
@@ -1046,6 +1049,19 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>Master Catalog & CSV Import</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('BACKUP')}
+            className={`py-3 px-4 border-b-2 transition-all flex items-center gap-2 ${
+              activeTab === 'BACKUP'
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Database className="w-4 h-4" />
+            <span>Database Backup &amp; Recovery</span>
           </button>
 
           <button
@@ -1235,7 +1251,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                   <input
                     type="text"
                     value={settings.bank_account_no || ''}
-                    placeholder="e.g. 13290500010156"
+                    placeholder="e.g. 12345678901234"
                     onChange={(e) => setSettings({ ...settings, bank_account_no: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
                   />
@@ -1259,7 +1275,7 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                   <input
                     type="text"
                     value={settings.upi_vpa}
-                    placeholder="e.g. 8219740484@okbizaxis"
+                    placeholder="e.g. merchant@okaxis"
                     onChange={(e) => setSettings({ ...settings, upi_vpa: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-600"
                   />
@@ -1309,11 +1325,12 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                         type="file"
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            if (file.size > 2 * 1024 * 1024) {
-                              alert('QR image must be under 2MB');
+                            const validation = await validateUploadedFile(file, ['IMAGE']);
+                            if (!validation.valid) {
+                              alert(validation.error || 'Invalid QR image file');
                               return;
                             }
                             const reader = new FileReader();
@@ -1636,6 +1653,13 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
               </div>
             )}
             </div>
+          </div>
+        )}
+
+        {/* TAB: DATABASE BACKUP & RECOVERY */}
+        {activeTab === 'BACKUP' && (
+          <div className="pt-2">
+            <BackupSettingsCard />
           </div>
         )}
 

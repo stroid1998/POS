@@ -29,9 +29,11 @@ export interface DekEscrowStatus {
  */
 async function deriveKwKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
   const enc = new TextEncoder();
+  // Apply Unicode NFKC normalization so cross-platform keyboards yield identical derivation
+  const normalized = passphrase.normalize('NFKC').trim();
   const keyMaterial = await window.crypto.subtle.importKey(
     'raw',
-    enc.encode(passphrase.trim()),
+    enc.encode(normalized),
     { name: 'PBKDF2' },
     false,
     ['deriveKey']
@@ -116,29 +118,38 @@ class DekEscrowService {
       const checkHash = await computeCheckHash(ownerPassphrase, saltHex);
       const now = new Date().toISOString();
 
-      // 5. If Supabase is online, upsert to tenant_dek_escrow
-      if (isSupabaseConfigured && navigator.onLine) {
-        const { error } = await supabase
-          .from('tenant_dek_escrow')
-          .upsert(
-            {
-              tenant_id: tenantId,
-              encrypted_dek: encDekB64,
-              dek_iv: ivB64,
-              escrow_salt: saltHex,
-              key_check_hash: checkHash,
-              escrow_method: 'OWNER_PASSPHRASE',
-              updated_at: now,
-            },
-            { onConflict: 'tenant_id' }
-          );
-
-        if (error) {
-          console.warn('[DekEscrowService] Supabase upload failed, saving locally:', error.message);
-        }
+      // 5. Cloud upload to tenant_dek_escrow (fail loudly if offline or upload rejected)
+      if (!isSupabaseConfigured || !navigator.onLine) {
+        return {
+          success: false,
+          message: 'Cloud connection required. Terminal is offline or cloud backend is not configured.',
+        };
       }
 
-      // Also persist backup in local fallback meta
+      const { error } = await supabase
+        .from('tenant_dek_escrow')
+        .upsert(
+          {
+            tenant_id: tenantId,
+            encrypted_dek: encDekB64,
+            dek_iv: ivB64,
+            escrow_salt: saltHex,
+            key_check_hash: checkHash,
+            escrow_method: 'OWNER_PASSPHRASE',
+            updated_at: now,
+          },
+          { onConflict: 'tenant_id' }
+        );
+
+      if (error) {
+        console.error('[DekEscrowService] Supabase escrow upload rejected:', error);
+        return {
+          success: false,
+          message: `Cloud escrow rejected by server: ${error.message}`,
+        };
+      }
+
+      // Persist backup in local metadata ONLY upon verified cloud confirmation
       localStorage.setItem(
         LOCAL_ESCROW_META_KEY,
         JSON.stringify({
@@ -151,7 +162,7 @@ class DekEscrowService {
 
       return {
         success: true,
-        message: 'Zero-Knowledge DEK Escrow backup created successfully. Your store data is protected against hardware loss.',
+        message: 'Owner Master Passphrase escrow backup successfully uploaded to cloud security escrow.',
       };
     } catch (err: any) {
       console.error('[DekEscrowService] Escrow failed:', err);

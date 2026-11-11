@@ -28,6 +28,9 @@ import { getAllLocalPurchaseBills, saveLocalPurchaseBill, getAllLocalSuppliers, 
 import { parseDistributorInvoice, ParsedInvoiceResult, fileToBase64 } from '../services/purchaseInvoiceParser';
 import { formatINR } from '../lib/utils';
 import { playBeep, triggerHaptic } from '../lib/sound';
+import { validateUploadedFile } from '../lib/fileValidation';
+import { EmptyState } from '../components/ui/EmptyState';
+import { CardSkeleton, TableSkeleton } from '../components/ui/Skeleton';
 
 export const PurchasesPage: React.FC = () => {
   const [bills, setBills] = useState<PurchaseBill[]>([]);
@@ -79,6 +82,13 @@ export const PurchasesPage: React.FC = () => {
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Security check: validate size and binary magic byte signature (PDF or Image)
+    const validation = await validateUploadedFile(file, ['IMAGE', 'PDF']);
+    if (!validation.valid) {
+      alert(validation.error || 'Invalid file format. Please upload a genuine PDF or image.');
+      return;
+    }
 
     setAttachedFile(file);
     const fileUrl = URL.createObjectURL(file);
@@ -365,29 +375,49 @@ export const PurchasesPage: React.FC = () => {
 
       {/* Search Bar */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <div className="relative">
+        <div className="relative flex items-center">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
             placeholder="Search inward bills by Invoice Number or Distributor Name (e.g. Bayer, Syngenta)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-emerald-600"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-20 py-2 text-xs text-slate-900 focus:outline-none focus:border-emerald-600"
           />
+          {searchQuery.trim().length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 px-2 py-0.5 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
       {/* Mobile Inward Bill Cards (md:hidden) */}
       <div className="md:hidden space-y-3 pb-20">
         {loading ? (
-          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-slate-200 text-xs">
-            Loading purchase records...
-          </div>
+          <CardSkeleton count={4} />
         ) : filteredBills.length === 0 ? (
-          <div className="p-8 text-center text-slate-400 bg-white rounded-2xl border border-slate-200 space-y-1">
-            <FileText className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="font-semibold text-slate-600 text-xs">No inward purchase invoices found</p>
-          </div>
+          <EmptyState
+            icon={FileText}
+            title="No Inward Invoices Found"
+            description={
+              searchQuery
+                ? 'No invoices match your search term. Clear the search or upload a new bill.'
+                : 'No purchase invoices uploaded yet. Upload a distributor PDF or add manually.'
+            }
+            actionLabel={searchQuery ? 'Clear Search' : 'Inward Bill Manually'}
+            onAction={() => {
+              if (searchQuery) {
+                setSearchQuery('');
+              } else {
+                handleStartManualEntry();
+              }
+            }}
+          />
         ) : (
           filteredBills.map((bill) => {
             const isExpanded = expandedBillId === bill.id;
@@ -397,13 +427,13 @@ export const PurchasesPage: React.FC = () => {
                 className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="font-mono font-black text-sm text-slate-900 block truncate">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-mono font-black text-sm text-slate-900 block break-words">
                       {bill.invoice_no}
                     </span>
                     <p className="text-xs font-bold text-slate-700 flex items-center gap-1 mt-0.5">
                       <Building2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                      <span className="truncate">{bill.supplier_name}</span>
+                      <span className="break-words">{bill.supplier_name}</span>
                     </p>
                   </div>
                   <div className="text-right shrink-0">
@@ -480,16 +510,30 @@ export const PurchasesPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-400">
-                    Loading purchase records...
+                  <td colSpan={8} className="p-4">
+                    <TableSkeleton rows={5} />
                   </td>
                 </tr>
               ) : filteredBills.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400 space-y-1">
-                    <FileText className="w-8 h-8 text-slate-300 mx-auto" />
-                    <p className="font-semibold text-slate-600">No inward purchase invoices found</p>
-                    <p className="text-[11px]">Click "Upload Distributor Bill" to test AI extraction.</p>
+                  <td colSpan={8} className="py-12 px-4 text-center">
+                    <EmptyState
+                      icon={FileText}
+                      title="No Inward Invoices"
+                      description={
+                        searchQuery
+                          ? 'No invoices match your search term. Clear the search or upload a new bill.'
+                          : 'No purchase invoices uploaded yet. Upload a distributor PDF or add manually.'
+                      }
+                      actionLabel={searchQuery ? 'Clear Search' : 'Inward Bill Manually'}
+                      onAction={() => {
+                        if (searchQuery) {
+                          setSearchQuery('');
+                        } else {
+                          handleStartManualEntry();
+                        }
+                      }}
+                    />
                   </td>
                 </tr>
               ) : (

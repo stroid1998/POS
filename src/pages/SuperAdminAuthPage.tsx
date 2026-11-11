@@ -21,6 +21,7 @@ import { verifyTOTPCode } from '../services/totpService';
 import { TOTPSetupModal } from '../components/admin/TOTPSetupModal';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { LegalDisclaimer } from '../components/ui/LegalDisclaimer';
 
 export const SuperAdminAuthPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -243,6 +244,8 @@ export const SuperAdminAuthPage: React.FC = () => {
           >
             Authenticate Platform HQ
           </Button>
+
+          <LegalDisclaimer variant="dark" className="pt-2" />
         </form>
 
         {/* Security Audit Footer */}

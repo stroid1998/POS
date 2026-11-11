@@ -18,6 +18,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
+import { TokenUsageCard } from '../../components/admin/TokenUsageCard';
 
 export const AdminAnalyticsPage: React.FC = () => {
   const { allTenants } = useTenant();
@@ -471,6 +472,9 @@ export const AdminAnalyticsPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* AI Token Consumption & Cost Tracker */}
+          <TokenUsageCard />
         </div>
       )}
     </div>

@@ -18,6 +18,7 @@ import { useDeliveryStore } from '../store/useDeliveryStore';
 import { formatINR, formatISTDate } from '../lib/utils';
 import { CreateRunModal } from '../components/delivery/CreateRunModal';
 import { ProofOfDeliveryModal } from '../components/delivery/ProofOfDeliveryModal';
+import { EmptyState } from '../components/ui/EmptyState';
 import { DeliveryStatus } from '../types/delivery';
 
 export const DeliveryPage: React.FC = () => {
@@ -199,11 +200,26 @@ export const DeliveryPage: React.FC = () => {
           {/* Runs List */}
           <div className="space-y-3">
             {filteredRuns.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-2xl border border-slate-200">
-                <Truck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-xs font-bold text-slate-700">No delivery runs found</p>
-                <p className="text-[11px] text-slate-400">Click &ldquo;Dispatch Run&rdquo; to create a new delivery route.</p>
-              </div>
+              <EmptyState
+                icon={Truck}
+                title="No Delivery Runs Found"
+                description={
+                  searchQuery || filterStatus !== 'ALL'
+                    ? 'No delivery dispatches match your search or filter. Reset filters to see all runs.'
+                    : 'No orchard delivery runs scheduled for today. Dispatch a new route to get started.'
+                }
+                actionLabel={
+                  searchQuery || filterStatus !== 'ALL' ? 'Reset Filters' : 'Dispatch New Run'
+                }
+                onAction={() => {
+                  if (searchQuery || filterStatus !== 'ALL') {
+                    setSearchQuery('');
+                    setFilterStatus('ALL');
+                  } else {
+                    openCreateRun();
+                  }
+                }}
+              />
             ) : (
               filteredRuns.map((run) => {
                 const isSelected = run.id === selectedRun?.id;

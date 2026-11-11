@@ -19,12 +19,18 @@ export const SECTOR_TEMPLATES: Record<TenantSector, SectorPreset> = {
       primary_dark: '#1d4ed8',  // Blue 700
       primary_light: '#dbeafe', // Blue 100
       accent: '#0f172a',        // Slate 900
+      sidebar_bg: '#0b1329',    // High-trust Navy
+      sidebar_text: '#f8fafc',
+      login_bg: '#020817',
+      card_radius: 'md',
+      layout_preset: 'speed_counter',
+      surface_tone: 'slate',
     },
     labels: {
       customer: 'Customer',
       ledger: 'Credit Book (Udhar)',
       product: 'Products & FMCG',
-      pos: 'Counter Billing',
+      pos: 'Speed Counter',
     },
     features: {
       POS: true,
@@ -53,13 +59,19 @@ export const SECTOR_TEMPLATES: Record<TenantSector, SectorPreset> = {
       primary: '#16a34a',       // Emerald 600
       primary_dark: '#15803d',  // Emerald 700
       primary_light: '#dcfce7', // Emerald 100
-      accent: '#0e525b',        // Dark teal
+      accent: '#0e525b',        // Dark alpine teal
+      sidebar_bg: '#0f172a',    // Alpine Slate
+      sidebar_text: '#f8fafc',
+      login_bg: '#020617',
+      card_radius: 'lg',
+      layout_preset: 'agri_orchard',
+      surface_tone: 'slate',
     },
     labels: {
       customer: 'Farmer / Grower',
       ledger: 'Khata Ledger',
       product: 'Pesticides & Inputs',
-      pos: 'Cashier POS',
+      pos: 'Agro Billing Counter',
     },
     features: {
       POS: true,
@@ -88,12 +100,18 @@ export const SECTOR_TEMPLATES: Record<TenantSector, SectorPreset> = {
       primary: '#0891b2',       // Cyan 600
       primary_dark: '#0e7490',  // Cyan 700
       primary_light: '#cffafe', // Cyan 100
-      accent: '#be123c',        // Rose 700
+      accent: '#be123c',        // Medical alert rose
+      sidebar_bg: '#082f49',    // Deep Clinical Cyan
+      sidebar_text: '#f8fafc',
+      login_bg: '#020617',
+      card_radius: 'sm',
+      layout_preset: 'batch_matrix',
+      surface_tone: 'neutral',
     },
     labels: {
       customer: 'Patient / Buyer',
       ledger: 'Medical Credit Book',
-      product: 'Medicines & Drugs',
+      product: 'Medicines & Generic Salts',
       pos: 'Dispensing Counter',
     },
     features: {
@@ -123,13 +141,19 @@ export const SECTOR_TEMPLATES: Record<TenantSector, SectorPreset> = {
       primary: '#9333ea',       // Purple 600
       primary_dark: '#7e22ce',  // Purple 700
       primary_light: '#f3e8ff', // Purple 100
-      accent: '#ec4899',        // Pink 500
+      accent: '#ec4899',        // Fashion Pink 500
+      sidebar_bg: '#1e1b4b',    // Royal Velvet Indigo
+      sidebar_text: '#f8fafc',
+      login_bg: '#0f0a1e',
+      card_radius: 'xl',
+      layout_preset: 'variant_showcase',
+      surface_tone: 'neutral',
     },
     labels: {
       customer: 'Shopper / Client',
       ledger: 'Customer Khata',
       product: 'Apparel & Styles',
-      pos: 'Checkout Register',
+      pos: 'Fashion Checkout Register',
     },
     features: {
       POS: true,
@@ -155,16 +179,22 @@ export const SECTOR_TEMPLATES: Record<TenantSector, SectorPreset> = {
     description: 'IMEI/Serial number tracking, accessories, repair management, and warranty records',
     sector: 'electronics',
     theme: {
-      primary: '#ea580c',       // Orange 600
+      primary: '#ea580c',       // High-Tech Orange 600
       primary_dark: '#c2410c',  // Orange 700
       primary_light: '#ffedd5', // Orange 100
-      accent: '#1e293b',        // Slate 800
+      accent: '#0284c7',        // Cyber Sky 600
+      sidebar_bg: '#09090b',    // Cyber Zinc Jet Black
+      sidebar_text: '#f8fafc',
+      login_bg: '#000000',
+      card_radius: 'md',
+      layout_preset: 'imei_warranty',
+      surface_tone: 'zinc',
     },
     labels: {
       customer: 'Customer',
       ledger: 'Dues & EMI Book',
       product: 'Gadgets & Spares',
-      pos: 'Counter Billing',
+      pos: 'Tech Terminal',
     },
     features: {
       POS: true,
@@ -190,16 +220,22 @@ export const SECTOR_TEMPLATES: Record<TenantSector, SectorPreset> = {
     description: 'Paints, electrical fittings, construction supplies, weight/length measurements',
     sector: 'hardware',
     theme: {
-      primary: '#d97706',       // Amber 600
+      primary: '#d97706',       // Industrial Amber 600
       primary_dark: '#b45309',  // Amber 700
       primary_light: '#fef3c7', // Amber 100
-      accent: '#334155',        // Slate 700
+      accent: '#334155',        // Cast Iron Slate 700
+      sidebar_bg: '#1c1917',    // Heavy Stone Charcoal
+      sidebar_text: '#f8fafc',
+      login_bg: '#0c0a09',
+      card_radius: 'sm',
+      layout_preset: 'bulk_contractor',
+      surface_tone: 'stone',
     },
     labels: {
       customer: 'Contractor / Builder',
       ledger: 'Udhar Khata',
       product: 'Hardware & Tools',
-      pos: 'Sales Counter',
+      pos: 'Contractor Dispatch Desk',
     },
     features: {
       POS: true,
@@ -225,16 +261,22 @@ export const SECTOR_TEMPLATES: Record<TenantSector, SectorPreset> = {
     description: 'Quick table or takeaway orders, KOT printing, combo items, and daily cash shifts',
     sector: 'restaurant',
     theme: {
-      primary: '#e11d48',       // Rose 600
+      primary: '#e11d48',       // Crimson Rose 600
       primary_dark: '#be123c',  // Rose 700
       primary_light: '#ffe4e6', // Rose 100
-      accent: '#f59e0b',        // Amber 500
+      accent: '#f59e0b',        // Food Amber 500
+      sidebar_bg: '#18181b',    // Midnight Charcoal
+      sidebar_text: '#f8fafc',
+      login_bg: '#09090b',
+      card_radius: '2xl',
+      layout_preset: 'table_kot',
+      surface_tone: 'zinc',
     },
     labels: {
       customer: 'Guest / Table',
       ledger: 'Pending Tabs',
       product: 'Menu & Combos',
-      pos: 'Order Terminal',
+      pos: 'KOT Terminal',
     },
     features: {
       POS: true,

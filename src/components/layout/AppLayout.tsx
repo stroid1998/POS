@@ -16,12 +16,22 @@ import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { CompletedSale } from '../../lib/receipt';
 import { BroadcastTicker } from '../pos/BroadcastTicker';
+import { backupService } from '../../services/backupService';
 import { WifiOff, Shield, ArrowLeft } from 'lucide-react';
 
 export const AppLayout: React.FC = () => {
   const { isOnline, role } = useAuth();
   const { tenant } = useTenant();
   const navigate = useNavigate();
+
+  // Run scheduled backup check on startup and periodically (every 15 min)
+  React.useEffect(() => {
+    backupService.checkAndRunScheduledBackup();
+    const interval = setInterval(() => {
+      backupService.checkAndRunScheduledBackup();
+    }, 15 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isTransactionHubOpen, setIsTransactionHubOpen] = useState(false);
 

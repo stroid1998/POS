@@ -39,6 +39,7 @@ import { InPosReturnModal } from '../components/pos/InPosReturnModal';
 import { ExpenseModal } from '../components/pos/ExpenseModal';
 import { GstReportModal } from '../components/reports/GstReportModal';
 import { BatchExpiryWarningModal } from '../components/pos/BatchExpiryWarningModal';
+import { CropCompendiumModal } from '../components/calendar/CropCompendiumModal';
 import { CompletedSale } from '../lib/receipt';
 import { formatInvoiceNumber } from '../lib/settings';
 import { SettlementModal } from '../components/ledger/SettlementModal';
@@ -63,6 +64,7 @@ export const HomePage: React.FC = () => {
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [isGstModalOpen, setIsGstModalOpen] = useState(false);
   const [isExpiryWatchOpen, setIsExpiryWatchOpen] = useState(false);
+  const [isCompendiumOpen, setIsCompendiumOpen] = useState(false);
 
   // 24-Hour Edit Authorization modal state
   const [selectedOrderForEdit, setSelectedOrderForEdit] = useState<Order | null>(null);
@@ -242,9 +244,9 @@ export const HomePage: React.FC = () => {
       playBeep(1800, 150);
       triggerHaptic(80);
       navigate('/pos');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to load bill for editing:', err);
-      alert('Error loading bill into cart. Please try again.');
+      alert(err?.message ? `Failed to load bill into cart: ${err.message}` : 'Unable to restore this transaction to the active cart. Please verify the bill items in the POS ledger.');
     }
   };
 
@@ -417,6 +419,20 @@ export const HomePage: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => setIsCompendiumOpen(true)}
+              className="p-4 bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-200 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between cursor-pointer"
+            >
+              <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center mb-2 shadow-xs">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-emerald-950">Crop Encyclopedia</p>
+                <p className="text-[10px] text-emerald-700">Fruits, vegetables & cures</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
               onClick={() => navigate('/products')}
               className="p-4 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between"
             >
@@ -548,6 +564,20 @@ export const HomePage: React.FC = () => {
               <div>
                 <p className="font-extrabold text-xs text-slate-900 group-hover:text-purple-700">BI Analytics</p>
                 <p className="text-[10px] text-slate-500">Seasonal Curves & Peaks</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsCompendiumOpen(true)}
+              className="p-3.5 bg-emerald-50/80 hover:bg-emerald-100 border border-emerald-300/80 rounded-2xl text-left shadow-xs transition-all active:scale-98 group flex flex-col justify-between cursor-pointer"
+            >
+              <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center mb-2 shadow-xs">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-extrabold text-xs text-emerald-950">Crop Compendium</p>
+                <p className="text-[10px] text-emerald-700">Botanicals, pests & cures</p>
               </div>
             </button>
 
@@ -840,6 +870,12 @@ export const HomePage: React.FC = () => {
       <BatchExpiryWarningModal
         isOpen={isExpiryWatchOpen}
         onClose={() => setIsExpiryWatchOpen(false)}
+      />
+
+      {/* Horticultural Botanical Crop Compendium Modal */}
+      <CropCompendiumModal
+        isOpen={isCompendiumOpen}
+        onClose={() => setIsCompendiumOpen(false)}
       />
     </div>
   );

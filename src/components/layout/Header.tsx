@@ -4,10 +4,11 @@ import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { useSync } from '../../hooks/useSync';
 import { Badge } from '../ui/Badge';
-import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus, Store, Shield, Stethoscope, Calendar, KeyRound } from 'lucide-react';
+import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus, Store, Shield, Stethoscope, Calendar, KeyRound, Building2 } from 'lucide-react';
 import { formatISTDate } from '../../lib/utils';
 import { DiagnosticModal } from '../diagnostic/DiagnosticModal';
 import { ChangePasswordModal } from '../auth/ChangePasswordModal';
+import { BusinessProfileSwitcherModal } from './BusinessProfileSwitcherModal';
 
 interface HeaderProps {
   onOpenDrawer?: () => void;
@@ -20,6 +21,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
   const { isSyncing, pendingCount, triggerSync } = useSync();
   const [isDiagnosticOpen, setIsDiagnosticOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [isBusinessModalOpen, setIsBusinessModalOpen] = useState(false);
 
   const [currentTime, setCurrentTime] = useState<string>(
     formatISTDate(new Date(), {
@@ -75,6 +77,18 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
 
       {/* Center / Actions */}
       <div className="flex items-center gap-1.5 sm:gap-3">
+        {/* Prominent Business Profile Test Switcher */}
+        <button
+          type="button"
+          onClick={() => setIsBusinessModalOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-850 text-white font-extrabold text-xs shadow-md border border-slate-700 active:scale-95 transition-all shrink-0 cursor-pointer"
+          title="Switch between Clinic, Kirana, Garments, Hardware, and Agri profiles"
+        >
+          <Building2 className="w-4 h-4 text-amber-400" />
+          <span className="hidden sm:inline">Switch Business Profile</span>
+          <span className="sm:hidden">Switch</span>
+        </button>
+
         {/* Prominent + Quick Transaction Hub Button */}
         {onOpenTransactionHub && (
           <button
@@ -224,6 +238,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
     <DiagnosticModal
       isOpen={isDiagnosticOpen}
       onClose={() => setIsDiagnosticOpen(false)}
+    />
+
+    {/* Business Profile Demo Switcher Modal */}
+    <BusinessProfileSwitcherModal
+      isOpen={isBusinessModalOpen}
+      onClose={() => setIsBusinessModalOpen(false)}
     />
     </>
   );

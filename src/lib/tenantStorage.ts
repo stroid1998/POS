@@ -7,9 +7,16 @@ const ACTIVE_TENANT_KEY = 'saas_active_tenant_id';
 
 export function getActiveTenantId(): string {
   if (typeof window === 'undefined') return '00000000-0000-0000-0000-000000000001';
-  // Non-super-admin sessions are strictly bound to Kanwar Enterprises
+  // Check URL query parameter first (allows instant multi-tenant demo links)
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const urlTenant = params.get('tenant');
+    if (urlTenant) return urlTenant;
+  } catch (_) {}
+
+  // Non-super-admin sessions default to Kanwar Enterprises if not explicitly demoed
   const role = localStorage.getItem('kanwar_demo_role');
-  if (role && role !== 'super_admin') {
+  if (role && role !== 'super_admin' && localStorage.getItem('kanwar_demo_mode') !== 'true') {
     return '00000000-0000-0000-0000-000000000001';
   }
   return localStorage.getItem(ACTIVE_TENANT_KEY) || '00000000-0000-0000-0000-000000000001';

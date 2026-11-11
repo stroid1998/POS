@@ -65,10 +65,21 @@ export const StoreCartDrawer: React.FC<StoreCartDrawerProps> = ({ isOpen, onClos
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {isEmpty ? (
-            <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-4">
-              <ShoppingBag className="w-16 h-16 stroke-1" />
-              <p className="text-lg font-semibold">Your cart is empty</p>
-              <p className="text-sm text-slate-400">Browse products and add items to get started.</p>
+            <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-4 p-6">
+              <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <ShoppingBag className="w-8 h-8 stroke-[1.8]" />
+              </div>
+              <p className="text-lg font-bold text-slate-800">Your cart is empty</p>
+              <p className="text-xs sm:text-sm text-slate-500 text-center max-w-xs">
+                Explore apple protection schedules, fungicides, and fertilizers to get started.
+              </p>
+              <button
+                onClick={onClose}
+                className="mt-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+              >
+                <span>Browse Store Catalog</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
           ) : (
             items.map((item) => (
