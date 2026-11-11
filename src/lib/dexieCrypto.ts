@@ -252,15 +252,16 @@ export async function changeCounterPin(
   oldPin: string,
   newPin: string
 ): Promise<{ success: boolean; message: string }> {
-  if (newPin.length !== 4 || !/^\d{4}$/.test(newPin)) {
-    return { success: false, message: 'New Counter PIN must be exactly 4 digits (0-9).' };
+  if (newPin.length < 4) {
+    return { success: false, message: 'New Security PIN must be at least 4 digits.' };
   }
-  if (!activeDEK) {
-    const unlocked = await unlockEnvelopeWithPin(oldPin);
-    if (!unlocked) {
-      return { success: false, message: 'Current Security PIN is incorrect.' };
-    }
+
+  // Always verify oldPin against stored KEK, even if terminal was already unlocked in memory
+  const isOldPinValid = await unlockEnvelopeWithPin(oldPin);
+  if (!isOldPinValid) {
+    return { success: false, message: 'Current Security PIN is incorrect.' };
   }
+
   try {
     const rawDekBytes = await exportRawDekForEscrow();
     const imported = await importEscrowedDek(rawDekBytes, newPin);
@@ -448,31 +449,39 @@ export async function generateBlindTokens(fields: {
   if (!activeHmacKey) return [];
   const rawTokens = new Set<string>();
 
-  // 1. Name prefixes (e.g. "ram", "rame", "rames", "ramesh")
+  // 1. Name prefixes & individual tokens (e.g. "ram", "sharma", "verma")
   if (fields.name) {
-    const words = fields.name.toLowerCase().split(/\s+/).filter(Boolean);
+    const cleanName = fields.name.toLowerCase().trim();
+    rawTokens.add(cleanName);
+    const words = cleanName.split(/\s+/).filter(Boolean);
     for (const word of words) {
+      rawTokens.add(word);
       for (let len = 3; len <= Math.min(word.length, 8); len++) {
         rawTokens.add(word.substring(0, len));
       }
     }
   }
 
-  // 2. Phone prefixes & suffixes (e.g. 98160, last 4 digits)
+  // 2. Phone prefixes, suffixes & full 10-digit number
   if (fields.phone) {
     const digits = fields.phone.replace(/\D/g, '');
     if (digits.length >= 4) {
       rawTokens.add(digits.slice(-4)); // last 4 digits
       rawTokens.add(digits.slice(0, 5)); // first 5 digits
       rawTokens.add(digits); // full phone
+      if (digits.length > 10) {
+        rawTokens.add(digits.slice(-10)); // standard 10-digit mobile if +91 prefixed
+      }
     }
   }
 
-  // 3. Village prefixes
+  // 3. Village prefixes & full village name
   if (fields.village) {
     const cleanVillage = fields.village.toLowerCase().trim();
+    rawTokens.add(cleanVillage);
     if (cleanVillage.length >= 3) {
       rawTokens.add(cleanVillage.substring(0, 3));
+      rawTokens.add(cleanVillage.substring(0, 4));
       rawTokens.add(cleanVillage.substring(0, 5));
     }
   }
