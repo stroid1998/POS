@@ -7,26 +7,24 @@
  */
 
 /**
- * Banker's Rounding (Round-Half-to-Even)
- * Rounds to nearest integer, resolving exact .5 ties to the nearest even integer.
- * This prevents systematic positive/negative skew when aggregating thousands of line items.
+ * Statutory Rounding per Section 170 of the CGST Act / Indian GST Rule 46:
+ * Amounts are rounded to the nearest rupee, with 50 paise or more rounded up (Half-Up).
  */
-export function roundHalfEven(value: number): number {
-  const floor = Math.floor(value);
-  const diff = value - floor;
-
-  if (Math.abs(diff - 0.5) < 1e-9) {
-    return floor % 2 === 0 ? floor : floor + 1;
-  }
+export function roundHalfUp(value: number): number {
   return Math.round(value);
 }
 
 /**
+ * Backwards compatibility alias for statutory rounding
+ */
+export const roundHalfEven = roundHalfUp;
+
+/**
  * Converts any Rupee amount (including fractional weight amounts) to integer paise
- * using Banker's Rounding.
+ * using standard statutory Half-Up rounding.
  */
 export function rupeesToPaise(rupees: number): number {
-  return roundHalfEven(rupees * 100);
+  return roundHalfUp(rupees * 100);
 }
 
 /**

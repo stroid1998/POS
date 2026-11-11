@@ -1,6 +1,18 @@
 import { StoreSettings } from '../types/database';
 import { tenantStorage } from './tenantStorage';
 
+/**
+ * Calculates current Indian Financial Year string (e.g. "26-27" if April 2026 - March 2027)
+ */
+export function getCurrentFinancialYear(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth(); // 0-indexed (0 is Jan, 3 is April)
+  const startYear = month >= 3 ? year : year - 1;
+  const endYear = startYear + 1;
+  return `${String(startYear).slice(-2)}-${String(endYear).slice(-2)}`;
+}
+
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   store_name: '',
   tagline: '',
@@ -14,7 +26,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   bank_account_no: '',
   bank_ifsc: '',
   bank_account_holder: '',
-  invoice_prefix: 'INV/26-27',
+  invoice_prefix: `INV/${getCurrentFinancialYear()}`,
   default_invoice_format: 'bill_of_supply',
   invoice_theme_id: 'classic_gst',
   terms_and_conditions: 'Thank you for your business!',
@@ -52,20 +64,19 @@ export function saveStoreSettings(settings: StoreSettings): void {
   if (typeof window === 'undefined') return;
   try {
     tenantStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    localStorage.setItem('kanwar_store_settings', JSON.stringify(settings));
   } catch (err) {
     console.error('Failed to save store settings:', err);
   }
 }
 
 /**
- * Format invoice number using configured store prefix (e.g. KE/SL/25-26/706)
+ * Format invoice number using configured store prefix (e.g. KE/SL/26-27/706)
  */
 export function formatInvoiceNumber(
   invoiceNo?: number | string | null,
   prefix?: string
 ): string {
-  const activePrefix = prefix || getStoreSettings().invoice_prefix || 'KE/SL/25-26';
+  const activePrefix = prefix || getStoreSettings().invoice_prefix || `INV/${getCurrentFinancialYear()}`;
   if (!invoiceNo) return `${activePrefix}/001`;
 
   const str = String(invoiceNo).trim();

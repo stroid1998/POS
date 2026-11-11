@@ -76,14 +76,14 @@ export function determineUnitPrice(
   if (customPrice !== undefined) {
     return customPrice;
   }
-  // Bulk truckload tier check
-  if (product.bulk_price && product.bulk_min_qty && quantity >= product.bulk_min_qty) {
-    return product.bulk_price;
-  }
-  // Credit (Khata Udhar) tier check with dynamic grower markup
+  // Credit (Khata Udhar) tier check takes precedence when sale is on credit
   if (tier === 'CREDIT') {
     const markup = creditMarkupPercent !== undefined && !isNaN(creditMarkupPercent) ? creditMarkupPercent : 15;
     return product.credit_price ?? Math.round(product.retail_price * (1 + markup / 100));
+  }
+  // Bulk truckload tier check applies for cash/upfront purchases
+  if (product.bulk_price && product.bulk_min_qty && quantity >= product.bulk_min_qty) {
+    return product.bulk_price;
   }
   // Standard Cash/UPI rate
   return product.retail_price;
