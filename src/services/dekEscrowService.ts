@@ -53,19 +53,7 @@ async function deriveKwKey(passphrase: string, salt: Uint8Array): Promise<Crypto
   );
 }
 
-/**
- * Computes a verification hash for the passphrase and salt
- */
-async function computeCheckHash(passphrase: string, saltHex: string): Promise<string> {
-  const enc = new TextEncoder();
-  const buffer = await window.crypto.subtle.digest(
-    'SHA-256',
-    enc.encode(`${passphrase.trim()}:${saltHex}:dukaanhq-escrow-check`)
-  );
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
+
 
 class DekEscrowService {
   /**
@@ -115,10 +103,13 @@ class DekEscrowService {
 
       const encDekB64 = btoa(String.fromCharCode(...new Uint8Array(encryptedBuffer)));
       const ivB64 = btoa(String.fromCharCode(...iv));
-      const checkHash = await computeCheckHash(ownerPassphrase, saltHex);
       const now = new Date().toISOString();
 
       // 5. Cloud upload to tenant_dek_escrow (fail loudly if offline or upload rejected)
+      // Note: We deliberately do NOT store an unauthenticated SHA-256 check hash,
+      // as that would allow fast offline dictionary attacks against the passphrase.
+      // AES-GCM's built-in 128-bit authentication tag provides cryptographically sound
+      // verification of the passphrase during decryption.
       if (!isSupabaseConfigured || !navigator.onLine) {
         return {
           success: false,
@@ -134,7 +125,6 @@ class DekEscrowService {
             encrypted_dek: encDekB64,
             dek_iv: ivB64,
             escrow_salt: saltHex,
-            key_check_hash: checkHash,
             escrow_method: 'OWNER_PASSPHRASE',
             updated_at: now,
           },
@@ -206,18 +196,11 @@ class DekEscrowService {
         };
       }
 
-      const { encrypted_dek, dek_iv, escrow_salt, key_check_hash } = escrowRecord;
+      const { encrypted_dek, dek_iv, escrow_salt } = escrowRecord;
 
-      // 2. Validate passphrase against verification hash
-      const checkHash = await computeCheckHash(ownerPassphrase, escrow_salt);
-      if (checkHash !== key_check_hash) {
-        return {
-          success: false,
-          message: 'Incorrect Owner Master Passphrase. Decryption rejected.',
-        };
-      }
-
-      // 3. Derive KWK and decrypt raw DEK
+      // 2. Derive KWK and decrypt raw DEK.
+      // AES-GCM tag verification inherently validates the passphrase:
+      // if passphrase is wrong, subtle.decrypt throws an OperationError automatically.
       const saltBytes = Uint8Array.from(
         escrow_salt.match(/.{1,2}/g)!.map((b: string) => parseInt(b, 16))
       );
@@ -226,11 +209,19 @@ class DekEscrowService {
       const encDekBytes = Uint8Array.from(atob(encrypted_dek), (c) => c.charCodeAt(0));
       const ivBytes = Uint8Array.from(atob(dek_iv), (c) => c.charCodeAt(0));
 
-      const rawDekBuffer = await window.crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: ivBytes },
-        kwk,
-        encDekBytes
-      );
+      let rawDekBuffer: ArrayBuffer;
+      try {
+        rawDekBuffer = await window.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: ivBytes },
+          kwk,
+          encDekBytes
+        );
+      } catch (decryptErr) {
+        return {
+          success: false,
+          message: 'Incorrect Owner Master Passphrase. Decryption rejected by AES-GCM MAC tag.',
+        };
+      }
 
       // 4. Import raw DEK into local storage wrapped by cashier PIN
       const imported = await importEscrowedDek(new Uint8Array(rawDekBuffer), newCounterPin);

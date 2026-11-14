@@ -82,8 +82,30 @@ class SyncEngine {
         .limit(1000);
 
       if (!prodErr && remoteProducts && remoteProducts.length > 0) {
-        await db.products.bulkPut(remoteProducts as Product[]);
-        console.log(`[SyncEngine] Mirrored ${remoteProducts.length} products to Dexie.`);
+        // Collect unsynced local product modifications to prevent clobbering
+        const pendingQueue = await db.sync_queue.toArray();
+        const pendingProductIds = new Set<string>();
+        for (const item of pendingQueue) {
+          if (item.endpoint === 'sync_ingest_order' || item.endpoint === 'process_offline_order') {
+            const items = item.payload?.items || [];
+            for (const it of items) {
+              if (it.product_id) pendingProductIds.add(it.product_id);
+            }
+          }
+        }
+
+        // Only overwrite products that do NOT have pending offline stock mutations
+        const safeProductsToUpdate: Product[] = [];
+        for (const p of remoteProducts) {
+          if (!pendingProductIds.has(p.id)) {
+            safeProductsToUpdate.push(p as Product);
+          }
+        }
+
+        if (safeProductsToUpdate.length > 0) {
+          await db.products.bulkPut(safeProductsToUpdate);
+          console.log(`[SyncEngine] Mirrored ${safeProductsToUpdate.length} products to Dexie (${pendingProductIds.size} protected with pending offline mutations).`);
+        }
       }
 
       // Pull Customers
@@ -94,14 +116,30 @@ class SyncEngine {
         .limit(1000);
 
       if (!custErr && remoteCustomers && remoteCustomers.length > 0) {
+        // Collect pending customer IDs with unsynced orders or settlements
+        const pendingQueue = await db.sync_queue.toArray();
+        const pendingCustomerIds = new Set<string>();
+        for (const item of pendingQueue) {
+          if (item.endpoint === 'khata_settlement' && item.payload?.customer_id) {
+            pendingCustomerIds.add(item.payload.customer_id);
+          } else if (item.payload?.order?.customer_id) {
+            pendingCustomerIds.add(item.payload.order.customer_id);
+          } else if (item.endpoint === 'upsert_customer' && item.payload?.id) {
+            pendingCustomerIds.add(item.payload.id);
+          }
+        }
+
+        const safeCustomers = (remoteCustomers as Customer[]).filter(c => !pendingCustomerIds.has(c.id));
         const customersWithTokens = await Promise.all(
-          (remoteCustomers as Customer[]).map(async (c) => ({
+          safeCustomers.map(async (c) => ({
             ...c,
             blind_tokens: await generateBlindTokens({ name: c.name, phone: c.phone, village: c.village }),
           }))
         );
-        await db.customers.bulkPut(customersWithTokens);
-        console.log(`[SyncEngine] Mirrored ${remoteCustomers.length} customers to Dexie.`);
+        if (customersWithTokens.length > 0) {
+          await db.customers.bulkPut(customersWithTokens);
+          console.log(`[SyncEngine] Mirrored ${customersWithTokens.length} customers to Dexie (${pendingCustomerIds.size} protected with pending offline debt changes).`);
+        }
       }
 
       this.lastSyncedAt = new Date().toISOString();
@@ -123,8 +161,8 @@ class SyncEngine {
       return;
     }
 
-    // Auto-heal items stuck in 'syncing' for > 5 minutes (due to tab close mid-flight)
-    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    // Auto-heal items stuck in 'syncing' for > 5 minutes based on lock acquisition time
+    const fiveMinutesAgoMs = Date.now() - 5 * 60 * 1000;
     try {
       const stuckItems = await db.sync_queue
         .where('status')
@@ -132,7 +170,8 @@ class SyncEngine {
         .toArray();
 
       for (const stuck of stuckItems) {
-        if (stuck.id && stuck.created_at < fiveMinutesAgo) {
+        const lockTime = (stuck as any).locked_at ? new Date((stuck as any).locked_at).getTime() : new Date(stuck.created_at).getTime();
+        if (stuck.id && lockTime < fiveMinutesAgoMs) {
           await db.sync_queue.update(stuck.id, { status: 'pending' });
         }
       }
@@ -140,9 +179,19 @@ class SyncEngine {
       // non-fatal cleanup
     }
 
-    // Query pending items and failed items with retry_count < 5
+    // Query pending items and failed items that have backed off sufficiently
+    const nowMs = Date.now();
     const queueItems = await db.sync_queue
-      .filter((item) => item.status === 'pending' || (item.status === 'failed' && item.retry_count < 5))
+      .filter((item) => {
+        if (item.status === 'pending') return true;
+        if (item.status === 'failed' && item.retry_count < 8) {
+          // Exponential backoff: base 2s * 2^retry_count with random jitter
+          const backoffDelayMs = Math.min(300000, Math.pow(2, item.retry_count) * 2000 + Math.random() * 1000);
+          const lastAttempt = (item as any).last_attempt_at ? new Date((item as any).last_attempt_at).getTime() : 0;
+          return nowMs - lastAttempt >= backoffDelayMs;
+        }
+        return false;
+      })
       .toArray();
 
     if (queueItems.length === 0) return;
@@ -156,7 +205,11 @@ class SyncEngine {
       try {
         if (!item.id) continue;
 
-        await db.sync_queue.update(item.id, { status: 'syncing' });
+        await db.sync_queue.update(item.id, { 
+          status: 'syncing',
+          locked_at: new Date().toISOString(),
+          last_attempt_at: new Date().toISOString(),
+        } as any);
 
         // 1. Core Order Ingestion (sync_ingest_order)
         if (item.endpoint === 'sync_ingest_order' || item.endpoint === 'process_offline_order') {
@@ -178,18 +231,43 @@ class SyncEngine {
             if (bridgeErr) throw bridgeErr;
           }
 
-          console.log('[SyncEngine] Order / Void synced successfully:', data);
+          // If original order hasn't arrived on server yet, do NOT delete void from queue.
+          // Keep it in pending status so it retries on subsequent sync runs when the origin order lands.
+          if (data && (data as any).status === 'VOID_PENDING_ORIGIN') {
+            console.warn('[SyncEngine] Origin order not yet ingested on server. Retaining void in queue.');
+            await db.sync_queue.update(item.id, { status: 'pending' });
+            continue;
+          }
+
+          console.log('[SyncEngine] Order / Void / Return synced successfully:', data);
         }
 
         // 2. Khata Settlement Sync
         else if (item.endpoint === 'khata_settlement') {
           const { error } = await supabase.from('khata_ledger').insert({
+            tenant_id: item.payload.tenant_id,
             customer_id: item.payload.customer_id,
             amount: item.payload.amount,
             entry_type: 'CREDIT_PAYMENT',
             notes: item.payload.notes || 'Counter Settlement',
           });
           if (error) throw error;
+
+          // Explicitly decrement customer balance on server
+          if (item.payload.customer_id && item.payload.amount) {
+            const { data: custData } = await supabase
+              .from('customers')
+              .select('current_balance')
+              .eq('id', item.payload.customer_id)
+              .single();
+            if (custData) {
+              const updatedBal = Math.max(0, (custData.current_balance || 0) - item.payload.amount);
+              await supabase
+                .from('customers')
+                .update({ current_balance: updatedBal, updated_at: new Date().toISOString() })
+                .eq('id', item.payload.customer_id);
+            }
+          }
         }
 
         // 3. Customer Upsert Sync
