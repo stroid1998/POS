@@ -190,13 +190,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       if (!isSupabaseConfigured) {
-        // Fallback demo for development when Supabase OAuth is not connected
-        setProfile(DEMO_PROFILES['owner']);
-        setRole('owner');
-        setIsDemoMode(true);
-        localStorage.setItem('kanwar_demo_mode', 'true');
-        localStorage.setItem('kanwar_demo_role', 'owner');
-        return {};
+        return { error: 'Authentication service is currently unavailable. Please contact administrator.' };
       }
 
       const { error } = await supabase.auth.signInWithOAuth({
@@ -279,12 +273,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const switchDemoRole = (newRole: UserRole) => {
-    setProfile(DEMO_PROFILES[newRole]);
-    setRole(newRole);
-    setIsDemoMode(true);
-    localStorage.setItem('kanwar_demo_mode', 'true');
-    localStorage.setItem('kanwar_demo_role', newRole);
+  const switchDemoRole = (_newRole: UserRole) => {
+    // Disabled in production: demo role switching is permanently decommissioned
+    console.warn('[AuthContext] switchDemoRole called in hardened environment. Ignored.');
   };
 
   return (

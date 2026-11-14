@@ -472,6 +472,11 @@ export async function generateBlindTokens(fields: {
       if (digits.length > 10) {
         rawTokens.add(digits.slice(-10)); // standard 10-digit mobile if +91 prefixed
       }
+      // Index sub-slices so prefix searches (e.g. 6 to 10 digits) match directly
+      for (let len = 4; len <= Math.min(digits.length, 10); len++) {
+        rawTokens.add(digits.substring(0, len));
+        rawTokens.add(digits.slice(-len));
+      }
     }
   }
 

@@ -8,6 +8,7 @@ import {
   hashBlindToken,
   generateBlindTokens,
 } from './dexieCrypto';
+import { getCurrentFinancialYear } from './settings';
 import {
   Product,
   Customer,
@@ -264,19 +265,36 @@ export async function searchLocalCustomers(query: string): Promise<Customer[]> {
   }
 
   // 2. Tokenized Blind Indexing Path:
-  // If search query is >= 3 chars, query Dexie B-tree index on blind_tokens
+  // Query Dexie B-tree index on blind_tokens using the full query token,
+  // rather than truncating at 8 chars (which caused 10-digit phone searches to miss).
   let candidates: Customer[] = [];
 
   if (cleanQuery.length >= 3) {
-    const tokenHash = await hashBlindToken(cleanQuery.slice(0, 8));
-    const indexedMatches = await db.customers
-      .where('blind_tokens')
-      .equals(tokenHash)
-      .limit(25)
-      .toArray();
+    const searchTokensToProbe = [cleanQuery];
+    // If digits only (phone number), also probe full digits and last 4
+    const digitsOnly = cleanQuery.replace(/\D/g, '');
+    if (digitsOnly.length >= 4) {
+      searchTokensToProbe.push(digitsOnly);
+      searchTokensToProbe.push(digitsOnly.slice(-4));
+      if (digitsOnly.length > 10) {
+        searchTokensToProbe.push(digitsOnly.slice(-10));
+      }
+    }
 
-    if (indexedMatches.length > 0) {
-      candidates = indexedMatches;
+    for (const token of searchTokensToProbe) {
+      const tokenHash = await hashBlindToken(token);
+      if (tokenHash) {
+        const indexedMatches = await db.customers
+          .where('blind_tokens')
+          .equals(tokenHash)
+          .limit(25)
+          .toArray();
+
+        if (indexedMatches.length > 0) {
+          candidates = indexedMatches;
+          break;
+        }
+      }
     }
   }
 
@@ -413,15 +431,26 @@ export async function voidLocalOrder(
     }
   }
 
-  // 2. Reverse Khata debt if customer was billed on credit
+  // 2. Reverse Khata debt if customer was billed on credit (preserving encryption if enabled)
   if (order.payment_mode === 'KHATA' && order.customer_id) {
-    const cust = await db.customers.get(order.customer_id);
-    if (cust) {
-      const newBal = Math.max(0, cust.current_balance - order.net_amount);
-      await db.customers.update(order.customer_id, {
-        current_balance: newBal,
-        updated_at: now,
-      });
+    const rawCust = await db.customers.get(order.customer_id);
+    if (rawCust) {
+      const cust = await decryptCustomerRecord(rawCust);
+      const newBal = Math.max(0, (cust.current_balance || 0) - order.net_amount);
+      if (rawCust._is_encrypted) {
+        const encCust = await encryptCustomerRecord({
+          ...cust,
+          current_balance: newBal,
+          updated_at: now,
+        });
+        if (rawCust.blind_tokens) encCust.blind_tokens = rawCust.blind_tokens;
+        await db.customers.put(encCust);
+      } else {
+        await db.customers.update(order.customer_id, {
+          current_balance: newBal,
+          updated_at: now,
+        });
+      }
     }
   }
 
@@ -609,14 +638,11 @@ export async function createLocalCustomer(
   encryptedCustomer.blind_tokens = blindTokens;
   await db.customers.put(encryptedCustomer);
 
-  // Enqueue for Supabase sync
+  // Enqueue for Supabase sync under dedicated 'upsert_customer' endpoint
   await db.sync_queue.add({
     client_order_id: id,
-    endpoint: 'save_bundle' as any, // generic sync endpoint handler
-    payload: {
-      action: 'UPSERT_CUSTOMER',
-      customer: newCustomer,
-    },
+    endpoint: 'upsert_customer',
+    payload: newCustomer,
     status: 'pending',
     retry_count: 0,
     created_at: now,
@@ -717,16 +743,26 @@ export async function recordItemReturn(
     }
   }
 
-  // 2. If Khata refund, deduct from customer outstanding balance
+  // 2. If Khata refund, deduct from customer outstanding balance (preserving encryption if enabled)
   if (refundMode === 'KHATA' && customerId) {
     const rawCust = await db.customers.get(customerId);
     if (rawCust) {
       const cust = await decryptCustomerRecord(rawCust);
       const updatedBal = Math.max(0, (cust.current_balance || 0) - totalRefund);
-      await db.customers.update(customerId, {
-        current_balance: updatedBal,
-        updated_at: now,
-      });
+      if (rawCust._is_encrypted) {
+        const encCust = await encryptCustomerRecord({
+          ...cust,
+          current_balance: updatedBal,
+          updated_at: now,
+        });
+        if (rawCust.blind_tokens) encCust.blind_tokens = rawCust.blind_tokens;
+        await db.customers.put(encCust);
+      } else {
+        await db.customers.update(customerId, {
+          current_balance: updatedBal,
+          updated_at: now,
+        });
+      }
     }
   }
 
@@ -759,7 +795,7 @@ export async function recordItemReturn(
   await db.orders.put(returnOrder);
 
   // 4. Create and persist formal Credit Note record
-  const yearSuffix = '25-26';
+  const yearSuffix = getCurrentFinancialYear();
   const countNotes = await db.credit_notes.count();
   const creditNoteNo = `CN/${yearSuffix}/${String(countNotes + 1).padStart(3, '0')}`;
   

@@ -4,23 +4,24 @@ import path from 'path';
 const distDir = path.join(process.cwd(), 'dist', 'assets');
 const files = fs.readdirSync(distDir).filter(f => f.endsWith('.js'));
 
-const leakedStrings = [
-  '02AYPPS3238K1Z2',
-  '13290500010156',
-  '8219740484@okbizaxis',
-  'kanwar.enterprises@upi',
-  'thakur3664@gmail.com',
-  'LmI@3664',
-  'demo-owner-uuid-0001',
-  'kanwar-owner-0001'
+// High-risk PII and burned demo credential patterns
+const LEAK_PATTERNS = [
+  { name: 'Burned Demo Password', pattern: /LmI@3664/ },
+  { name: 'Burned Pilot Owner Email', pattern: /thakur3664@gmail\.com/i },
+  { name: 'Pilot GSTIN', pattern: /02AYPPS3238K1Z2/ },
+  { name: 'Pilot Bank Account', pattern: /13290500010156/ },
+  { name: 'Pilot Phone VPA', pattern: /8219740484@okbizaxis/ },
+  { name: 'Pilot Store VPA', pattern: /kanwar\.enterprises@upi/ },
+  { name: 'Hardcoded Demo Owner UUID', pattern: /demo-owner-uuid-0001/ },
+  { name: 'Hardcoded Kanwar Owner UUID', pattern: /kanwar-owner-0001/ },
 ];
 
 let leaksFound = 0;
 for (const file of files) {
   const content = fs.readFileSync(path.join(distDir, file), 'utf8');
-  for (const needle of leakedStrings) {
-    if (content.includes(needle)) {
-      console.error(`LEAK DETECTED in ${file}: "${needle}"`);
+  for (const leak of LEAK_PATTERNS) {
+    if (leak.pattern.test(content)) {
+      console.error(`LEAK DETECTED in ${file}: [${leak.name}]`);
       leaksFound++;
     }
   }

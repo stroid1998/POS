@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import { useCartStore } from '../../store/useCartStore';
 import { useAuth } from '../../context/AuthContext';
-import { db, enqueueOfflineOrder } from '../../lib/db';
+import { db } from '../../lib/db';
+import { encryptCustomerRecord } from '../../lib/dexieCrypto';
 import { syncEngine } from '../../services/syncEngine';
 import { formatINR } from '../../lib/utils';
 import { generateClientOrderId, generateInvoiceNumber, CompletedSale } from '../../lib/receipt';
@@ -334,57 +335,106 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         created_at: new Date().toISOString(),
       };
 
-      // 1. Optimistically decrement local stock in Dexie
-      for (const item of items) {
-        const localProduct = await db.products.get(item.product.id);
-        if (localProduct) {
-          const updatedStock = Math.max(0, localProduct.current_stock - item.quantity);
-          await db.products.update(item.product.id, {
-            current_stock: updatedStock,
-            updated_at: new Date().toISOString(),
-          });
-        }
-      }
-
-      // 2. If Khata payment or Split with Khata portion, update customer's balance in Dexie
-      if (selectedCustomer && (paymentMode === 'KHATA' || (paymentMode === 'SPLIT' && splitKhataVal > 0))) {
-        await db.customers.update(selectedCustomer.id, {
-          current_balance: khataBalanceAfter,
-          updated_at: new Date().toISOString(),
-        });
-      }
-
-      // 3. Save order record to local Dexie orders table for instant reprint & shift reconciliation
-      await db.orders.put(orderRecord);
-
-      // 4. Prepare full payload for Supabase process_offline_order RPC
-      const payload = {
-        client_order_id: clientOrderId,
-        cashier_id: cashierId,
+      // 1. Prepare Khata ledger entry if sale involves credit
+      const khataPortion = paymentMode === 'KHATA' ? netAmount : (paymentMode === 'SPLIT' ? splitKhataVal : 0);
+      const ledgerEntry = (selectedCustomer && khataPortion > 0) ? {
         customer_id: customerId,
-        subtotal,
-        discount_amount: discountAmount,
-        tax_amount: taxAmount,
-        net_amount: netAmount,
-        payment_mode: paymentMode,
-        additional_charges: additionalCharges,
-        additional_charges_label: additionalChargesLabel,
-        round_off_amount: roundOffAmount,
-        split_breakdown: orderRecord.split_breakdown,
-        notes: orderRecord.notes,
-        created_at: orderRecord.created_at,
-        items: items.map((i) => ({
-          product_id: i.product.id,
-          batch_no: i.product.batch_no,
-          quantity: i.quantity,
-          unit_price: i.unit_price,
-          tax_rate: i.tax_rate,
-          total_amount: i.total_amount,
-        })),
-      };
+        amount: khataPortion,
+        amount_paise: Math.round(khataPortion * 100),
+        entry_type: 'DEBIT_PURCHASE',
+        notes: `POS Bill #${invoiceNo} (${paymentMode})`,
+      } : null;
 
-      // 5. Enqueue into Dexie sync_queue
-      await enqueueOfflineOrder(clientOrderId, payload);
+      // 2. Prepare stock movements delta
+      const stockMovements = items.map((i) => ({
+        product_id: i.product.id,
+        quantity_delta: -i.quantity,
+        movement_type: 'SALE',
+      }));
+
+      // 3. Atomically commit order, inventory decrement, customer balance, and queue insertion in Dexie
+      await db.transaction('rw', [db.products, db.customers, db.orders, db.sync_queue], async () => {
+        // A. Decrement local stock in Dexie
+        for (const item of items) {
+          const localProduct = await db.products.get(item.product.id);
+          if (localProduct) {
+            const updatedStock = Math.max(0, localProduct.current_stock - item.quantity);
+            await db.products.update(item.product.id, {
+              current_stock: updatedStock,
+              updated_at: new Date().toISOString(),
+            });
+          }
+        }
+
+        // B. Update customer's balance in Dexie preserving encryption if enabled
+        if (selectedCustomer && khataPortion > 0) {
+          const rawCust = await db.customers.get(selectedCustomer.id);
+          if (rawCust && rawCust._is_encrypted) {
+            const encCust = await encryptCustomerRecord({
+              ...selectedCustomer,
+              current_balance: khataBalanceAfter,
+              updated_at: new Date().toISOString(),
+            });
+            if (rawCust.blind_tokens) encCust.blind_tokens = rawCust.blind_tokens;
+            await db.customers.put(encCust);
+          } else {
+            await db.customers.update(selectedCustomer.id, {
+              current_balance: khataBalanceAfter,
+              updated_at: new Date().toISOString(),
+            });
+          }
+        }
+
+        // C. Save order record to local Dexie orders table
+        await db.orders.put(orderRecord);
+
+        // D. Prepare full payload for Supabase sync_ingest_order RPC
+        const payload = {
+          order: {
+            client_order_id: clientOrderId,
+            invoice_no: invoiceNo,
+            cashier_id: cashierId,
+            customer_id: customerId,
+            subtotal,
+            discount_amount: discountAmount,
+            tax_amount: taxAmount,
+            net_amount: netAmount,
+            subtotal_paise: Math.round(subtotal * 100),
+            discount_paise: Math.round(discountAmount * 100),
+            tax_paise: Math.round(taxAmount * 100),
+            net_amount_paise: Math.round(netAmount * 100),
+            payment_mode: paymentMode,
+            additional_charges: additionalCharges,
+            additional_charges_label: additionalChargesLabel,
+            round_off_amount: roundOffAmount,
+            split_breakdown: orderRecord.split_breakdown,
+            notes: orderRecord.notes,
+            created_at: orderRecord.created_at,
+          },
+          items: items.map((i) => ({
+            product_id: i.product.id,
+            batch_no: i.product.batch_no,
+            quantity: i.quantity,
+            unit_price: i.unit_price,
+            unit_price_paise: Math.round(i.unit_price * 100),
+            tax_rate: i.tax_rate,
+            total_amount: i.total_amount,
+            total_paise: Math.round(i.total_amount * 100),
+          })),
+          stock_movements: stockMovements,
+          ledger_entry: ledgerEntry,
+        };
+
+        // E. Enqueue atomically into Dexie sync_queue
+        await db.sync_queue.add({
+          client_order_id: clientOrderId,
+          endpoint: 'sync_ingest_order',
+          payload,
+          status: 'pending',
+          retry_count: 0,
+          created_at: new Date().toISOString(),
+        });
+      });
 
       // 6. Trigger background synchronization optimistically
       syncEngine.replayQueue().catch((err) => console.warn('Background sync deferred:', err));
