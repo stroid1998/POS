@@ -23,6 +23,7 @@ import {
   LifeBuoy,
   Shield,
   Calendar,
+  Droplets,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -110,6 +111,12 @@ export const Sidebar: React.FC = () => {
         to: '/crop-calendar',
         icon: Calendar,
         description: '12-Month Gantt & Weather',
+      });
+      counterItems.push({
+        name: 'Spray Schedules',
+        to: '/spray-schedule',
+        icon: Droplets,
+        description: 'Crop Spray Protocols & Doses',
       });
     }
 

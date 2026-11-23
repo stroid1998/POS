@@ -24,6 +24,7 @@ import {
   LifeBuoy,
   Code2,
   Calendar,
+  Droplets,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
@@ -116,6 +117,12 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
         to: '/crop-calendar',
         icon: Calendar,
         badge: 'Agronomy',
+      });
+      counterItems.push({
+        name: 'Spray Schedules & Rx',
+        to: '/spray-schedule',
+        icon: Droplets,
+        badge: 'Protocols',
       });
     }
 

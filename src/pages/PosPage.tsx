@@ -6,7 +6,6 @@ import {
   Package,
   Mic,
   FlaskConical,
-  AlertTriangle,
   X,
   History,
   Calculator,
@@ -61,12 +60,10 @@ import { ImeiCaptureModal } from '../components/pos/ImeiCaptureModal';
 import { SECTOR_DEMO_DATA } from '../data/sectorDemoData';
 import {
   searchLocalCustomers,
-  getActiveAdvisories,
-  dismissLocalAdvisory,
   db,
 } from '../lib/db';
 import { isEnvelopeInitialized, initializeEnvelopeKeys } from '../lib/dexieCrypto';
-import { Product, Customer, UniversityAdvisory } from '../types/database';
+import { Product, Customer } from '../types/database';
 import { CompletedSale } from '../lib/receipt';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { useSync } from '../hooks/useSync';
@@ -87,7 +84,6 @@ export const PosPage: React.FC = () => {
   const { isSyncing } = useSync();
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [advisories, setAdvisories] = useState<UniversityAdvisory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [loading, setLoading] = useState<boolean>(true);
   const [isFastMovingOnly, setIsFastMovingOnly] = useState<boolean>(true);
@@ -334,36 +330,9 @@ export const PosPage: React.FC = () => {
     }
   };
 
-  // Load active university or regulatory advisories
-  const loadAdvisories = async () => {
-    try {
-      const currentSector = tenant.sector || 'agri';
-      if (currentSector !== 'agri' && SECTOR_DEMO_DATA[currentSector]?.bannerAdvisory) {
-        const adv = SECTOR_DEMO_DATA[currentSector].bannerAdvisory!;
-        setAdvisories([
-          {
-            id: `adv-${currentSector}`,
-            title: adv.title,
-            alert_text: adv.description,
-            severity: adv.severity,
-            source: adv.source,
-            is_active: true,
-            published_date: new Date().toISOString(),
-          },
-        ]);
-        return;
-      }
-      const advs = await getActiveAdvisories();
-      setAdvisories(advs);
-    } catch (err) {
-      console.warn('Error loading advisories:', err);
-    }
-  };
-
   useEffect(() => {
     loadCatalog();
     loadCustomers();
-    loadAdvisories();
   }, [selectedCategory, isSyncing, tenant.sector]);
 
   // Global keyboard shortcuts: Ctrl + K (Search), Ctrl + M (Voice), Ctrl + D (Doctor), Ctrl + H (History)
@@ -459,13 +428,6 @@ export const PosPage: React.FC = () => {
     setIsReceiptModalOpen(false);
     setCompletedSale(null);
   };
-
-  const handleDismissAdvisory = async (id: string) => {
-    await dismissLocalAdvisory(id);
-    setAdvisories((prev) => prev.filter((a) => a.id !== id));
-  };
-
-  const activeAdvisory = advisories[0] || null;
 
   return (
     <div className="fixed inset-0 z-50 bg-[#f0f5f7] flex flex-col overflow-hidden">
@@ -707,57 +669,6 @@ export const PosPage: React.FC = () => {
       <div className="flex-1 flex flex-col lg:flex-row gap-3 sm:gap-4 p-2 sm:p-4 overflow-y-auto lg:overflow-hidden min-h-0">
         {/* Left Column: Product Catalog & Quick Search */}
         <div className="flex-1 flex flex-col min-w-0 space-y-3 lg:overflow-y-auto min-h-0 pr-0 lg:pr-1 pb-24 lg:pb-2">
-          {/* Active University Advisory Banner (Dr. Y.S. Parmar UHF Nauni) */}
-          {activeAdvisory && (
-            <div
-              className={`rounded-2xl p-3 flex items-start justify-between gap-3 text-xs shadow-xs border transition-all ${
-                activeAdvisory.severity === 'CRITICAL'
-                  ? 'bg-rose-50 border-rose-300 text-rose-950'
-                  : 'bg-amber-50 border-amber-300 text-amber-950'
-              }`}
-            >
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle
-                  className={`w-5 h-5 shrink-0 mt-0.5 ${
-                    activeAdvisory.severity === 'CRITICAL' ? 'text-rose-600' : 'text-amber-600'
-                  }`}
-                />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <strong className="font-extrabold">{activeAdvisory.title}</strong>
-                    <span className="text-[10px] font-mono bg-white/80 px-2 py-0.5 rounded-full font-bold uppercase border border-slate-200">
-                      {activeAdvisory.source}
-                    </span>
-                  </div>
-                  <p className="text-[11px] mt-1 leading-relaxed">{activeAdvisory.alert_text}</p>
-                  {activeAdvisory.recommended_chemicals &&
-                    activeAdvisory.recommended_chemicals.length > 0 && (
-                      <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                        <span className="text-[10px] font-bold uppercase">
-                          Recommended Sprays:
-                        </span>
-                        {activeAdvisory.recommended_chemicals.map((chem) => (
-                          <span
-                            key={chem}
-                            className="bg-white border px-2 py-0.5 rounded-md font-mono text-[10px] font-bold text-slate-800 shadow-xs"
-                          >
-                            {chem}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                </div>
-              </div>
-              <button
-                onClick={() => handleDismissAdvisory(activeAdvisory.id)}
-                className="p-1 rounded-lg hover:bg-black/5 text-slate-600"
-                title="Dismiss advisory"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
           {/* Unique Sector Layout Architecture Banner */}
           <SectorLayoutBanner onOpenAgriDoctor={() => setIsAgriDoctorOpen(true)} />
 
@@ -1217,9 +1128,6 @@ export const PosPage: React.FC = () => {
       <AgriDoctorDrawer
         isOpen={isAgriDoctorOpen}
         onClose={() => setIsAgriDoctorOpen(false)}
-        onAdvisoryPinned={(newAdv) => {
-          setAdvisories((prev) => [newAdv, ...prev.filter((a) => a.id !== newAdv.id)]);
-        }}
       />
 
       {/* In-POS Khata Settlement Modal */}
