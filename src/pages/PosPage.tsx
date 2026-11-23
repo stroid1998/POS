@@ -52,7 +52,6 @@ import { useTerminalLock } from '../hooks/useTerminalLock';
 import { getPosCustomSettings, PosCustomizationSettings } from '../lib/posHotkeys';
 import { usePosKeyboardShortcuts } from '../hooks/usePosKeyboardShortcuts';
 import { Toast } from '../components/ui/Toast';
-import { SectorQuickSwitcher } from '../components/pos/SectorQuickSwitcher';
 import { SectorLayoutBanner } from '../components/pos/SectorLayoutBanner';
 import { RestaurantTableManager } from '../components/pos/RestaurantTableManager';
 import { HardwareDimensionalCalculator } from '../components/pos/HardwareDimensionalCalculator';
@@ -521,9 +520,6 @@ export const PosPage: React.FC = () => {
 
         {/* Right: Tools & Live Clock */}
         <div className="flex items-center gap-2">
-          {/* Quick Business Layout & Theme Switcher */}
-          <SectorQuickSwitcher className="hidden lg:flex" />
-
           {/* Agri-Doctor (Ctrl + D) - Only for Agri sector */}
           {tenant.sector === 'agri' && (
             <button

@@ -42,6 +42,7 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     root.setAttribute('data-pos-layout', t.theme.layout_preset || 'speed_counter');
     root.setAttribute('data-tenant-sector', t.sector || 'general');
     root.setAttribute('data-surface-tone', t.theme.surface_tone || 'slate');
+    root.setAttribute('data-theme-active', 'true');
     document.title = `${t.business_name} - Strata Retail OS`;
   };
 
