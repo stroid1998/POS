@@ -77,17 +77,19 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
 
       {/* Center / Actions */}
       <div className="flex items-center gap-1.5 sm:gap-3">
-        {/* Prominent Business Profile Test Switcher */}
-        <button
-          type="button"
-          onClick={() => setIsBusinessModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-850 text-white font-extrabold text-xs shadow-md border border-slate-700 active:scale-95 transition-all shrink-0 cursor-pointer"
-          title="Switch between Clinic, Kirana, Garments, Hardware, and Agri profiles"
-        >
-          <Building2 className="w-4 h-4 text-amber-400" />
-          <span className="hidden sm:inline">Switch Business Profile</span>
-          <span className="sm:hidden">Switch</span>
-        </button>
+        {/* Business Profile Switcher - Strictly gated to platform Super Admin */}
+        {role === 'super_admin' && (
+          <button
+            type="button"
+            onClick={() => setIsBusinessModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-850 text-white font-extrabold text-xs shadow-md border border-slate-700 active:scale-95 transition-all shrink-0 cursor-pointer"
+            title="Switch between Clinic, Kirana, Garments, Hardware, and Agri profiles (Super Admin Only)"
+          >
+            <Building2 className="w-4 h-4 text-amber-400" />
+            <span className="hidden sm:inline">Fleet Switcher</span>
+            <span className="sm:hidden">Fleet</span>
+          </button>
+        )}
 
         {/* Prominent + Quick Transaction Hub Button */}
         {onOpenTransactionHub && (
