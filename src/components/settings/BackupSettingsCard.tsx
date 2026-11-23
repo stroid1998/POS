@@ -23,25 +23,29 @@ export const BackupSettingsCard: React.FC = () => {
   const [isWiping, setIsWiping] = useState(false);
 
   const handleClearLocalData = async () => {
-    if (!window.confirm('Are you sure you want to clear all locally cached products, customers, and orders from this device? This will wipe your local offline database so you can re-import a clean catalog.')) {
+    if (!window.confirm('Are you sure you want to completely wipe all locally cached data from this browser? This will delete the IndexedDB database, clear local storage, and reset the app completely.')) {
       return;
     }
 
     try {
       setIsWiping(true);
-      await db.products.clear();
-      await db.customers.clear();
-      await db.orders.clear();
-      await db.sync_queue.clear();
-      await db.sync_meta.clear();
+      await db.delete();
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      // Clear all Service Worker caches if supported
+      if ('caches' in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map((name) => caches.delete(name)));
+      }
       
       setStatusMessage({
         type: 'success',
-        text: 'Local offline database cleared successfully! The catalog is now clean.',
+        text: 'Local device storage and offline caches wiped successfully! Reloading...',
       });
       setTimeout(() => {
-        window.location.reload();
-      }, 1200);
+        window.location.href = '/';
+      }, 1000);
     } catch (err: any) {
       setStatusMessage({
         type: 'error',
