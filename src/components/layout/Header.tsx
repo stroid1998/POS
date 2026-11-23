@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { useSync } from '../../hooks/useSync';
 import { Badge } from '../ui/Badge';
-import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus, Store, Shield, Stethoscope, Calendar, Droplets, KeyRound, Building2 } from 'lucide-react';
+import { Wifi, WifiOff, LogOut, ShieldCheck, UserCheck, Clock, RefreshCw, Menu, Plus, Store, Shield, Stethoscope, Calendar, KeyRound, Building2 } from 'lucide-react';
 import { formatISTDate } from '../../lib/utils';
 import { DiagnosticModal } from '../diagnostic/DiagnosticModal';
 import { ChangePasswordModal } from '../auth/ChangePasswordModal';
@@ -113,21 +113,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenDrawer, onOpenTransactionH
         {(tenant.sector === 'agri' || tenant.features.CRM) && (
           <>
             <NavLink
-              to="/spray-schedule"
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 text-teal-800 text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
-              title="Open Stage-wise Crop Spray Protocols & Chemical Dosages"
-            >
-              <Droplets className="w-3.5 h-3.5 text-teal-600" />
-              <span className="hidden sm:inline">Spray Schedules</span>
-            </NavLink>
-
-            <NavLink
               to="/crop-calendar"
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-800 text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
-              title="Open Interactive Crop Calendar & Weather Engine"
+              title="Open Interactive Crop Calendar, Mandi Prices & Spray Schedules"
             >
               <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="hidden sm:inline">Crop Calendar</span>
+              <span className="hidden sm:inline">Crop Calendar &amp; Spray Hub</span>
             </NavLink>
 
             <button

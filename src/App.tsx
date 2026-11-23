@@ -33,7 +33,6 @@ const DeliveryPage = React.lazy(() => import('./pages/DeliveryPage').then((m) =>
 const BiDashboardPage = React.lazy(() => import('./pages/BiDashboardPage').then((m) => ({ default: m.BiDashboardPage })));
 const HelpDeskPage = React.lazy(() => import('./pages/HelpDeskPage').then((m) => ({ default: m.HelpDeskPage })));
 const CropCalendarPage = React.lazy(() => import('./pages/CropCalendarPage').then((m) => ({ default: m.CropCalendarPage })));
-const SpraySchedulePage = React.lazy(() => import('./pages/SpraySchedulePage').then((m) => ({ default: m.SpraySchedulePage })));
 
 // Super Admin Suite (Lazy Loaded)
 const AdminLayout = React.lazy(() => import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })));
@@ -174,13 +173,10 @@ export const App: React.FC = () => {
                 </StaffRoute>
               }
             />
+            {/* Alias /spray-schedule redirecting seamlessly to the unified Agronomy Hub */}
             <Route
               path="spray-schedule"
-              element={
-                <StaffRoute>
-                  <SpraySchedulePage />
-                </StaffRoute>
-              }
+              element={<Navigate to="/crop-calendar" replace />}
             />
             <Route
               path="help-desk"
