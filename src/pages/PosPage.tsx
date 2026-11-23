@@ -34,7 +34,6 @@ import { CheckoutModal } from '../components/checkout/CheckoutModal';
 import { ReceiptModal } from '../components/checkout/ReceiptModal';
 import { VoiceBillingModal } from '../components/pos/VoiceBillingModal';
 import { AgriDoctorDrawer } from '../components/pos/AgriDoctorDrawer';
-import { SprayBundleSelector } from '../components/pos/SprayBundleSelector';
 import { RecentSalesDrawer } from '../components/pos/RecentSalesDrawer';
 import { ShiftCloseModal } from '../components/pos/ShiftCloseModal';
 import { InPosSettlementModal } from '../components/pos/InPosSettlementModal';
@@ -897,19 +896,6 @@ export const PosPage: React.FC = () => {
               </Button>
             </div>
           </div>
-
-          {/* 1-Click Apple Spray Calendar Combos (Strictly for Agri Sector) */}
-          {tenant.sector === 'agri' && (
-            <SprayBundleSelector
-              products={products}
-              onBundleAdded={(title, count) =>
-                setToast({
-                  type: 'success',
-                  message: `Added ${count} items from "${title}" to cart`,
-                })
-              }
-            />
-          )}
 
           {/* Category Pills Filter Ribbon */}
           <div className="w-full min-w-0 max-w-full">
