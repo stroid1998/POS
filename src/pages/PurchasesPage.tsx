@@ -1237,7 +1237,7 @@ export const PurchasesPage: React.FC = () => {
                                       placeholder="Product name"
                                       className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-xs font-semibold focus:outline-none focus:border-purple-500"
                                     />
-                                    <div className="mt-1">
+                                    <div className="mt-1 flex flex-col gap-1">
                                       {matchedCatalog ? (
                                         <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
                                           ✓ Catalog Match (Stock: {matchedCatalog.current_stock})
@@ -1247,6 +1247,16 @@ export const PurchasesPage: React.FC = () => {
                                           + Will create new item
                                         </span>
                                       )}
+                                      <input
+                                        type="text"
+                                        placeholder="Optional Serial/IMEIs (comma separated)..."
+                                        value={(item.serials_or_imeis || []).join(', ')}
+                                        onChange={(e) => {
+                                          const entered = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
+                                          handleUpdateItem(idx, 'serials_or_imeis', entered);
+                                        }}
+                                        className="w-full bg-slate-100/70 border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-mono text-slate-700 focus:outline-none focus:border-orange-500"
+                                      />
                                     </div>
                                   </td>
 

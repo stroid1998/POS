@@ -6,6 +6,76 @@ export type PaymentMode = 'CASH' | 'UPI' | 'KHATA' | 'SPLIT';
 
 export type LedgerType = 'DEBIT_PURCHASE' | 'CREDIT_PAYMENT';
 
+export type TrackingType = 'NONE' | 'BATCH' | 'SERIAL_IMEI' | 'VARIANT_MATRIX';
+
+export interface ProductVariant {
+  id: string;
+  tenant_id?: string;
+  parent_product_id: string;
+  sku: string;
+  barcode?: string | null;
+  attributes: Record<string, string>; // e.g. { size: 'XL', color: 'Navy Blue', material: 'Cotton' }
+  wholesale_cost?: number;
+  retail_price: number;
+  current_stock: number;
+  min_stock_level?: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface SerialRegistry {
+  id: string;
+  tenant_id?: string;
+  product_id: string;
+  variant_id?: string | null;
+  serial_or_imei: string;
+  status: 'IN_STOCK' | 'SOLD' | 'RETURNED' | 'DEFECTIVE';
+  warranty_months?: number;
+  sold_in_order_id?: string | null;
+  customer_id?: string | null;
+  purchase_date?: string | null;
+  sold_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface StoreBranch {
+  id: string;
+  tenant_id?: string;
+  code: string;
+  name: string;
+  address: string;
+  phone?: string;
+  gstin?: string;
+  is_main_hub: boolean;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface StockTransfer {
+  id: string;
+  tenant_id?: string;
+  transfer_no: string;
+  source_branch_id: string;
+  target_branch_id: string;
+  status: 'PENDING' | 'IN_TRANSIT' | 'RECEIVED' | 'CANCELLED';
+  dispatched_by: string;
+  received_by?: string | null;
+  items: Array<{
+    product_id: string;
+    variant_id?: string | null;
+    batch_no?: string;
+    quantity: number;
+    unit_cost?: number;
+  }>;
+  notes?: string | null;
+  dispatched_at: string;
+  received_at?: string | null;
+  created_at?: string;
+}
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -41,6 +111,8 @@ export interface Product {
   batch_no: string;
   expiry_date: string;
   is_active: boolean;
+  tracking_type?: TrackingType;
+  has_variants?: boolean;
   sector_attributes?: Record<string, any>;
   created_at?: string;
   updated_at?: string;
@@ -111,8 +183,12 @@ export interface OrderItem {
   id: string;
   order_id: string;
   product_id: string;
+  variant_id?: string | null;
+  variant_label?: string | null;
   product_name?: string;
   batch_no: string;
+  serial_or_imei?: string | null;
+  attributes_summary?: string | null;
   quantity: number;
   unit_price: number;
   tax_rate: number;
@@ -215,6 +291,8 @@ export interface PurchaseBillItem {
   retail_price: number;
   gst_rate: number;
   total_cost: number;
+  variant_attributes?: Record<string, string>;
+  serials_or_imeis?: string[];
 }
 
 export interface PurchaseBill {

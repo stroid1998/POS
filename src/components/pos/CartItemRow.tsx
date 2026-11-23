@@ -39,13 +39,20 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({ item, onRequestOwnerPi
       {/* Top row: Title and Delete */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <h4 className="font-bold text-slate-900 text-xs truncate">{item.product.name}</h4>
+          <h4 className="font-bold text-slate-900 text-xs truncate">
+            {item.variant_label || item.product.name}
+          </h4>
           <p className="text-[10px] text-emerald-700 font-medium truncate">
             {item.product.technical_name || item.product.brand}
           </p>
           <div className="text-[10px] text-slate-400 font-mono">
-            Batch: {item.product.batch_no} • {formatQuantityWithUnit(item.product.pack_size, item.product.unit_measure)}
+            Batch: {item.product.batch_no} • {formatQuantityWithUnit(item.product.pack_size, item.selected_unit || item.product.unit_measure)}
           </div>
+          {item.serial_or_imei && (
+            <div className="mt-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 font-mono text-[9px] font-bold">
+              <span>IMEI: {item.serial_or_imei}</span>
+            </div>
+          )}
         </div>
 
         <button

@@ -78,15 +78,20 @@ export function generateWhatsAppReceiptUrl(sale: CompletedSale): string {
   items.forEach((item, index) => {
     const p = item.product;
     const defaultHsn =
-      p?.category === 'Pesticides' || p?.category === 'Insecticides'
+      p?.hsn_code ||
+      (p?.category === 'Pesticides' || p?.category === 'Insecticides'
         ? '3808'
         : p?.category === 'Fertilizers'
         ? '3105'
-        : '3402';
+        : '1905');
 
-    text += `${index + 1}. *${p?.name || item.product_name}*\n`;
+    const itemTitle = item.variant_label || p?.name || item.product_name;
+    text += `${index + 1}. *${itemTitle}*\n`;
     text += `   HSN: ${defaultHsn} | ${item.quantity} ${p?.unit_measure || 'UNIT'} @ ${formatINR(item.unit_price)}\n`;
-    if (item.batch_no) {
+    if (item.serial_or_imei) {
+      text += `   📱 IMEI/Serial: \`${item.serial_or_imei}\` (12M Warranty)\n`;
+    }
+    if (item.batch_no && item.batch_no !== 'STD-01') {
       text += `   Batch: \`${item.batch_no}\`${p?.expiry_date ? ` | Exp: \`${p.expiry_date}\`` : ''}\n`;
     }
     text += `   Amount: *${formatINR(item.total_amount)}*\n`;
@@ -103,8 +108,20 @@ export function generateWhatsAppReceiptUrl(sale: CompletedSale): string {
   text += `*TOTAL AMOUNT:* *${formatINR(order.net_amount)}*\n`;
   text += `*RECEIVED AMOUNT:* *${formatINR(receivedAmount)}*\n`;
 
+  if (order.payment_mode === 'SPLIT' && order.split_breakdown) {
+    text += `💳 *SPLIT PAYMENT BREAKDOWN:*\n`;
+    if (order.split_breakdown.cash > 0) text += `   • Cash: ${formatINR(order.split_breakdown.cash)}\n`;
+    if (order.split_breakdown.upi > 0) text += `   • UPI: ${formatINR(order.split_breakdown.upi)}\n`;
+    if (order.split_breakdown.khata > 0) text += `   • Khata (Credit): ${formatINR(order.split_breakdown.khata)}\n`;
+  }
+
   if (isKhata) {
     text += `*BALANCE DUE (UDHAR):* *${formatINR(order.net_amount)}*\n`;
+    if (khataBalanceAfter !== undefined) {
+      text += `*New Total Khata Balance:* *${formatINR(khataBalanceAfter)}*\n`;
+    }
+  } else if (order.split_breakdown && order.split_breakdown.khata > 0) {
+    text += `*KHATA ADDITION:* *${formatINR(order.split_breakdown.khata)}*\n`;
     if (khataBalanceAfter !== undefined) {
       text += `*New Total Khata Balance:* *${formatINR(khataBalanceAfter)}*\n`;
     }

@@ -270,9 +270,9 @@ export const CartPanel: React.FC<CartPanelProps> = ({ onCheckout }) => {
             </button>
           </div>
         ) : (
-          items.map((item) => (
+          items.map((item, idx) => (
             <CartItemRow
-              key={item.product.id}
+              key={`${item.product.id}-${item.variant_id || 'base'}-${item.serial_or_imei || idx}`}
               item={item}
               onRequestOwnerPin={handleRequestOwnerPin}
             />

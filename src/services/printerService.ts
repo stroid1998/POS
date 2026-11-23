@@ -19,6 +19,8 @@ export interface PrinterDeviceStatus {
 class ThermalPrinterService {
   private usbDevice: any = null;
   private serialPort: any = null;
+  private bluetoothServer: any = null;
+  private bluetoothCharacteristic: any = null;
   private status: PrinterDeviceStatus = {
     connected: false,
     type: 'browser',
@@ -41,6 +43,13 @@ class ThermalPrinterService {
    */
   public isWebSerialSupported(): boolean {
     return typeof navigator !== 'undefined' && 'serial' in (navigator as any);
+  }
+
+  /**
+   * Check if WebBluetooth is supported (Chrome Android / Windows / Mac)
+   */
+  public isWebBluetoothSupported(): boolean {
+    return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
   }
 
   /**
@@ -129,6 +138,70 @@ class ThermalPrinterService {
   }
 
   /**
+   * Pair a WebBluetooth Portable POS Thermal Printer (Common for mobile Android 58mm/80mm belt printers)
+   */
+  public async requestBluetoothPrinter(): Promise<{ success: boolean; message: string; deviceName?: string }> {
+    if (!this.isWebBluetoothSupported()) {
+      return { success: false, message: 'WebBluetooth is not supported in this browser. Use Chrome on Android, Windows or Mac.' };
+    }
+
+    try {
+      // Standard Bluetooth Serial Port Profile (SPP) / Printer GATT service UUIDs
+      const device = await (navigator as any).bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [
+          '000018f0-0000-1000-8000-00805f9b34fb', // Standard POS Printer Service
+          'e7810a71-73ae-499d-8c15-faa9aef0c3f2', // Common Chinese mini-printer service
+          '49535343-fe7d-4ae5-8fa9-9fafd205e455', // ISSC Transparent Service
+          '0000ff00-0000-1000-8000-00805f9b34fb',
+        ],
+      });
+
+      if (!device) {
+        return { success: false, message: 'No Bluetooth printer chosen.' };
+      }
+
+      const server = await device.gatt.connect();
+      this.bluetoothServer = server;
+
+      // Locate writable characteristic
+      const services = await server.getPrimaryServices();
+      let writeChar: any = null;
+
+      for (const service of services) {
+        const characteristics = await service.getCharacteristics();
+        for (const char of characteristics) {
+          if (char.properties.write || char.properties.writeWithoutResponse) {
+            writeChar = char;
+            break;
+          }
+        }
+        if (writeChar) break;
+      }
+
+      if (!writeChar) {
+        return { success: false, message: 'Bluetooth printer found, but no writable print service characteristic.' };
+      }
+
+      this.bluetoothCharacteristic = writeChar;
+      const deviceName = device.name || 'Bluetooth Thermal Printer';
+      this.status = {
+        connected: true,
+        type: 'bluetooth',
+        deviceName,
+      };
+
+      localStorage.setItem('dukaanhq_printer_type', 'bluetooth');
+      localStorage.setItem('dukaanhq_printer_name', deviceName);
+
+      return { success: true, message: `Connected to ${deviceName}`, deviceName };
+    } catch (err: any) {
+      console.warn('Bluetooth printer pairing failed:', err);
+      return { success: false, message: err.message || 'Could not connect to Bluetooth printer' };
+    }
+  }
+
+  /**
    * Disconnect current hardware printer and revert to browser print
    */
   public async disconnect(): Promise<void> {
@@ -139,11 +212,16 @@ class ThermalPrinterService {
       if (this.serialPort && this.serialPort.readable) {
         await this.serialPort.close();
       }
+      if (this.bluetoothServer && this.bluetoothServer.connected) {
+        this.bluetoothServer.disconnect();
+      }
     } catch (err) {
       console.warn('Error closing printer connection:', err);
     } finally {
       this.usbDevice = null;
       this.serialPort = null;
+      this.bluetoothServer = null;
+      this.bluetoothCharacteristic = null;
       this.status = {
         connected: false,
         type: 'browser',
@@ -223,7 +301,23 @@ class ThermalPrinterService {
       }
     }
 
-    // 3. Fallback: Browser Print
+    // 3. Check WebBluetooth
+    if (this.bluetoothCharacteristic) {
+      try {
+        const rawBytes = buildEscPosReceipt(sale, options);
+        // Bluetooth BLE MTU typically limits writes to chunks of 100-512 bytes
+        const CHUNK_SIZE = 128;
+        for (let i = 0; i < rawBytes.length; i += CHUNK_SIZE) {
+          const chunk = rawBytes.slice(i, i + CHUNK_SIZE);
+          await this.bluetoothCharacteristic.writeValue(chunk);
+        }
+        return { success: true, silent: true, message: 'Printed instantly via Bluetooth Thermal Printer' };
+      } catch (err: any) {
+        console.error('Bluetooth print failed, falling back:', err);
+      }
+    }
+
+    // 4. Fallback: Browser Print
     return {
       success: true,
       silent: false,

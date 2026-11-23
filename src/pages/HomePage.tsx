@@ -6,7 +6,6 @@ import {
   QrCode,
   BookOpen,
   Receipt,
-  ArrowRight,
   Package,
   Printer,
   FileText,
@@ -254,33 +253,23 @@ export const HomePage: React.FC = () => {
 
     <div className="space-y-5 pb-6 animate-in fade-in duration-200">
       {/* HERO CALL TO ACTION: Open POS System */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0e525b] via-[#0b434a] to-[#06262a] text-white p-6 sm:p-8 shadow-2xl border border-teal-800/40">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-emerald-300 text-xs font-bold border border-white/10">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Dedicated Billing Terminal</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-              Open POS Billing Terminal
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-              Launch the immersive, distraction-free retail register. Features high-speed barcode scanning, direct quantity typing, inline customer creation, apple spray bundles, and instant UPI checkout.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('/pos')}
-            className="self-start md:self-center px-6 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm sm:text-base shadow-xl shadow-emerald-500/30 flex items-center gap-3 transition-all active:scale-95 group shrink-0"
-          >
-            <span>Start Billing (Fullscreen)</span>
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          </button>
+      <div className="rounded-xl bg-slate-900 border border-slate-800 text-white p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+        <div className="space-y-1 max-w-xl">
+          <h2 className="text-lg sm:text-xl font-black tracking-tight leading-tight text-white">
+            Retail Point of Sale Billing
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-300 leading-normal">
+            High-speed barcode scanning, spray bundle calculations, and instant UPI/Khata ledger receipts for Theog growers.
+          </p>
         </div>
 
-        {/* Subtle decorative background circle */}
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 rounded-full bg-white/5 blur-2xl pointer-events-none" />
+        <button
+          type="button"
+          onClick={() => navigate('/pos')}
+          className="self-start md:self-center px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-2 transition-all active:scale-95 shrink-0 cursor-pointer"
+        >
+          <span>Start Billing →</span>
+        </button>
       </div>
 
       {/* Cashier Basic Analytics Cards */}

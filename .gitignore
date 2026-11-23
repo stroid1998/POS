@@ -21,6 +21,14 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Audit and bundle dumps
+*.zip
+*.tar.gz
+AUDIT_*.txt
+EXPERT_*.txt
+KANWAR_*.txt
+FULL_CODEBASE_BUNDLE.txt
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
