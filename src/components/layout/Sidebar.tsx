@@ -104,7 +104,7 @@ export const Sidebar: React.FC = () => {
       });
     }
 
-    if (tenant.sector === 'agri' || tenant.features.POS) {
+    if (tenant.sector === 'agri') {
       counterItems.push({
         name: 'Crop Calendar',
         to: '/crop-calendar',

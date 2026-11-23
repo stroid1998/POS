@@ -153,13 +153,30 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({
               <label className="font-bold text-slate-700 uppercase tracking-wider text-[10px] block">
                 Village / Area *
               </label>
+              {/* Quick-tap regional cluster chips */}
+              <div className="flex gap-1 flex-wrap pb-0.5">
+                {['Theog', 'Shali Bazar', 'Sandhu', 'Narkanda'].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setVillage(v)}
+                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded border transition-colors cursor-pointer ${
+                      village === v
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                    }`}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
               <input
                 type="text"
                 required
                 placeholder="e.g. Theog / Premnagar"
                 value={village}
                 onChange={(e) => setVillage(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0e525b] focus:bg-white"
+                className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-[#0e525b] focus:bg-white"
               />
             </div>
 
@@ -167,12 +184,13 @@ export const QuickCustomerModal: React.FC<QuickCustomerModalProps> = ({
               <label className="font-bold text-slate-700 uppercase tracking-wider text-[10px] block">
                 Orchard Name (Optional)
               </label>
+              <div className="h-[18px]" /> {/* Spacer to align with village chips */}
               <input
                 type="text"
                 placeholder="e.g. Apple Orchard"
                 value={orchardName}
                 onChange={(e) => setOrchardName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#0e525b] focus:bg-white"
+                className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-[#0e525b] focus:bg-white"
               />
             </div>
           </div>

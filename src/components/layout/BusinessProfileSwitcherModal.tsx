@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTenant } from '../../context/TenantContext';
 import { useAuth } from '../../context/AuthContext';
 import { SECTOR_TEMPLATES } from '../../config/sectorTemplates';
 import { TenantSector } from '../../types/tenant';
-import { Building2, Check } from 'lucide-react';
+import { Building2, Check, Plus } from 'lucide-react';
+import { TenantOnboardingModal } from '../onboarding/TenantOnboardingModal';
 
 export interface BusinessProfilePreset {
   id: string;
@@ -144,29 +145,42 @@ export const BusinessProfileSwitcherModal: React.FC<{
     window.location.reload();
   };
 
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-        {/* Header */}
-        <div className="p-6 bg-slate-900 text-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-slate-800 border border-slate-700">
-              <Building2 className="w-6 h-6 text-amber-400" />
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
+        <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+          {/* Header */}
+          <div className="p-6 bg-slate-900 text-white flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-2xl bg-slate-800 border border-slate-700">
+                <Building2 className="w-6 h-6 text-amber-400" />
+              </div>
+              <div>
+                <h2 className="text-lg font-black tracking-tight">Switch Business & POS Profile</h2>
+                <p className="text-xs text-slate-400">
+                  Instantly switch the entire application, product catalog, labels, and color theme
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-black tracking-tight">Switch Business & POS Profile</h2>
-              <p className="text-xs text-slate-400">
-                Instantly switch the entire application, product catalog, labels, and color theme
-              </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsOnboardingOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1 shadow-sm transition-all"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ New Shop</span>
+              </button>
+              <button
+                onClick={onClose}
+                className="text-slate-400 hover:text-white px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-bold transition-all"
+              >
+                Close (Esc)
+              </button>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white px-3 py-1.5 rounded-xl border border-slate-700 text-xs font-bold transition-all"
-          >
-            Close (Esc)
-          </button>
-        </div>
 
         {/* Profile Card List */}
         <div className="p-6 space-y-3 max-h-[70vh] overflow-y-auto">
@@ -233,5 +247,16 @@ export const BusinessProfileSwitcherModal: React.FC<{
         </div>
       </div>
     </div>
+
+    <TenantOnboardingModal
+      isOpen={isOnboardingOpen}
+      onClose={() => setIsOnboardingOpen(false)}
+      onCompleted={() => {
+        setIsOnboardingOpen(false);
+        onClose();
+        window.location.reload();
+      }}
+    />
+  </>
   );
 };

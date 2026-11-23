@@ -6,6 +6,9 @@ export type PricingTier = 'CASH' | 'CREDIT';
 
 export interface CartItem {
   product: Product;
+  variant_id?: string | null;
+  variant_label?: string | null;
+  serial_or_imei?: string | null;
   quantity: number;
   unit_price: number;
   selected_unit: UnitMeasure;
@@ -40,7 +43,16 @@ export interface CartState {
   heldCarts: HeldCart[];
 
   // Actions
-  addItem: (product: Product, quantity?: number) => { success: boolean; message?: string };
+  addItem: (
+    product: Product,
+    quantity?: number,
+    options?: {
+      variant_id?: string | null;
+      variant_label?: string | null;
+      variant_price?: number | null;
+      serial_or_imei?: string | null;
+    }
+  ) => { success: boolean; message?: string };
   updateQuantity: (productId: string, quantity: number) => { success: boolean; message?: string };
   removeItem: (productId: string) => void;
   setSelectedCustomer: (customer: Customer | null) => void;
@@ -110,21 +122,34 @@ export const useCartStore = create<CartState>((set, get) => ({
   errorMessage: null,
   heldCarts: [],
 
-  addItem: (product: Product, quantityToAdd: number = 1) => {
+  addItem: (
+    product: Product,
+    quantityToAdd: number = 1,
+    options?: {
+      variant_id?: string | null;
+      variant_label?: string | null;
+      variant_price?: number | null;
+      serial_or_imei?: string | null;
+    }
+  ) => {
     const state = get();
-    const existingIndex = state.items.findIndex((item) => item.product.id === product.id);
+    const variantId = options?.variant_id || null;
+    const serialOrImei = options?.serial_or_imei || null;
+
+    // Match existing item by product ID and variant ID
+    const existingIndex = state.items.findIndex(
+      (item) => item.product.id === product.id && (item.variant_id || null) === variantId && (item.serial_or_imei || null) === serialOrImei
+    );
     const currentQtyInCart = existingIndex >= 0 ? state.items[existingIndex].quantity : 0;
     const newTotalQty = currentQtyInCart + quantityToAdd;
 
-    // Allow cashier to sell zero-stock / additional physical shelf stock
-    // In retail, godown/shop often has leftover/unrecorded physical stock
-
-    if (existingIndex >= 0) {
+    if (existingIndex >= 0 && !serialOrImei) {
       const updatedItems = [...state.items];
       const existing = updatedItems[existingIndex];
       const effectiveUnitPrice = existing.is_custom_price
         ? existing.unit_price
-        : determineUnitPrice(
+        : options?.variant_price ||
+          determineUnitPrice(
             existing.product,
             newTotalQty,
             state.pricingTier,
@@ -146,13 +171,15 @@ export const useCartStore = create<CartState>((set, get) => ({
       };
       set({ items: updatedItems, errorMessage: null });
     } else {
-      const effectiveUnitPrice = determineUnitPrice(
-        product,
-        quantityToAdd,
-        state.pricingTier,
-        undefined,
-        state.selectedCustomer?.credit_markup_percent
-      );
+      const effectiveUnitPrice =
+        options?.variant_price ||
+        determineUnitPrice(
+          product,
+          quantityToAdd,
+          state.pricingTier,
+          undefined,
+          state.selectedCustomer?.credit_markup_percent
+        );
       const { tax_amount, total_amount } = calculateItemAmounts(
         effectiveUnitPrice,
         quantityToAdd,
@@ -160,13 +187,16 @@ export const useCartStore = create<CartState>((set, get) => ({
       );
       const newItem: CartItem = {
         product,
+        variant_id: variantId,
+        variant_label: options?.variant_label || null,
+        serial_or_imei: serialOrImei,
         quantity: quantityToAdd,
         unit_price: effectiveUnitPrice,
         selected_unit: product.unit_measure,
         tax_rate: product.gst_rate,
         tax_amount,
         total_amount,
-        is_custom_price: false,
+        is_custom_price: Boolean(options?.variant_price),
       };
       set({ items: [...state.items, newItem], errorMessage: null });
     }

@@ -26,7 +26,7 @@ export const MasterCatalogModal: React.FC<MasterCatalogModalProps> = ({
   onImportComplete,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [sectorFilter, setSectorFilter] = useState<'ALL' | 'agri' | 'hardware'>('ALL');
+  const [sectorFilter, setSectorFilter] = useState<'ALL' | 'agri' | 'hardware' | 'pharmacy' | 'general'>('ALL');
   const [importedIds, setImportedIds] = useState<Set<string>>(new Set());
   const [isSeedingAll, setIsSeedingAll] = useState(false);
 
@@ -197,6 +197,28 @@ export const MasterCatalogModal: React.FC<MasterCatalogModalProps> = ({
               }`}
             >
               Hardware
+            </button>
+            <button
+              type="button"
+              onClick={() => setSectorFilter('pharmacy')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                sectorFilter === 'pharmacy'
+                  ? 'bg-cyan-500 text-slate-950'
+                  : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+              }`}
+            >
+              Pharmacy
+            </button>
+            <button
+              type="button"
+              onClick={() => setSectorFilter('general')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                sectorFilter === 'general'
+                  ? 'bg-blue-500 text-white'
+                  : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+              }`}
+            >
+              FMCG / Kirana
             </button>
           </div>
         </div>

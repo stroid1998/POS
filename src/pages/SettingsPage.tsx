@@ -34,6 +34,8 @@ import { Users, Smartphone, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
 import { validateUploadedFile } from '../lib/fileValidation';
+import { printerService, PrinterDeviceStatus } from '../services/printerService';
+import { Bluetooth, Usb } from 'lucide-react';
 
 export const SettingsPage: React.FC = () => {
   const { role, profile } = useAuth();
@@ -58,7 +60,32 @@ export const SettingsPage: React.FC = () => {
   // Load settings from localStorage
   useEffect(() => {
     setSettings(getStoreSettings());
+    setHardwareStatus(printerService.getStatus());
   }, []);
+
+  // Hardware Printer Pairing State
+  const [hardwareStatus, setHardwareStatus] = useState<PrinterDeviceStatus>(printerService.getStatus());
+  const [hardwareMsg, setHardwareMsg] = useState<string | null>(null);
+
+  const handleConnectUsb = async () => {
+    setHardwareMsg('Pairing USB printer...');
+    const res = await printerService.requestUsbPrinter();
+    setHardwareStatus(printerService.getStatus());
+    setHardwareMsg(res.message);
+  };
+
+  const handleConnectBluetooth = async () => {
+    setHardwareMsg('Pairing Bluetooth printer...');
+    const res = await printerService.requestBluetoothPrinter();
+    setHardwareStatus(printerService.getStatus());
+    setHardwareMsg(res.message);
+  };
+
+  const handleDisconnectHardware = async () => {
+    await printerService.disconnect();
+    setHardwareStatus(printerService.getStatus());
+    setHardwareMsg('Disconnected hardware printer. Reverted to standard browser print.');
+  };
 
   const handleSaveSettings = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -1410,6 +1437,74 @@ Sunil Sharma,9816233445,Matiana,Sunil Royal Delicious,60000,5000,15,Solan Mandi,
                 <p className="text-[11px] text-slate-500">
                   Used when selecting Thermal Roll in Receipt Modal.
                 </p>
+              </div>
+            </div>
+
+            {/* Direct Hardware ESC/POS Pairing Card */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50/70 via-teal-50/40 to-slate-50 border border-emerald-200/80 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                    <Printer className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-900 text-xs">
+                      Direct Hardware Thermal Printer (Silent Sub-200ms Prints)
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Bypasses OS browser print dialog for instant POS receipts via WebUSB, WebSerial or WebBluetooth.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold font-mono ${
+                      hardwareStatus.connected
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                        : 'bg-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${hardwareStatus.connected ? 'bg-emerald-600 animate-pulse' : 'bg-slate-400'}`} />
+                    {hardwareStatus.connected ? hardwareStatus.deviceName : 'Using Browser Print'}
+                  </span>
+                </div>
+              </div>
+
+              {hardwareMsg && (
+                <div className="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs font-medium text-emerald-900">
+                  {hardwareMsg}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleConnectUsb}
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors"
+                >
+                  <Usb className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Pair USB Printer</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleConnectBluetooth}
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors"
+                >
+                  <Bluetooth className="w-3.5 h-3.5 text-cyan-600" />
+                  <span>Pair Bluetooth Belt Printer</span>
+                </button>
+
+                {hardwareStatus.connected && (
+                  <button
+                    type="button"
+                    onClick={handleDisconnectHardware}
+                    className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs transition-colors"
+                  >
+                    Disconnect Hardware
+                  </button>
+                )}
               </div>
             </div>
 

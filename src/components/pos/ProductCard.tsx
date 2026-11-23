@@ -1,20 +1,27 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Plus, AlertCircle, Calendar, Truck, AlertTriangle } from 'lucide-react';
-import { Product } from '../../types/database';
+import { Product, ProductVariant } from '../../types/database';
 import { formatINR, formatQuantityWithUnit } from '../../lib/utils';
 import { Badge } from '../ui/Badge';
 import { playBeep, triggerHaptic } from '../../lib/sound';
 import { useCartStore, determineUnitPrice } from '../../store/useCartStore';
+import { VariantSelectModal } from './VariantSelectModal';
+import { ImeiPromptModal } from './ImeiPromptModal';
+import { useTenant } from '../../context/TenantContext';
 
 interface ProductCardProps {
   product: Product;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
+  const { tenant } = useTenant();
   const addItem = useCartStore((state) => state.addItem);
   const cartItems = useCartStore((state) => state.items);
   const pricingTier = useCartStore((state) => state.pricingTier);
   const selectedCustomer = useCartStore((state) => state.selectedCustomer);
+
+  const [isVariantModalOpen, setIsVariantModalOpen] = useState(false);
+  const [isImeiModalOpen, setIsImeiModalOpen] = useState(false);
 
   const cartItem = cartItems.find((i) => i.product.id === product.id);
   const currentInCart = cartItem ? cartItem.quantity : 0;
@@ -31,12 +38,42 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   };
 
   const handleAdd = () => {
-    // Keep Add button active even if zero stock (allows selling physical/leftover stock)
+    // If product has matrix variants, prompt for size/color
+    if (product.has_variants || product.tracking_type === 'VARIANT_MATRIX') {
+      setIsVariantModalOpen(true);
+      return;
+    }
+
+    // If electronics / IMEI capture is required
+    if (
+      product.tracking_type === 'SERIAL_IMEI' ||
+      tenant.sector === 'electronics' ||
+      product.sector_attributes?.imei_required
+    ) {
+      setIsImeiModalOpen(true);
+      return;
+    }
+
+    // Standard add
     const res = addItem(product, 1);
     if (res.success !== false) {
       playBeep(1800, 70);
       triggerHaptic(50);
     }
+  };
+
+  const handleVariantSelected = (variant: ProductVariant, label: string) => {
+    addItem(product, 1, {
+      variant_id: variant.id,
+      variant_label: label,
+      variant_price: variant.retail_price,
+    });
+  };
+
+  const handleImeiConfirmed = (imei: string) => {
+    addItem(product, 1, {
+      serial_or_imei: imei,
+    });
   };
 
   const expiring = isExpiringSoon(product.expiry_date);
@@ -278,6 +315,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           </button>
         </div>
       </div>
+
+      {/* Dynamic Multi-Niche Modals */}
+      <VariantSelectModal
+        product={product}
+        isOpen={isVariantModalOpen}
+        onClose={() => setIsVariantModalOpen(false)}
+        onSelectVariant={handleVariantSelected}
+      />
+
+      <ImeiPromptModal
+        product={product}
+        isOpen={isImeiModalOpen}
+        onClose={() => setIsImeiModalOpen(false)}
+        onConfirm={handleImeiConfirmed}
+      />
     </>
   );
 };

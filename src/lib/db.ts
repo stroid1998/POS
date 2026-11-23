@@ -24,6 +24,10 @@ import {
   Estimate,
   Lead,
   CrmInteraction,
+  ProductVariant,
+  SerialRegistry,
+  StoreBranch,
+  StockTransfer,
 } from '../types/database';
 
 export interface SyncQueueItem {
@@ -66,6 +70,10 @@ export class KanwarPOSDatabase extends Dexie {
   estimates!: Table<Estimate, string>;
   leads!: Table<Lead, string>;
   crm_interactions!: Table<CrmInteraction, string>;
+  product_variants!: Table<ProductVariant, string>;
+  serial_registry!: Table<SerialRegistry, string>;
+  store_branches!: Table<StoreBranch, string>;
+  stock_transfers!: Table<StockTransfer, string>;
 
   constructor(dbName: string = 'KanwarPOSDB') {
     super(dbName);
@@ -165,6 +173,29 @@ export class KanwarPOSDatabase extends Dexie {
       estimates: 'id, estimate_no, customer_id, status, created_at',
       leads: 'id, phone, name, village, stage, is_active, updated_at',
       crm_interactions: 'id, lead_id, customer_id, interaction_type, created_at',
+    });
+
+    // Version 8: Multi-Niche Variant Matrix, Serial/IMEI Registry, Multi-Branch & Transfers
+    this.version(8).stores({
+      products: 'id, sku, barcode, name, category, brand, technical_name, tracking_type, updated_at',
+      customers: 'id, phone, name, village, *blind_tokens, updated_at',
+      sync_queue: '++id, client_order_id, status, created_at',
+      sync_meta: 'key',
+      spray_bundles: 'id, stage, title, is_factory_preset, updated_at',
+      advisories: 'id, severity, is_active, created_at',
+      orders: 'id, invoice_no, client_order_id, customer_id, payment_mode, status, created_at',
+      suppliers: 'id, name, phone, gstin, is_active, updated_at',
+      purchase_bills: 'id, invoice_no, supplier_id, invoice_date, created_at',
+      shift_reports: 'id, shift_date, cashier_id, closed_at',
+      expenses: 'id, category, created_at',
+      credit_notes: 'id, credit_note_no, customer_id, created_at',
+      estimates: 'id, estimate_no, customer_id, status, created_at',
+      leads: 'id, phone, name, village, stage, is_active, updated_at',
+      crm_interactions: 'id, lead_id, customer_id, interaction_type, created_at',
+      product_variants: 'id, parent_product_id, sku, barcode, is_active, updated_at',
+      serial_registry: 'id, product_id, variant_id, serial_or_imei, status, sold_in_order_id',
+      store_branches: 'id, code, name, is_main_hub, is_active',
+      stock_transfers: 'id, transfer_no, source_branch_id, target_branch_id, status, dispatched_at',
     });
   }
 }
@@ -565,6 +596,28 @@ export async function saveLocalPurchaseBill(bill: PurchaseBill): Promise<string>
           expiry_date: item.expiry_date || match.expiry_date,
           updated_at: now,
         });
+
+        // If item has serials / IMEIs, register them automatically into serial_registry
+        if (item.serials_or_imeis && item.serials_or_imeis.length > 0) {
+          for (const sn of item.serials_or_imeis) {
+            const cleanSn = sn.trim();
+            if (cleanSn) {
+              const existingSn = await db.serial_registry.where('serial_or_imei').equals(cleanSn).first();
+              if (!existingSn) {
+                await db.serial_registry.put({
+                  id: crypto.randomUUID ? crypto.randomUUID() : 'sn-' + Date.now(),
+                  product_id: match.id,
+                  serial_or_imei: cleanSn,
+                  status: 'IN_STOCK',
+                  warranty_months: 12,
+                  purchase_date: bill.invoice_date || now,
+                  created_at: now,
+                  updated_at: now,
+                });
+              }
+            }
+          }
+        }
       } else {
         // Create new product record
         const newProdId = crypto.randomUUID ? crypto.randomUUID() : 'prod-' + Date.now();
@@ -573,7 +626,7 @@ export async function saveLocalPurchaseBill(bill: PurchaseBill): Promise<string>
           sku: `SKU-${Date.now().toString().slice(-6)}`,
           barcode: `${Math.floor(100000000000 + Math.random() * 900000000000)}`,
           name: item.product_name,
-          category: 'Fungicide',
+          category: 'General',
           brand: item.brand || 'General',
           technical_name: item.product_name,
           pack_size: 1,
@@ -589,6 +642,25 @@ export async function saveLocalPurchaseBill(bill: PurchaseBill): Promise<string>
           created_at: now,
           updated_at: now,
         });
+
+        // Register serials if present
+        if (item.serials_or_imeis && item.serials_or_imeis.length > 0) {
+          for (const sn of item.serials_or_imeis) {
+            const cleanSn = sn.trim();
+            if (cleanSn) {
+              await db.serial_registry.put({
+                id: crypto.randomUUID ? crypto.randomUUID() : 'sn-' + Date.now(),
+                product_id: newProdId,
+                serial_or_imei: cleanSn,
+                status: 'IN_STOCK',
+                warranty_months: 12,
+                purchase_date: bill.invoice_date || now,
+                created_at: now,
+                updated_at: now,
+              });
+            }
+          }
+        }
       }
     }
   }

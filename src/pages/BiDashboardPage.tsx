@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
-  TrendingUp,
   Download,
-  Calendar,
   BarChart3,
   MapPin,
   RefreshCw,
@@ -314,61 +312,52 @@ export const BiDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Top 4 Executive KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* KPI 1: Gross Agri Turnover */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-1">
+      {/* Top Executive KPI Cards: Hero Metric + Compact Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+        {/* KPI 1: Gross Agri Turnover (Hero Card) */}
+        <div className="md:col-span-2 p-4 sm:p-5 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-col justify-between space-y-2">
           <div className="flex items-center justify-between text-slate-500">
             <span className="text-[11px] font-bold uppercase tracking-wider">Gross Agri Turnover</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
-            </div>
+            <span className="text-[10px] font-semibold text-slate-400">YTD</span>
           </div>
-          <p className="text-2xl font-black text-slate-900 font-mono">{formatINR(summary.totalTurnover)}</p>
-          <p className="text-[10px] text-emerald-700 font-bold flex items-center gap-1">
-            <span>+18.5% YoY</span>
+          <p className="text-3xl font-black text-slate-900 font-mono tabular-nums tracking-tight">
+            {formatINR(summary.totalTurnover)}
+          </p>
+          <div className="flex items-center gap-2 text-xs pt-1">
+            <span className="font-bold text-emerald-700 tabular-nums">+18.5% YoY</span>
+            <svg className="w-12 h-4 text-emerald-600 stroke-current fill-none stroke-[2]" viewBox="0 0 48 16">
+              <path d="M0 12 L12 10 L24 13 L36 4 L48 2" />
+            </svg>
             <span className="text-slate-400 font-normal">vs 2025</span>
-          </p>
+          </div>
         </div>
 
-        {/* KPI 2: Gross Profit Margin */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Blended Margin</span>
-            <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
-              <BarChart3 className="w-4 h-4" />
-            </div>
+        {/* Secondary Compact Metrics: 3-column split */}
+        <div className="md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {/* KPI 2: Gross Profit Margin */}
+          <div className="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-col justify-between">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Blended Margin</span>
+            <p className="text-xl font-black text-slate-900 font-mono tabular-nums my-1">{summary.blendedMarginPercent}%</p>
+            <p className="text-[10px] text-slate-400">Target: 22.0%</p>
           </div>
-          <p className="text-2xl font-black text-purple-700 font-mono">{summary.blendedMarginPercent}%</p>
-          <p className="text-[10px] text-slate-500">Target: 22.0% (Depot Target)</p>
-        </div>
 
-        {/* KPI 3: Unique Growers Served */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Active Growers</span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
-              <Calendar className="w-4 h-4" />
-            </div>
+          {/* KPI 3: Unique Growers Served */}
+          <div className="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-col justify-between">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Active Growers</span>
+            <p className="text-xl font-black text-slate-900 font-mono tabular-nums my-1">{summary.activeGrowersCount}</p>
+            <p className="text-[10px] text-slate-400">14 Panchayat Clusters</p>
           </div>
-          <p className="text-2xl font-black text-slate-900 font-mono">{summary.activeGrowersCount}</p>
-          <p className="text-[10px] text-blue-700 font-bold">14 Panchayat Clusters</p>
-        </div>
 
-        {/* KPI 4: Credit vs Cash Outstanding */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-1">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Khata Credit Out</span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
-            </div>
+          {/* KPI 4: Credit vs Cash Outstanding */}
+          <div className="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-xs flex flex-col justify-between">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Khata Credit Out</span>
+            <p className="text-xl font-black text-amber-700 font-mono tabular-nums my-1">
+              {formatINR(summary.totalKhataCreditOutstanding)}
+            </p>
+            <p className="text-[10px] text-slate-400">
+              {summary.cashRealizationPercent}% Cash/UPI Realized
+            </p>
           </div>
-          <p className="text-2xl font-black text-amber-700 font-mono">
-            {formatINR(summary.totalKhataCreditOutstanding)}
-          </p>
-          <p className="text-[10px] text-slate-500">
-            {summary.cashRealizationPercent}% Cash/UPI Realization
-          </p>
         </div>
       </div>
 

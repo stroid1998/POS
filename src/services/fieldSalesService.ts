@@ -102,14 +102,26 @@ export const fieldSalesService = {
 
         await supabase.from('order_items').insert(orderItems);
 
-        // Update product stock
-        for (const item of data.items) {
-          await supabase
-            .from('products')
-            .update({
-              current_stock: Math.max(0, item.product.current_stock - item.quantity),
-            })
-            .eq('id', item.product.id);
+        // Update product stock via single batched operation
+        try {
+          const stockDeductions = data.items.map((it) => ({
+            product_id: it.product.id,
+            quantity: it.quantity,
+          }));
+          const { error: stockErr } = await supabase.rpc('batch_decrement_stock', {
+            deductions: stockDeductions,
+          });
+          if (stockErr) throw stockErr;
+        } catch (rpcErr) {
+          console.warn('batch_decrement_stock RPC not found or failed, falling back to direct updates:', rpcErr);
+          for (const item of data.items) {
+            await supabase
+              .from('products')
+              .update({
+                current_stock: Math.max(0, item.product.current_stock - item.quantity),
+              })
+              .eq('id', item.product.id);
+          }
         }
       } catch (err) {
         console.warn('Field order direct push failed, queuing in Dexie:', err);

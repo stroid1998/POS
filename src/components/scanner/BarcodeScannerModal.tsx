@@ -198,22 +198,32 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({ isOpen
           {errorMessage && (
             <div className="absolute inset-4 flex flex-col items-center justify-center bg-slate-900/95 p-6 rounded-xl text-center space-y-3">
               <AlertTriangle className="w-10 h-10 text-amber-400" />
+              <h4 className="text-sm font-bold text-white">Camera Access Blocked or Unavailable</h4>
               <p className="text-xs text-slate-300 max-w-xs">{errorMessage}</p>
-              <button
-                onClick={() => {
-                  cleanupScanner();
-                  setErrorMessage(null);
-                  setTimeout(() => {
-                    const el = document.getElementById('camera-barcode-reader');
-                    if (el) el.innerHTML = '';
-                    // trigger re-open
-                  }, 100);
-                }}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Retry Camera</span>
-              </button>
+              <div className="flex flex-col sm:flex-row items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    cleanupScanner();
+                    setErrorMessage(null);
+                    setHasUserConsented(true);
+                  }}
+                  className="w-full sm:w-auto px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-700 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry Camera</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cleanupScanner();
+                    onClose();
+                  }}
+                  className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                >
+                  <span>Type Barcode / Name Instead →</span>
+                </button>
+              </div>
             </div>
           )}
         </div>

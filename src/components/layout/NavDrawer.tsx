@@ -56,86 +56,111 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
 
   // Group 1: Counter & Sales (Only if not purely field agent)
   if (role !== 'field') {
+    const counterItems: DrawerItem[] = [
+      {
+        name: 'Store Dashboard (Home)',
+        to: '/',
+        icon: Store,
+        badge: 'Home',
+      },
+    ];
+
+    if (tenant.features.POS !== false) {
+      counterItems.push({
+        name: tenant.labels.pos || 'Invoice / POS Terminal',
+        to: '/pos',
+        icon: ShoppingCart,
+        badge: 'Fast Bill',
+      });
+    }
+
+    if (tenant.features.KHATA_LEDGER !== false) {
+      counterItems.push({
+        name: `${tenant.labels.customer || 'Party'} (Ledger)`,
+        to: '/ledger',
+        icon: BookOpen,
+        badge: 'Ledger',
+      });
+    }
+
+    if (tenant.features.ONLINE_STORE) {
+      counterItems.push({
+        name: 'Online Storefront',
+        to: '/store',
+        icon: ShoppingBag,
+        badge: 'Store',
+      });
+    }
+
+    if (tenant.features.CRM) {
+      counterItems.push({
+        name: `${tenant.labels.customer || 'Customer'} CRM`,
+        to: '/crm',
+        icon: Users,
+        badge: 'Pipeline',
+      });
+    }
+
+    if (tenant.features.MARKETING) {
+      counterItems.push({
+        name: 'Marketing & Loyalty',
+        to: '/marketing',
+        icon: Tag,
+        badge: 'Offers',
+      });
+    }
+
+    if (tenant.sector === 'agri') {
+      counterItems.push({
+        name: 'Crop Calendar & Weather',
+        to: '/crop-calendar',
+        icon: Calendar,
+        badge: 'Agronomy',
+      });
+    }
+
     groups.push({
       id: 'counter',
       label: 'Counter & Sales',
-      items: [
-        {
-          name: 'Store Dashboard (Home)',
-          to: '/',
-          icon: Store,
-          badge: 'Home',
-        },
-        {
-          name: 'Invoice / POS Terminal',
-          to: '/pos',
-          icon: ShoppingCart,
-          badge: 'Fast Bill',
-        },
-        {
-          name: 'Party / Customers (Khata)',
-          to: '/ledger',
-          icon: BookOpen,
-          badge: 'Ledger',
-        },
-        {
-          name: 'Online Storefront',
-          to: '/store',
-          icon: ShoppingBag,
-          badge: 'Store',
-        },
-        {
-          name: 'Grower CRM',
-          to: '/crm',
-          icon: Users,
-          badge: 'Pipeline',
-        },
-        {
-          name: 'Marketing & Loyalty',
-          to: '/marketing',
-          icon: Tag,
-          badge: 'Offers',
-        },
-        {
-          name: 'Crop Calendar & Weather',
-          to: '/crop-calendar',
-          icon: Calendar,
-          badge: 'Agronomy',
-        },
-      ],
+      items: counterItems,
     });
   }
 
   // Group 2: Field & Logistics
-  const fieldItems: DrawerItem[] = [
-    {
+  const fieldItems: DrawerItem[] = [];
+  if (tenant.features.FIELD_SALES) {
+    fieldItems.push({
       name: 'Mobile Field-Sales',
       to: '/field-sales',
       icon: Smartphone,
-      badge: 'Orchards',
-    },
-    {
+      badge: 'Field',
+    });
+  }
+  if (tenant.features.DELIVERY) {
+    fieldItems.push({
       name: 'Delivery & Routes',
       to: '/delivery',
       icon: Truck,
-      badge: 'Mountain Runs',
-    },
-  ];
-
-  if (role !== 'field') {
-    fieldItems.push({
-      name: 'Farmer Help-Desk',
-      to: '/help-desk',
-      icon: LifeBuoy,
-      badge: 'Scab Advisory',
+      badge: 'Runs',
     });
   }
 
-  groups.push({
-    id: 'field',
-    label: 'Field & Logistics',
-    items: fieldItems,
-  });
+  if (tenant.features.HELP_DESK && role !== 'field') {
+    fieldItems.push({
+      name: 'Help-Desk & Tickets',
+      to: '/help-desk',
+      icon: LifeBuoy,
+      badge: 'Support',
+    });
+  }
+
+  if (fieldItems.length > 0) {
+    groups.push({
+      id: 'field',
+      label: 'Field & Logistics',
+      items: fieldItems,
+    });
+  }
 
   // Group 3: Warehouse & Supply Chain
   if (role !== 'field') {
