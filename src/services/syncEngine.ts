@@ -212,10 +212,9 @@ class SyncEngine {
         } as any);
 
         // 1. Core Order Ingestion (sync_ingest_order)
-        if (item.endpoint === 'sync_ingest_order' || item.endpoint === 'process_offline_order') {
+        if (item.endpoint === 'sync_ingest_order') {
           const payload = item.payload;
 
-          // Prefer hardened sync_ingest_order RPC
           const { data, error } = await supabase.rpc('sync_ingest_order', {
             p_order: payload.order || payload,
             p_items: payload.items || [],
@@ -223,13 +222,7 @@ class SyncEngine {
             p_ledger_entry: payload.ledger_entry || null,
           });
 
-          if (error) {
-            // Fallback bridge for backward-compatibility if sync_ingest_order signature differs
-            const { error: bridgeErr } = await supabase.rpc('process_offline_order', {
-              payload: item.payload,
-            });
-            if (bridgeErr) throw bridgeErr;
-          }
+          if (error) throw error;
 
           // If original order hasn't arrived on server yet, do NOT delete void from queue.
           // Keep it in pending status so it retries on subsequent sync runs when the origin order lands.
@@ -242,14 +235,15 @@ class SyncEngine {
           console.log('[SyncEngine] Order / Void / Return synced successfully:', data);
         }
 
-        // 2. Khata Settlement Sync
+        // 2. Khata Settlement Sync (idempotent RPC)
         else if (item.endpoint === 'khata_settlement') {
-          const { error } = await supabase.from('khata_ledger').insert({
-            tenant_id: item.payload.tenant_id,
-            customer_id: item.payload.customer_id,
-            amount: item.payload.amount,
-            entry_type: 'CREDIT_PAYMENT',
-            notes: item.payload.notes || 'Counter Settlement',
+          const amountPaise = Math.round(Number(item.payload.amount) * 100);
+          const { error } = await supabase.rpc('record_khata_settlement', {
+            p_tenant_id: item.payload.tenant_id,
+            p_customer_id: item.payload.customer_id,
+            p_amount_paise: amountPaise,
+            p_idempotency_key: item.payload?.idempotency_key || `settlement_${item.id}`,
+            p_notes: item.payload.notes || 'Counter Settlement',
           });
           if (error) throw error;
 

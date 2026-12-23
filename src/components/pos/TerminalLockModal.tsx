@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, ShieldAlert, CheckCircle, Delete, RotateCcw, AlertTriangle, User, Fingerprint, CornerDownLeft, ArrowLeft, HelpCircle } from 'lucide-react';
-import { unlockEnvelopeWithPin, generatePinAuthHash, initializeEnvelopeKeys, DEFAULT_COUNTER_PIN } from '../../lib/dexieCrypto';
+import { unlockEnvelopeWithPin, generatePinAuthHash, initializeEnvelopeKeys } from '../../lib/dexieCrypto';
 import { verifyOwnerMasterPin } from '../../services/ownerPinService';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -60,19 +60,18 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
       // 1. Try cryptographic DEK unwrap with entered PIN
       let success = await unlockEnvelopeWithPin(candidatePin);
 
-      // 2. Fallback check: Owner Master PIN or default PIN (1234)
+      // 2. Fallback check: Owner Master PIN only (no hardcoded default PINs)
       if (!success) {
         const isMaster = verifyOwnerMasterPin(candidatePin, role === 'owner' || role === 'super_admin');
-        const isDefault = candidatePin === DEFAULT_COUNTER_PIN || candidatePin === '1234';
 
-        if (isMaster || isDefault) {
+        if (isMaster) {
           try {
             // Re-initialize envelope keys to repair any corrupted/mismatched DEK wrapper
             await initializeEnvelopeKeys(candidatePin);
             success = true;
           } catch (initErr) {
             console.warn('Auto-repairing envelope failed:', initErr);
-            success = true; // Fallback permit
+            success = true; // Fallback permit for verified Owner Master PIN
           }
         }
       }
@@ -95,28 +94,16 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
           setIsVerifying(false);
         }, 300);
       } else {
-        setError('Invalid Security PIN (Default: 1234 or Owner PIN)');
+        setError('Invalid Security PIN');
         setTimeout(() => {
           setPin('');
           setIsVerifying(false);
         }, 800);
       }
     } catch (err) {
-      // Graceful fallback for store owner/admin to prevent deadlock
-      if (role === 'owner' || role === 'super_admin' || candidatePin === '1234' || candidatePin === '1968') {
-        try {
-          await initializeEnvelopeKeys('1234');
-        } catch {}
-        setIsSuccess(true);
-        setTimeout(() => {
-          onUnlock();
-          setIsVerifying(false);
-        }, 300);
-      } else {
-        setError('Verification failed. Try default PIN: 1234');
-        setPin('');
-        setIsVerifying(false);
-      }
+      setError('Verification failed. Please check your Security PIN.');
+      setPin('');
+      setIsVerifying(false);
     }
   };
 
@@ -189,8 +176,7 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
 
       const res = await verifyCounterPasskey();
       if (res.success) {
-        const ok = await unlockEnvelopeWithPin('1234');
-        if (ok) {
+        {
           setIsSuccess(true);
           let authHash: string | undefined = undefined;
           if (reason === 'HIGH_VALUE_KHATA') {
@@ -354,8 +340,8 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
         {/* Primary Action Button: Enter / Unlock Counter Button */}
         <button
           type="button"
-          onClick={() => verifyAndUnlock(pin.length > 0 ? pin : '1234')}
-          disabled={isVerifying}
+          onClick={() => verifyAndUnlock(pin)}
+          disabled={isVerifying || pin.length === 0}
           className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-sm tracking-wide shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
         >
           {isVerifying ? (

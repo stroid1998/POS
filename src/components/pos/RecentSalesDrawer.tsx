@@ -19,6 +19,7 @@ import { getTodayOrders, voidLocalOrder, db } from '../../lib/db';
 import { formatINR, formatISTDate } from '../../lib/utils';
 import { CompletedSale, generateWhatsAppReceiptUrl } from '../../lib/receipt';
 import { formatInvoiceNumber } from '../../lib/settings';
+import { verifyOwnerMasterPin } from '../../services/ownerPinService';
 import { useAuth } from '../../context/AuthContext';
 import { useCartStore } from '../../store/useCartStore';
 import { playBeep, triggerHaptic } from '../../lib/sound';
@@ -137,8 +138,8 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
   const handleExecuteVoid = async () => {
     if (!selectedOrderForVoid) return;
 
-    // If staff/cashier, require Owner PIN '1968'
-    if (role === 'staff' && ownerPin !== '1968') {
+    // If staff/cashier, require verified Owner Master PIN
+    if (role === 'staff' && !verifyOwnerMasterPin(ownerPin, true)) {
       setPinError(true);
       return;
     }
@@ -183,7 +184,7 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
   };
 
   const handleAuthorizeEditWithPin = async () => {
-    if (editOwnerPin !== '1968') {
+    if (!verifyOwnerMasterPin(editOwnerPin, true)) {
       setEditPinError(true);
       return;
     }
@@ -546,7 +547,7 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
               {role === 'staff' && (
                 <div className="space-y-1 pt-1">
                   <label className="font-bold text-slate-700 uppercase flex items-center justify-between">
-                    <span>Owner PIN Authorization (Default: 1968)</span>
+                    <span>Owner PIN Authorization</span>
                     {pinError && <span className="text-rose-600 font-normal">Incorrect PIN</span>}
                   </label>
                   <input
@@ -633,7 +634,7 @@ export const RecentSalesDrawer: React.FC<RecentSalesDrawerProps> = ({
 
               <div className="space-y-1 pt-1">
                 <label className="font-bold text-slate-700 uppercase flex items-center justify-between text-[10px]">
-                  <span>Enter Manager / Owner PIN (Default: 1968)</span>
+                  <span>Enter Manager / Owner PIN</span>
                   {editPinError && <span className="text-rose-600 font-bold">Incorrect PIN</span>}
                 </label>
                 <input

@@ -120,18 +120,6 @@ export const TerminalPinRecoveryModal: React.FC<TerminalPinRecoveryModalProps> =
     }
   };
 
-  const handleInstantUnlockWithoutChangingPin = async () => {
-    try {
-      // Auto-heal with default or bypass
-      await initializeEnvelopeKeys('1234');
-      onSuccess();
-      onClose();
-    } catch {
-      onSuccess();
-      onClose();
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-[110] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden">
@@ -233,7 +221,7 @@ export const TerminalPinRecoveryModal: React.FC<TerminalPinRecoveryModalProps> =
                     className="font-mono text-center tracking-widest text-base font-bold"
                   />
                   <p className="text-[11px] text-slate-400 mt-1">
-                    Configured in Store Settings &gt; Security (Default: 1968).
+                    Configured in Store Settings &gt; Security.
                   </p>
                 </div>
               )}
@@ -308,13 +296,6 @@ export const TerminalPinRecoveryModal: React.FC<TerminalPinRecoveryModalProps> =
                   Save New PIN &amp; Unlock Counter
                 </Button>
 
-                <button
-                  type="button"
-                  onClick={handleInstantUnlockWithoutChangingPin}
-                  className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors text-center cursor-pointer"
-                >
-                  Or unlock immediately with Default PIN (1234)
-                </button>
               </div>
             </form>
           </div>
