@@ -60,7 +60,6 @@ import {
   searchLocalCustomers,
   db,
 } from '../lib/db';
-import { isEnvelopeInitialized, initializeEnvelopeKeys } from '../lib/dexieCrypto';
 import { Product, Customer } from '../types/database';
 import { CompletedSale } from '../lib/receipt';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
@@ -170,14 +169,6 @@ export const PosPage: React.FC = () => {
     lockManually: lockTerminalManually,
     requestAuthForKhata,
   } = useTerminalLock({ timeoutMs: 45000, enabled: true });
-
-  useEffect(() => {
-    if (!isEnvelopeInitialized()) {
-      initializeEnvelopeKeys('1234').catch((err) => {
-        console.warn('Failed to auto-init envelope keys:', err);
-      });
-    }
-  }, []);
 
   const [isHeldCartsOpen, setIsHeldCartsOpen] = useState<boolean>(false);
   const heldCarts = useCartStore((state) => state.heldCarts);

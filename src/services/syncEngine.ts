@@ -211,8 +211,8 @@ class SyncEngine {
           last_attempt_at: new Date().toISOString(),
         } as any);
 
-        // 1. Core Order Ingestion (sync_ingest_order)
-        if (item.endpoint === 'sync_ingest_order') {
+        // 1. Core Order Ingestion (sync_ingest_order & legacy process_offline_order queue items)
+        if (item.endpoint === 'sync_ingest_order' || item.endpoint === 'process_offline_order') {
           const payload = item.payload;
 
           const { data, error } = await supabase.rpc('sync_ingest_order', {
@@ -237,31 +237,18 @@ class SyncEngine {
 
         // 2. Khata Settlement Sync (idempotent RPC)
         else if (item.endpoint === 'khata_settlement') {
+          const settlementId = item.payload?.settlement_id;
+          if (!settlementId) {
+            throw new Error('khata_settlement payload is missing settlement_id');
+          }
           const amountPaise = Math.round(Number(item.payload.amount) * 100);
           const { error } = await supabase.rpc('record_khata_settlement', {
-            p_tenant_id: item.payload.tenant_id,
             p_customer_id: item.payload.customer_id,
             p_amount_paise: amountPaise,
-            p_idempotency_key: item.payload?.idempotency_key || `settlement_${item.id}`,
+            p_idempotency_key: settlementId,
             p_notes: item.payload.notes || 'Counter Settlement',
           });
           if (error) throw error;
-
-          // Explicitly decrement customer balance on server
-          if (item.payload.customer_id && item.payload.amount) {
-            const { data: custData } = await supabase
-              .from('customers')
-              .select('current_balance')
-              .eq('id', item.payload.customer_id)
-              .single();
-            if (custData) {
-              const updatedBal = Math.max(0, (custData.current_balance || 0) - item.payload.amount);
-              await supabase
-                .from('customers')
-                .update({ current_balance: updatedBal, updated_at: new Date().toISOString() })
-                .eq('id', item.payload.customer_id);
-            }
-          }
         }
 
         // 3. Customer Upsert Sync
@@ -302,6 +289,11 @@ class SyncEngine {
             onConflict: 'id',
           });
           if (error) throw error;
+        }
+
+        // Never delete unrecognised queue items
+        else {
+          throw new Error(`Unrecognized sync_queue endpoint: ${item.endpoint}`);
         }
 
         // Successful ingestion -> Clean item from Dexie sync_queue

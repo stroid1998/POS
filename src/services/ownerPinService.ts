@@ -1,13 +1,12 @@
 // Owner Master Override PIN Service
 // Allows the store owner to customize their counter authorization PIN (used for price overrides, credit limit bypasses, voids).
-// Falls back to '1968' (commemorating the Insecticides Act) if not set.
+// Requires explicit PIN setup; no hardcoded default PIN fallback.
 
 const OWNER_PIN_STORAGE_KEY = 'kanwar_owner_master_pin';
-export const DEFAULT_OWNER_PIN = '1968';
 
-export const getOwnerMasterPin = (): string => {
-  if (typeof window === 'undefined') return DEFAULT_OWNER_PIN;
-  return localStorage.getItem(OWNER_PIN_STORAGE_KEY) || DEFAULT_OWNER_PIN;
+export const getOwnerMasterPin = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem(OWNER_PIN_STORAGE_KEY);
 };
 
 export const setOwnerMasterPin = (newPin: string): { success: boolean; message: string } => {
@@ -25,5 +24,6 @@ export const verifyOwnerMasterPin = (enteredPin: string, _isOwnerUser: boolean =
   // Phase 4 Audit Fix: Never allow role-based bypass of master override PIN.
   // Every sensitive override (credit limit, floor price, void) must require explicit PIN verification.
   const currentPin = getOwnerMasterPin();
+  if (!currentPin) return false;
   return enteredPin.trim() === currentPin;
 };
