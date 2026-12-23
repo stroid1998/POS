@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, ShieldAlert, CheckCircle, Delete, RotateCcw, AlertTriangle, User, Fingerprint, CornerDownLeft, ArrowLeft, HelpCircle } from 'lucide-react';
-import { unlockEnvelopeWithPin, generatePinAuthHash, initializeEnvelopeKeys } from '../../lib/dexieCrypto';
+import { unlockEnvelopeWithPin, generatePinAuthHash, initializeEnvelopeKeys, isEnvelopeInitialized } from '../../lib/dexieCrypto';
 import { verifyOwnerMasterPin } from '../../services/ownerPinService';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -31,6 +31,7 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
   const [pin, setPin] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
+  const [setupFirstPin, setSetupFirstPin] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [hasWebAuthn, setHasWebAuthn] = useState<boolean>(false);
   const [isWebAuthnEnrolled, setIsWebAuthnEnrolled] = useState<boolean>(false);
@@ -57,6 +58,39 @@ export const TerminalLockModal: React.FC<TerminalLockModalProps> = ({
     setError(null);
 
     try {
+      // 0. New till setup: require Owner login and entering the PIN twice
+      if (!isEnvelopeInitialized()) {
+        if (role !== 'owner' && role !== 'super_admin') {
+          setError('New till requires Owner login to set up Security PIN.');
+          setPin('');
+          setIsVerifying(false);
+          return;
+        }
+        if (!setupFirstPin) {
+          setSetupFirstPin(candidatePin);
+          setPin('');
+          setError('Re-enter PIN to confirm till setup.');
+          setIsVerifying(false);
+          return;
+        }
+        if (setupFirstPin !== candidatePin) {
+          setSetupFirstPin(null);
+          setPin('');
+          setError('PINs did not match. Enter new PIN again.');
+          setIsVerifying(false);
+          return;
+        }
+        await initializeEnvelopeKeys(candidatePin);
+        setSetupFirstPin(null);
+        setIsSuccess(true);
+        setError(null);
+        setTimeout(() => {
+          onUnlock();
+          setIsVerifying(false);
+        }, 300);
+        return;
+      }
+
       // 1. Try cryptographic DEK unwrap with entered PIN
       let success = await unlockEnvelopeWithPin(candidatePin);
 

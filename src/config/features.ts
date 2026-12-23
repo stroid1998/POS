@@ -26,6 +26,10 @@ export const FEATURES = {
   HELP_DESK: true,        // Phase 11: Support tickets & farmer queries
   PUBLIC_API: true,       // Phase 12: Partner read-only integration API
   VERIFICATION: true,     // Phase 13: External verification edge functions
+
+  // Sector-Specific Modules (Opt-in per tenant; disabled by default)
+  AGRI_ADVISORY: false,
+  ORCHARD_MANAGEMENT: false,
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;

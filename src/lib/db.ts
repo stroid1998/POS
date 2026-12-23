@@ -488,7 +488,13 @@ export async function voidLocalOrder(
     const rawCust = await db.customers.get(order.customer_id);
     if (rawCust) {
       const cust = await decryptCustomerRecord(rawCust);
-      const newBal = Math.max(0, (cust.current_balance || 0) - order.net_amount);
+      const localKhataReversal =
+        order.payment_mode === 'KHATA'
+          ? order.net_amount
+          : order.payment_mode === 'SPLIT'
+            ? order.split_breakdown?.khata || 0
+            : 0;
+      const newBal = Math.max(0, (cust.current_balance || 0) - localKhataReversal);
       if (rawCust._is_encrypted) {
         const encCust = await encryptCustomerRecord({
           ...cust,
@@ -519,7 +525,7 @@ export async function voidLocalOrder(
     order.payment_mode === 'KHATA'
       ? order.net_amount
       : order.payment_mode === 'SPLIT'
-        ? (order as any).split_khata_amount || 0
+        ? order.split_breakdown?.khata || 0
         : 0;
 
   await db.sync_queue.add({
@@ -906,7 +912,11 @@ export async function recordItemReturn(
   // 4. Create and persist formal Credit Note record
   const yearSuffix = getCurrentFinancialYear();
   const countNotes = await db.credit_notes.count();
-  const creditNoteNo = `CN/${yearSuffix}/${String(countNotes + 1).padStart(3, '0')}`;
+  const tillPrefix =
+    (typeof localStorage !== 'undefined' && localStorage.getItem('kanwar_till_id')) || 'T1';
+  const creditNoteNo = `CN/${yearSuffix}/${tillPrefix}-${String(countNotes + 1).padStart(3, '0')}`;
+  returnOrder.invoice_no = creditNoteNo;
+  await db.orders.put(returnOrder);
   
   let custName = 'Counter Customer';
   if (customerId) {

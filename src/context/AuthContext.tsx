@@ -93,6 +93,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const initSession = async () => {
       try {
+        // Dev fallback: restore local demo super_admin session if active
+        if (import.meta.env.DEV) {
+          const savedRole = localStorage.getItem('kanwar_demo_role');
+          if (savedRole === 'super_admin') {
+            setProfile(DEMO_PROFILES.super_admin);
+            setRole('super_admin');
+            setIsDemoMode(true);
+            setIsLoading(false);
+            return;
+          }
+        }
+
         if (!isSupabaseConfigured) {
           setIsLoading(false);
           return;
@@ -147,6 +159,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, pinOrPassword: string): Promise<{ error?: string }> => {
     setIsLoading(true);
     try {
+      // Dev mode fallback for platform Super Admin
+      if (import.meta.env.DEV) {
+        const cleanEmail = email.trim().toLowerCase();
+        const isPlatformAdmin =
+          (cleanEmail === 'admin@dukaanhq.com' || cleanEmail === 'demo-admin@dukaanhq.com') &&
+          (pinOrPassword === 'admin' || pinOrPassword === 'demo');
+
+        if (isPlatformAdmin) {
+          setProfile(DEMO_PROFILES.super_admin);
+          setRole('super_admin');
+          setIsDemoMode(true);
+          localStorage.setItem('kanwar_demo_mode', 'true');
+          localStorage.setItem('kanwar_demo_role', 'super_admin');
+          return {};
+        }
+      }
+
       if (!isSupabaseConfigured) {
         return { error: 'Supabase authentication service is not configured. Please contact administrator.' };
       }

@@ -48,6 +48,8 @@ export interface TenantFeatures {
   BI_DASHBOARD: boolean;
   HELP_DESK: boolean;
   PUBLIC_API?: boolean;
+  AGRI_ADVISORY?: boolean;
+  ORCHARD_MANAGEMENT?: boolean;
 }
 
 export interface TenantQuotaLimits {

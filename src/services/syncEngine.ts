@@ -222,6 +222,10 @@ class SyncEngine {
             payload = {
               order: {
                 ...retOrder,
+                invoice_no:
+                  retOrder.invoice_no ||
+                  payload.credit_note?.credit_note_no ||
+                  retOrder.client_order_id,
                 action: payload.action || 'SALES_RETURN',
                 credit_note: payload.credit_note,
               },
@@ -234,7 +238,9 @@ class SyncEngine {
                 notes: retOrder.notes || 'Sales Return',
               })),
               ledger_entry:
-                retOrder.payment_mode === 'KHATA_CREDIT' && retOrder.customer_id && Math.abs(retOrder.net_amount || 0) > 0
+                (retOrder.payment_mode === 'KHATA' || retOrder.payment_mode === 'KHATA_CREDIT') &&
+                retOrder.customer_id &&
+                Math.abs(retOrder.net_amount || 0) > 0
                   ? {
                       customer_id: retOrder.customer_id,
                       amount: Math.abs(retOrder.net_amount),
