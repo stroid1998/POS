@@ -912,8 +912,20 @@ export async function recordItemReturn(
   // 4. Create and persist formal Credit Note record
   const yearSuffix = getCurrentFinancialYear();
   const countNotes = await db.credit_notes.count();
-  const tillPrefix =
-    (typeof localStorage !== 'undefined' && localStorage.getItem('kanwar_till_id')) || 'T1';
+  let tillPrefix = 'T-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  if (typeof localStorage !== 'undefined') {
+    const existingTillId = localStorage.getItem('kanwar_till_id');
+    if (existingTillId) {
+      tillPrefix = existingTillId;
+    } else {
+      const generated =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? 'T-' + crypto.randomUUID().slice(0, 6).toUpperCase()
+          : tillPrefix;
+      localStorage.setItem('kanwar_till_id', generated);
+      tillPrefix = generated;
+    }
+  }
   const creditNoteNo = `CN/${yearSuffix}/${tillPrefix}-${String(countNotes + 1).padStart(3, '0')}`;
   returnOrder.invoice_no = creditNoteNo;
   await db.orders.put(returnOrder);
