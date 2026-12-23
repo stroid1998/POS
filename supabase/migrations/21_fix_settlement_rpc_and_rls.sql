@@ -103,8 +103,16 @@ $$;
 REVOKE ALL ON FUNCTION public.record_khata_settlement(UUID, BIGINT, TEXT, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.record_khata_settlement(UUID, BIGINT, TEXT, TEXT) TO authenticated;
 
--- 3. Drop the exact legacy open policies on crm_interactions and depot_stock_transfers
-DROP POLICY IF EXISTS "Anon read access on crm_interactions" ON public.crm_interactions;
-DROP POLICY IF EXISTS "Authenticated users full access on crm_interactions" ON public.crm_interactions;
-DROP POLICY IF EXISTS "Anon read access on stock_movements" ON public.depot_stock_transfers;
-DROP POLICY IF EXISTS "Authenticated users full access on stock_movements" ON public.depot_stock_transfers;
+-- 3. Drop the exact legacy open policies on crm_interactions and depot_stock_transfers (if tables exist)
+DO $$
+BEGIN
+  IF to_regclass('public.crm_interactions') IS NOT NULL THEN
+    DROP POLICY IF EXISTS "Anon read access on crm_interactions" ON public.crm_interactions;
+    DROP POLICY IF EXISTS "Authenticated users full access on crm_interactions" ON public.crm_interactions;
+  END IF;
+
+  IF to_regclass('public.depot_stock_transfers') IS NOT NULL THEN
+    DROP POLICY IF EXISTS "Anon read access on stock_movements" ON public.depot_stock_transfers;
+    DROP POLICY IF EXISTS "Authenticated users full access on stock_movements" ON public.depot_stock_transfers;
+  END IF;
+END $$;
