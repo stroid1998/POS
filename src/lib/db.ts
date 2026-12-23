@@ -909,24 +909,26 @@ export async function recordItemReturn(
 
   await db.orders.put(returnOrder);
 
-  // 4. Create and persist formal Credit Note record
+  // 4. Create and persist formal Credit Note record (GST max 16 chars: e.g. CN2627/AB12-001)
   const yearSuffix = getCurrentFinancialYear();
+  const fyCompact = yearSuffix.replace(/-/g, '');
   const countNotes = await db.credit_notes.count();
-  let tillPrefix = 'T-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  const generate4CharTill = () => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID().replace(/-/g, '').slice(0, 4).toUpperCase();
+    }
+    return Math.random().toString(36).substring(2, 6).toUpperCase().padEnd(4, '0');
+  };
+  let tillCode = generate4CharTill();
   if (typeof localStorage !== 'undefined') {
     const existingTillId = localStorage.getItem('kanwar_till_id');
-    if (existingTillId) {
-      tillPrefix = existingTillId;
+    if (existingTillId && /^[A-Z0-9]{4}$/.test(existingTillId)) {
+      tillCode = existingTillId;
     } else {
-      const generated =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? 'T-' + crypto.randomUUID().slice(0, 6).toUpperCase()
-          : tillPrefix;
-      localStorage.setItem('kanwar_till_id', generated);
-      tillPrefix = generated;
+      localStorage.setItem('kanwar_till_id', tillCode);
     }
   }
-  const creditNoteNo = `CN/${yearSuffix}/${tillPrefix}-${String(countNotes + 1).padStart(3, '0')}`;
+  const creditNoteNo = `CN${fyCompact}/${tillCode}-${String(countNotes + 1).padStart(3, '0')}`;
   returnOrder.invoice_no = creditNoteNo;
   await db.orders.put(returnOrder);
   

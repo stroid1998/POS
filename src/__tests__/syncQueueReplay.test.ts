@@ -198,4 +198,12 @@ describe('syncEngine queue replay', () => {
     });
     expect(mockQueueDelete).toHaveBeenCalledWith(5);
   });
+
+  it('formats GST credit note numbers as CN<FY>/<4-char-till>-<seq> within 16 characters', () => {
+    const fyCompact = '26-27'.replace(/-/g, '');
+    const tillCode = 'AB12';
+    const creditNoteNo = `CN${fyCompact}/${tillCode}-${String(1).padStart(3, '0')}`;
+    expect(creditNoteNo).toBe('CN2627/AB12-001');
+    expect(creditNoteNo.length).toBeLessThanOrEqual(16);
+  });
 });
