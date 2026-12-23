@@ -156,7 +156,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
     setLoading(true);
     try {
-      const res = await changeCounterPin(currentPin || '1234', newPin);
+      const res = await changeCounterPin(currentPin, newPin);
       if (!res.success) {
         setError(res.message);
         setLoading(false);

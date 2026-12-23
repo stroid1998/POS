@@ -87,7 +87,7 @@ export const ProvisionCredentialsModal: React.FC<ProvisionCredentialsModalProps>
       email: email.trim(),
       temporaryPassword: password,
       role,
-      ownerPin: role === 'owner' ? '1968' : undefined,
+      ownerPin: undefined,
     });
 
     try {

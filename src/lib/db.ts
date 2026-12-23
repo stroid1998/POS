@@ -1,4 +1,11 @@
 import Dexie, { Table } from 'dexie';
+import type {
+  OrchardBlock,
+  OrchardExceptionTree,
+  SoilTest,
+  AdvisoryTicket,
+  HarvestPipeline,
+} from '../types/advisory';
 import { getActiveTenantId } from './tenantStorage';
 import {
   encryptCustomerRecord,
@@ -73,6 +80,11 @@ export class KanwarPOSDatabase extends Dexie {
   product_variants!: Table<ProductVariant, string>;
   serial_registry!: Table<SerialRegistry, string>;
   store_branches!: Table<StoreBranch, string>;
+  orchard_blocks!: Table<OrchardBlock, string>;
+  orchard_exception_trees!: Table<OrchardExceptionTree, string>;
+  soil_tests!: Table<SoilTest, string>;
+  advisory_tickets!: Table<AdvisoryTicket, string>;
+  harvest_pipeline!: Table<HarvestPipeline, string>;
   stock_transfers!: Table<StockTransfer, string>;
 
   constructor(dbName: string = 'KanwarPOSDB') {
@@ -196,6 +208,15 @@ export class KanwarPOSDatabase extends Dexie {
       serial_registry: 'id, product_id, variant_id, serial_or_imei, status, sold_in_order_id',
       store_branches: 'id, code, name, is_main_hub, is_active',
       stock_transfers: 'id, transfer_no, source_branch_id, target_branch_id, status, dispatched_at',
+    });
+
+    // Version 9: Farmer Advisory & Orchard Management
+    this.version(9).stores({
+      orchard_blocks: 'id, tenant_id, customer_id, created_at',
+      orchard_exception_trees: 'id, tenant_id, block_id, customer_id, status, updated_at',
+      soil_tests: 'id, tenant_id, customer_id, block_id, test_date',
+      advisory_tickets: 'id, tenant_id, customer_id, block_id, client_ticket_id, status, updated_at',
+      harvest_pipeline: 'id, tenant_id, customer_id, block_id, season_year, procurement_status, updated_at',
     });
   }
 }
@@ -494,15 +515,31 @@ export async function voidLocalOrder(
   });
 
   // 4. Enqueue void audit payload for Supabase sync
+  const khataReversalAmount =
+    order.payment_mode === 'KHATA'
+      ? order.net_amount
+      : order.payment_mode === 'SPLIT'
+        ? (order as any).split_khata_amount || 0
+        : 0;
+
   await db.sync_queue.add({
     client_order_id: order.client_order_id,
-    endpoint: 'process_offline_order',
+    endpoint: 'sync_ingest_order',
     payload: {
       action: 'VOID_ORDER',
       client_order_id: order.client_order_id,
       void_reason: reason,
       voided_by: voidedBy,
       voided_at: now,
+      ledger_entry:
+        khataReversalAmount > 0 && order.customer_id
+          ? {
+              customer_id: order.customer_id,
+              amount: khataReversalAmount,
+              entry_type: 'CREDIT_PAYMENT',
+              notes: `Void reversal: ${reason}`,
+            }
+          : null,
     },
     status: 'pending',
     retry_count: 0,
@@ -902,14 +939,37 @@ export async function recordItemReturn(
   };
   await db.credit_notes.put(creditNoteRecord);
 
-  // 5. Enqueue return payload for cloud sync
+  // 5. Enqueue return payload for cloud sync matching sync_ingest_order contract
+  const returnStockMovements = items.map((it) => ({
+    product_id: it.product_id,
+    batch_no: it.batch_no || null,
+    qty_change: Math.abs(it.quantity),
+    movement_type: 'SALES_RETURN',
+    notes: `Sales Return: ${reason || 'Customer returned items'}`,
+  }));
+
+  const returnLedgerEntry =
+    ((refundMode as string) === 'KHATA_CREDIT' || refundMode === 'KHATA') && customerId && totalRefund > 0
+      ? {
+          customer_id: customerId,
+          amount: totalRefund,
+          entry_type: 'CREDIT_PAYMENT',
+          notes: `Sales Return Credit Note ${creditNoteNo}`,
+        }
+      : null;
+
   await db.sync_queue.add({
     client_order_id: returnOrderId,
-    endpoint: 'process_offline_order',
+    endpoint: 'sync_ingest_order',
     payload: {
-      action: 'SALES_RETURN',
-      return_order: returnOrder,
-      credit_note: creditNoteRecord,
+      order: {
+        ...returnOrder,
+        action: 'SALES_RETURN',
+        credit_note: creditNoteRecord,
+      },
+      items: returnOrder.items,
+      stock_movements: returnStockMovements,
+      ledger_entry: returnLedgerEntry,
     },
     status: 'pending',
     retry_count: 0,

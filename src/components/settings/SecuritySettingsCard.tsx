@@ -190,7 +190,7 @@ export const SecuritySettingsCard: React.FC = () => {
 
     setIsEscrowing(true);
     try {
-      const res = await dekEscrowService.restoreDekFromCloud(passphrase);
+      const res = await dekEscrowService.restoreDekFromCloud(passphrase, passphrase);
       if (res.success) {
         setEscrowMessage({ text: res.message, type: 'success' });
         setPassphrase('');
@@ -302,7 +302,7 @@ export const SecuritySettingsCard: React.FC = () => {
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span>Owner Master Override PIN</span>
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-amber-100 text-amber-900 rounded-full">
-                  Active: {currentOwnerPinDisplay ? '••••' : '1968'}
+                  Active: {currentOwnerPinDisplay ? '••••' : 'Not Set'}
                 </span>
               </h3>
               <p className="text-slate-500 text-[11px]">

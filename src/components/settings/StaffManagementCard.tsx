@@ -202,7 +202,7 @@ export const StaffManagementCard: React.FC = () => {
           email: formData.email,
           temporaryPassword: formData.password,
           role: formData.role,
-          ownerPin: formData.role === 'owner' ? '1968' : undefined,
+          ownerPin: undefined,
         });
 
         setCreatedDossier(handover);

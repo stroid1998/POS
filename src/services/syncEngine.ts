@@ -213,7 +213,37 @@ class SyncEngine {
 
         // 1. Core Order Ingestion (sync_ingest_order & legacy process_offline_order queue items)
         if (item.endpoint === 'sync_ingest_order' || item.endpoint === 'process_offline_order') {
-          const payload = item.payload;
+          let payload = item.payload;
+
+          // Convert legacy return_order shape from older queued items
+          if (payload?.return_order && !payload?.order) {
+            const retOrder = payload.return_order;
+            const retItems = retOrder.items || [];
+            payload = {
+              order: {
+                ...retOrder,
+                action: payload.action || 'SALES_RETURN',
+                credit_note: payload.credit_note,
+              },
+              items: retItems,
+              stock_movements: retItems.map((it: any) => ({
+                product_id: it.product_id,
+                batch_no: it.batch_no || null,
+                qty_change: Math.abs(Number(it.quantity) || 0),
+                movement_type: 'SALES_RETURN',
+                notes: retOrder.notes || 'Sales Return',
+              })),
+              ledger_entry:
+                retOrder.payment_mode === 'KHATA_CREDIT' && retOrder.customer_id && Math.abs(retOrder.net_amount || 0) > 0
+                  ? {
+                      customer_id: retOrder.customer_id,
+                      amount: Math.abs(retOrder.net_amount),
+                      entry_type: 'CREDIT_PAYMENT',
+                      notes: retOrder.notes || 'Sales Return Credit Note',
+                    }
+                  : null,
+            };
+          }
 
           const { data, error } = await supabase.rpc('sync_ingest_order', {
             p_order: payload.order || payload,

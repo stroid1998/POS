@@ -147,4 +147,55 @@ describe('syncEngine queue replay', () => {
       })
     );
   });
+
+  it('converts legacy return_order payload shape to sync_ingest_order contract', async () => {
+    mockQueueItems = [
+      {
+        id: 5,
+        client_order_id: 'ret-legacy-5',
+        endpoint: 'process_offline_order',
+        status: 'pending',
+        retry_count: 0,
+        payload: {
+          action: 'SALES_RETURN',
+          return_order: {
+            id: 'ret-legacy-5',
+            client_order_id: 'ret-legacy-5',
+            customer_id: 'cust-9',
+            payment_mode: 'KHATA_CREDIT',
+            net_amount: -150,
+            notes: 'Legacy return',
+            items: [{ product_id: 'prod-9', batch_no: 'B1', quantity: -2 }],
+          },
+          credit_note: { credit_note_no: 'CN/26-27/001' },
+        },
+      },
+    ];
+
+    await syncEngine.replayQueue();
+
+    expect(mockRpc).toHaveBeenCalledWith('sync_ingest_order', {
+      p_order: expect.objectContaining({
+        client_order_id: 'ret-legacy-5',
+        action: 'SALES_RETURN',
+      }),
+      p_items: [{ product_id: 'prod-9', batch_no: 'B1', quantity: -2 }],
+      p_stock_movements: [
+        {
+          product_id: 'prod-9',
+          batch_no: 'B1',
+          qty_change: 2,
+          movement_type: 'SALES_RETURN',
+          notes: 'Legacy return',
+        },
+      ],
+      p_ledger_entry: {
+        customer_id: 'cust-9',
+        amount: 150,
+        entry_type: 'CREDIT_PAYMENT',
+        notes: 'Legacy return',
+      },
+    });
+    expect(mockQueueDelete).toHaveBeenCalledWith(5);
+  });
 });

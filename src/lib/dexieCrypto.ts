@@ -10,7 +10,7 @@ const STORAGE_ENCRYPTED_DEK = 'pos_envelope_encrypted_dek_v2';
 const STORAGE_DEK_IV = 'pos_envelope_dek_iv_v2';
 const STORAGE_KEK_SALT = 'pos_envelope_kek_salt_v2';
 
-export const DEFAULT_COUNTER_PIN = '1234';
+// No hardcoded default counter PIN; explicit PIN setup is required on new devices.
 
 // In-memory Data Encryption Key (DEK) and DEK-derived HMAC Blind Index Key.
 // Physically purged to null when terminal locks!
@@ -92,7 +92,7 @@ async function deriveKekFromPin(pin: string): Promise<CryptoKey> {
  * Initializes the Envelope Encryption system on first setup or resets keys.
  * Generates a random 256-bit AES-GCM DEK, encrypts it with the KEK, and stores it in localStorage.
  */
-export async function initializeEnvelopeKeys(pin: string = DEFAULT_COUNTER_PIN): Promise<CryptoKey> {
+export async function initializeEnvelopeKeys(pin: string): Promise<CryptoKey> {
   if (typeof window === 'undefined' || !window.crypto || !window.crypto.subtle) {
     throw new Error('Web Crypto API is not available');
   }
@@ -215,7 +215,7 @@ export async function exportRawDekForEscrow(): Promise<Uint8Array> {
  */
 export async function importEscrowedDek(
   rawDekBytes: Uint8Array,
-  pin: string = DEFAULT_COUNTER_PIN
+  pin: string
 ): Promise<boolean> {
   if (typeof window === 'undefined' || !window.crypto || !window.crypto.subtle) return false;
 

@@ -13,7 +13,6 @@ import {
   exportRawDekForEscrow,
   importEscrowedDek,
   isEnvelopeUnlocked,
-  DEFAULT_COUNTER_PIN,
 } from '../lib/dexieCrypto';
 
 const LOCAL_ESCROW_META_KEY = 'pos_dek_escrow_status_v1';
@@ -165,7 +164,7 @@ class DekEscrowService {
    */
   public async restoreDekFromCloud(
     ownerPassphrase: string,
-    newCounterPin: string = DEFAULT_COUNTER_PIN,
+    newCounterPin: string,
     targetTenantId?: string
   ): Promise<{ success: boolean; message: string }> {
     if (typeof window === 'undefined' || !window.crypto || !window.crypto.subtle) {
