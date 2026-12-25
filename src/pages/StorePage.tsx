@@ -126,43 +126,72 @@ export const StorePage: React.FC = () => {
   const itemCount = getItemCount();
 
   return (
-    <div className="space-y-5 pb-12">
-      {/* Store Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-emerald-800 to-emerald-950 text-white p-6 sm:p-8 shadow-2xl border border-emerald-600/30">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-emerald-200 text-xs font-bold border border-white/10">
-              <Leaf className="w-3.5 h-3.5" />
-              <span>{tenant.business_name} {tenant.store_settings.address ? `— ${tenant.store_settings.address}` : ''}</span>
+    <div className="min-h-screen bg-slate-50 pb-16">
+      {/* Sticky E-Commerce Top Bar */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Leaf className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
-              Online Store & Product Catalog
-            </h1>
-            <p className="text-xs sm:text-sm text-emerald-100 leading-relaxed max-w-lg">
-              Browse our complete range of pesticides, fungicides, fertilizers, seeds, and orchard tools.
-              Place orders online — pick up in store or get delivery to your village.
-            </p>
+            <div className="min-w-0">
+              <div className="font-black text-slate-900 text-sm sm:text-base truncate">
+                {tenant.business_name}
+              </div>
+              <div className="text-[11px] font-semibold text-emerald-700 truncate">
+                {tenant.store_settings.address || 'Shali Bazar, Theog, Shimla'}
+              </div>
+            </div>
           </div>
 
-          {/* Cart Button */}
           <button
             onClick={() => setIsCartOpen(true)}
-            className="self-start md:self-center relative px-5 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white font-bold text-sm flex items-center gap-2.5 transition-all active:scale-95 shadow-lg"
+            className="relative px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 shadow-sm cursor-pointer shrink-0"
           >
-            <ShoppingBag className="w-5 h-5" />
-            <span>View Cart</span>
+            <ShoppingBag className="w-4 h-4" />
+            <span>Cart</span>
             {itemCount > 0 && (
-              <span className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-amber-500 text-slate-950 text-xs font-black flex items-center justify-center shadow-md animate-in zoom-in duration-150">
+              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black leading-none">
                 {itemCount}
               </span>
             )}
           </button>
         </div>
+      </header>
 
-        {/* Decorative elements */}
-        <div className="absolute -right-10 -bottom-10 w-64 h-64 rounded-full bg-white/5 blur-2xl pointer-events-none" />
-        <div className="absolute -left-20 -top-20 w-48 h-48 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none" />
-      </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+        {/* Modern Hero Banner */}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-slate-950 text-white p-6 sm:p-8 shadow-xl">
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-bold border border-emerald-400/20">
+                <span>100% Genuine Agri Inputs • Store Pickup &amp; Village Delivery</span>
+              </div>
+              <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+                Quality Seeds, Pesticides &amp; Orchard Care
+              </h1>
+              <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed max-w-xl">
+                Order directly from {tenant.business_name}. Browse live stock, compare products, and place your order in seconds.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 text-center border border-white/10">
+                <div className="text-lg sm:text-xl font-black">{catalog.length}</div>
+                <div className="text-[10px] font-bold text-emerald-200 uppercase">Products</div>
+              </div>
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 text-center border border-white/10">
+                <div className="text-lg sm:text-xl font-black">{categories.length}</div>
+                <div className="text-[10px] font-bold text-emerald-200 uppercase">Categories</div>
+              </div>
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 text-center border border-white/10">
+                <div className="text-lg sm:text-xl font-black">{brands.length}</div>
+                <div className="text-[10px] font-bold text-emerald-200 uppercase">Brands</div>
+              </div>
+            </div>
+          </div>
+          <div className="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+        </div>
 
       {/* Credit Customer Mobile Verification Bar */}
       <form
@@ -415,6 +444,7 @@ export const StorePage: React.FC = () => {
         }}
         order={lastOrder}
       />
+      </div>
     </div>
   );
 };
