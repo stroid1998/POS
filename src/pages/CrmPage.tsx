@@ -169,6 +169,55 @@ const CrmStageDonutChart: React.FC<{
           );
         })}
       </div>
+      {/* Delete Inquiry Reason Modal */}
+      {leadToDelete && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setLeadToDelete(null)}
+        >
+          <div
+            className="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-black text-slate-900">Delete Inquiry</h3>
+            <p className="text-xs text-slate-600">
+              Please enter a reason for deleting <span className="font-bold">{leadToDelete.farmer_name}</span>'s inquiry:
+            </p>
+            <textarea
+              rows={3}
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              placeholder="Reason for deletion (required)..."
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setLeadToDelete(null)}
+                className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!deleteReason.trim()}
+                onClick={async () => {
+                  if (!deleteReason.trim()) return;
+                  await updateLead(leadToDelete.id, {
+                    stage: 'LOST',
+                    notes: `[DELETED: ${deleteReason.trim()}] ${leadToDelete.notes || ''}`.trim(),
+                  });
+                  setLeadToDelete(null);
+                  setDeleteReason('');
+                }}
+                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-40"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -273,6 +322,55 @@ const CrmValueBarGraph: React.FC<{
         <span>Active Deal Value: <strong className="text-slate-800 font-mono">₹{totalValue.toLocaleString('en-IN')}</strong></span>
         <span>Stage Pipeline Projections</span>
       </div>
+      {/* Delete Inquiry Reason Modal */}
+      {leadToDelete && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setLeadToDelete(null)}
+        >
+          <div
+            className="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-black text-slate-900">Delete Inquiry</h3>
+            <p className="text-xs text-slate-600">
+              Please enter a reason for deleting <span className="font-bold">{leadToDelete.farmer_name}</span>'s inquiry:
+            </p>
+            <textarea
+              rows={3}
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              placeholder="Reason for deletion (required)..."
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setLeadToDelete(null)}
+                className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!deleteReason.trim()}
+                onClick={async () => {
+                  if (!deleteReason.trim()) return;
+                  await updateLead(leadToDelete.id, {
+                    stage: 'LOST',
+                    notes: `[DELETED: ${deleteReason.trim()}] ${leadToDelete.notes || ''}`.trim(),
+                  });
+                  setLeadToDelete(null);
+                  setDeleteReason('');
+                }}
+                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-40"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -303,6 +401,9 @@ export const CrmPage: React.FC = () => {
   } = useCrmStore();
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({ NEW: true });
+  const [leadToDelete, setLeadToDelete] = useState<Lead | null>(null);
+  const [deleteReason, setDeleteReason] = useState('');
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -650,8 +751,72 @@ export const CrmPage: React.FC = () => {
 
       {/* Main Tab Content */}
       {activeTab === 'kanban' && (
-        /* KANBAN BOARD VIEW */
-        <div className="overflow-x-auto pb-4 pt-1">
+        <>
+          {/* MOBILE VIEW: Collapsible Stage Dropdowns (Scrollable Vertically) */}
+          <div className="md:hidden space-y-2.5 pb-6">
+            {STAGES.map((col) => {
+              const columnLeads = filteredLeads.filter((l) => l.stage === col.id);
+              const isExpanded = !!expandedStages[col.id];
+              return (
+                <div key={col.id} className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedStages((prev) => ({ ...prev, [col.id]: !prev[col.id] }))}
+                    className={`w-full p-3.5 flex items-center justify-between border-b-2 ${col.color} cursor-pointer`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-slate-900">{col.title}</span>
+                      <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${col.badge}`}>
+                        {columnLeads.length}
+                      </span>
+                    </div>
+                    <span className="text-xs font-bold text-slate-500">{isExpanded ? '▲' : '▼'}</span>
+                  </button>
+                  {isExpanded && (
+                    <div className="p-2.5 space-y-2.5 bg-slate-50/70">
+                      {columnLeads.length === 0 ? (
+                        <div className="py-5 text-center text-xs text-slate-400">No leads in this stage</div>
+                      ) : (
+                        columnLeads.map((lead) => (
+                          <div key={lead.id} className="space-y-1.5">
+                            <LeadCard
+                              lead={lead}
+                              onSelect={handleOpenLead}
+                              onStageChange={updateLeadStage}
+                            />
+                            <div className="flex items-center justify-between gap-2 px-1">
+                              <select
+                                value={lead.stage}
+                                onChange={(e) => updateLeadStage(lead.id, e.target.value as LeadStage)}
+                                className="flex-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white px-2 py-1 text-slate-700"
+                              >
+                                {STAGES.map((s) => (
+                                  <option key={s.id} value={s.id}>Move to: {s.title}</option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLeadToDelete(lead);
+                                  setDeleteReason('');
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold hover:bg-red-100"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* DESKTOP VIEW: KANBAN BOARD */}
+          <div className="hidden md:block overflow-x-auto pb-4 pt-1">
           <div className="flex gap-4 min-w-[1050px]">
             {STAGES.map((col) => {
               const columnLeads = filteredLeads.filter((l) => l.stage === col.id);
@@ -692,7 +857,8 @@ export const CrmPage: React.FC = () => {
               );
             })}
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {activeTab === 'list' && (
@@ -793,7 +959,8 @@ export const CrmPage: React.FC = () => {
               />
             ))}
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {activeTab === 'analytics' && (
@@ -851,7 +1018,8 @@ export const CrmPage: React.FC = () => {
               <CrmValueBarGraph stageValues={stageValues} totalValue={stats.totalPipelineValue} />
             </div>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {/* MODALS */}
@@ -899,6 +1067,55 @@ export const CrmPage: React.FC = () => {
         onClose={() => setIsImportModalOpen(false)}
         onImport={importLeads}
       />
+      {/* Delete Inquiry Reason Modal */}
+      {leadToDelete && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setLeadToDelete(null)}
+        >
+          <div
+            className="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-black text-slate-900">Delete Inquiry</h3>
+            <p className="text-xs text-slate-600">
+              Please enter a reason for deleting <span className="font-bold">{leadToDelete.farmer_name}</span>'s inquiry:
+            </p>
+            <textarea
+              rows={3}
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              placeholder="Reason for deletion (required)..."
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setLeadToDelete(null)}
+                className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!deleteReason.trim()}
+                onClick={async () => {
+                  if (!deleteReason.trim()) return;
+                  await updateLead(leadToDelete.id, {
+                    stage: 'LOST',
+                    notes: `[DELETED: ${deleteReason.trim()}] ${leadToDelete.notes || ''}`.trim(),
+                  });
+                  setLeadToDelete(null);
+                  setDeleteReason('');
+                }}
+                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-40"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
