@@ -61,6 +61,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
   const [busTiming, setBusTiming] = useState('');
   const [busRoute, setBusRoute] = useState('');
   const [upiUtr, setUpiUtr] = useState('');
+  const [checkoutStep, setCheckoutStep] = useState<'DETAILS' | 'UPI_QR'>('DETAILS');
   const [isPlacing, setIsPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -105,6 +106,11 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
 
     if (!validate()) return;
     if (items.length === 0) return;
+
+    if (paymentMode === 'UPI' && checkoutStep === 'DETAILS') {
+      setCheckoutStep('UPI_QR');
+      return;
+    }
 
     setIsPlacing(true);
     setError(null);
@@ -178,6 +184,49 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-5">
+          {checkoutStep === 'UPI_QR' ? (
+            <div className="space-y-4 text-center py-2">
+              <div className="text-sm font-black text-slate-900">
+                Scan &amp; Pay ₹{getNetAmount().toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </div>
+              <div className="mx-auto w-52 h-52 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 flex flex-col items-center justify-center p-4">
+                <Smartphone className="w-10 h-10 text-emerald-700 mb-2" />
+                <span className="text-xs font-bold text-emerald-900">Shop UPI QR Code</span>
+                <span className="text-[11px] text-emerald-700 mt-1">
+                  Scan with GPay / PhonePe / Paytm
+                </span>
+              </div>
+              <div className="text-left space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">
+                  12-Digit UTR / Transaction ID (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter UTR / Ref No."
+                  value={upiUtr}
+                  onChange={(e) => setUpiUtr(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div className="flex gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCheckoutStep('DETAILS')}
+                  className="flex-1 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs"
+                >
+                  Back
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPlacing}
+                  className="flex-[2] py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs disabled:opacity-50"
+                >
+                  {isPlacing ? 'Confirming...' : 'I Have Paid — Confirm Order'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
           {/* Error banner */}
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm font-medium">
@@ -514,6 +563,8 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
           </div>
 
           <LegalDisclaimer variant="light" className="pt-2" />
+            </>
+          )}
         </form>
       </div>
     </div>
