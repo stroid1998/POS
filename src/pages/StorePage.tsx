@@ -126,9 +126,14 @@ export const StorePage: React.FC = () => {
   const itemCount = getItemCount();
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16">
-      {/* Sticky E-Commerce Top Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-2xs">
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      {/* Top Announcement Bar */}
+      <div className="bg-emerald-950 text-emerald-100 text-[11px] font-semibold py-2 px-4 text-center">
+        <span>100% Genuine Agri Inputs • Same-Day Dispatch in Theog &amp; Shimla • Store Pickup Available</span>
+      </div>
+
+      {/* Sticky E-Commerce Header */}
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -144,54 +149,141 @@ export const StorePage: React.FC = () => {
             </div>
           </div>
 
-          <button
-            onClick={() => setIsCartOpen(true)}
-            className="relative px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 shadow-sm cursor-pointer shrink-0"
-          >
-            <ShoppingBag className="w-4 h-4" />
-            <span>Cart</span>
-            {itemCount > 0 && (
-              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black leading-none">
-                {itemCount}
-              </span>
-            )}
-          </button>
+          {/* Inline Header Search (Desktop) */}
+          <div className="hidden md:flex flex-1 max-w-md relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search seeds, pesticides, fertilizers, brands..."
+              className="w-full pl-10 pr-4 py-2 text-xs rounded-full bg-slate-100 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 transition-all"
+            />
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <a
+              href="#catalog-section"
+              className="hidden sm:inline-flex text-xs font-bold text-slate-600 hover:text-emerald-700 px-2.5 py-1.5"
+            >
+              Catalog
+            </a>
+            <a
+              href="#about-store"
+              className="hidden sm:inline-flex text-xs font-bold text-slate-600 hover:text-emerald-700 px-2.5 py-1.5"
+            >
+              About Us
+            </a>
+            <button
+              onClick={() => setIsCartOpen(true)}
+              className="relative px-4 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 shadow-sm cursor-pointer"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              <span>Cart</span>
+              {itemCount > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black leading-none">
+                  {itemCount}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
-        {/* Modern Hero Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-900 to-slate-950 text-white p-6 sm:p-8 shadow-xl">
-          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-bold border border-emerald-400/20">
-                <span>100% Genuine Agri Inputs • Store Pickup &amp; Village Delivery</span>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6 pb-16 space-y-8">
+        {/* Modern Split Hero Banner */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 text-white p-7 sm:p-10 shadow-xl">
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-bold border border-white/15">
+                <Leaf className="w-3.5 h-3.5" />
+                <span>Trusted by Apple &amp; Vegetable Growers in Himachal</span>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
-                Quality Seeds, Pesticides &amp; Orchard Care
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.1]">
+                Your Complete Agri-Input Store, Now Online.
               </h1>
-              <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed max-w-xl">
-                Order directly from {tenant.business_name}. Browse live stock, compare products, and place your order in seconds.
+              <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed max-w-xl">
+                Browse genuine crop protection, foliar nutrients, fertilizers, and orchard equipment from {tenant.business_name}. Order online for fast village delivery or counter pickup.
               </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  href="#catalog-section"
+                  className="px-6 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm transition-all shadow-md"
+                >
+                  Shop All Products
+                </a>
+                <a
+                  href="#credit-verify"
+                  className="px-5 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/20 transition-all"
+                >
+                  Credit Customer Login
+                </a>
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 text-center border border-white/10">
-                <div className="text-lg sm:text-xl font-black">{catalog.length}</div>
-                <div className="text-[10px] font-bold text-emerald-200 uppercase">Products</div>
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/10">
+                <div className="text-2xl font-black">{catalog.length}+</div>
+                <div className="text-xs font-semibold text-emerald-200 mt-0.5">Genuine Products</div>
               </div>
-              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 text-center border border-white/10">
-                <div className="text-lg sm:text-xl font-black">{categories.length}</div>
-                <div className="text-[10px] font-bold text-emerald-200 uppercase">Categories</div>
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/10">
+                <div className="text-2xl font-black">{brands.length}+</div>
+                <div className="text-xs font-semibold text-emerald-200 mt-0.5">Top Agri Brands</div>
               </div>
-              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 text-center border border-white/10">
-                <div className="text-lg sm:text-xl font-black">{brands.length}</div>
-                <div className="text-[10px] font-bold text-emerald-200 uppercase">Brands</div>
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/10">
+                <div className="text-2xl font-black">Same Day</div>
+                <div className="text-xs font-semibold text-emerald-200 mt-0.5">Counter Pickup</div>
+              </div>
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/10">
+                <div className="text-2xl font-black">100%</div>
+                <div className="text-xs font-semibold text-emerald-200 mt-0.5">GST Billed</div>
               </div>
             </div>
           </div>
-          <div className="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-        </div>
+          <div className="absolute -right-16 -bottom-16 w-80 h-80 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none" />
+        </section>
+
+        {/* Shop by Category Pills */}
+        {categories.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base sm:text-lg font-black text-slate-900">Shop by Category</h2>
+              {selectedCategory !== 'ALL' && (
+                <button
+                  onClick={() => setSelectedCategory('ALL')}
+                  className="text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
+                >
+                  View All
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2.5 overflow-x-auto pb-2">
+              <button
+                onClick={() => setSelectedCategory('ALL')}
+                className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  selectedCategory === 'ALL'
+                    ? 'bg-emerald-700 text-white shadow-sm'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-400'
+                }`}
+              >
+                All Products
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    selectedCategory === cat
+                      ? 'bg-emerald-700 text-white shadow-sm'
+                      : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-400'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
       {/* Credit Customer Mobile Verification Bar */}
       <form
@@ -444,7 +536,40 @@ export const StorePage: React.FC = () => {
         }}
         order={lastOrder}
       />
-      </div>
+      </main>
+
+      {/* Professional E-Commerce Footer */}
+      <footer id="about-store" className="bg-slate-900 text-slate-300 border-t border-slate-800 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-xs">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-white font-black text-sm">
+              <Leaf className="w-4 h-4 text-emerald-400" />
+              <span>{tenant.business_name}</span>
+            </div>
+            <p className="text-slate-400 leading-relaxed">
+              {tenant.store_settings.address || 'Shali Bazar, Theog, Shimla, Himachal Pradesh'}
+            </p>
+            <p className="text-slate-400">
+              Authorized dealer for genuine crop protection, seeds, fertilizers, and orchard care.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <div className="text-white font-bold text-sm">Quick Links</div>
+            <ul className="space-y-1.5 text-slate-400">
+              <li><a href="#catalog-section" className="hover:text-white">Browse Catalog</a></li>
+              <li><a href="#credit-verify" className="hover:text-white">Credit Customer Verification</a></li>
+            </ul>
+          </div>
+          <div className="space-y-2">
+            <div className="text-white font-bold text-sm">Store Hours &amp; Support</div>
+            <p className="text-slate-400">Monday – Saturday: 9:00 AM – 7:00 PM</p>
+            <p className="text-slate-400">Orders placed online are confirmed by our counter team.</p>
+          </div>
+        </div>
+        <div className="border-t border-slate-800 py-4 text-center text-[11px] text-slate-500">
+          © {new Date().getFullYear()} {tenant.business_name}. All rights reserved.
+        </div>
+      </footer>
     </div>
   );
 };
