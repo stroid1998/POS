@@ -959,6 +959,7 @@ export const CrmPage: React.FC = () => {
               />
             ))}
           </div>
+        </div>
       )}
 
       {activeTab === 'analytics' && (
