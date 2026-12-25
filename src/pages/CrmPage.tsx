@@ -169,55 +169,6 @@ const CrmStageDonutChart: React.FC<{
           );
         })}
       </div>
-      {/* Delete Inquiry Reason Modal */}
-      {leadToDelete && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setLeadToDelete(null)}
-        >
-          <div
-            className="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-base font-black text-slate-900">Delete Inquiry</h3>
-            <p className="text-xs text-slate-600">
-              Please enter a reason for deleting <span className="font-bold">{leadToDelete.farmer_name}</span>'s inquiry:
-            </p>
-            <textarea
-              rows={3}
-              value={deleteReason}
-              onChange={(e) => setDeleteReason(e.target.value)}
-              placeholder="Reason for deletion (required)..."
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
-            />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setLeadToDelete(null)}
-                className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={!deleteReason.trim()}
-                onClick={async () => {
-                  if (!deleteReason.trim()) return;
-                  await updateLead(leadToDelete.id, {
-                    stage: 'LOST',
-                    notes: `[DELETED: ${deleteReason.trim()}] ${leadToDelete.notes || ''}`.trim(),
-                  });
-                  setLeadToDelete(null);
-                  setDeleteReason('');
-                }}
-                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-40"
-              >
-                Confirm Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
@@ -322,55 +273,6 @@ const CrmValueBarGraph: React.FC<{
         <span>Active Deal Value: <strong className="text-slate-800 font-mono">₹{totalValue.toLocaleString('en-IN')}</strong></span>
         <span>Stage Pipeline Projections</span>
       </div>
-      {/* Delete Inquiry Reason Modal */}
-      {leadToDelete && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setLeadToDelete(null)}
-        >
-          <div
-            className="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-base font-black text-slate-900">Delete Inquiry</h3>
-            <p className="text-xs text-slate-600">
-              Please enter a reason for deleting <span className="font-bold">{leadToDelete.farmer_name}</span>'s inquiry:
-            </p>
-            <textarea
-              rows={3}
-              value={deleteReason}
-              onChange={(e) => setDeleteReason(e.target.value)}
-              placeholder="Reason for deletion (required)..."
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500"
-            />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setLeadToDelete(null)}
-                className="flex-1 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={!deleteReason.trim()}
-                onClick={async () => {
-                  if (!deleteReason.trim()) return;
-                  await updateLead(leadToDelete.id, {
-                    stage: 'LOST',
-                    notes: `[DELETED: ${deleteReason.trim()}] ${leadToDelete.notes || ''}`.trim(),
-                  });
-                  setLeadToDelete(null);
-                  setDeleteReason('');
-                }}
-                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-40"
-              >
-                Confirm Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
@@ -1077,7 +979,7 @@ export const CrmPage: React.FC = () => {
           >
             <h3 className="text-base font-black text-slate-900">Delete Inquiry</h3>
             <p className="text-xs text-slate-600">
-              Please enter a reason for deleting <span className="font-bold">{leadToDelete.farmer_name}</span>'s inquiry:
+              Please enter a reason for deleting <span className="font-bold">{leadToDelete.name}</span>'s inquiry:
             </p>
             <textarea
               rows={3}
