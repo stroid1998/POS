@@ -571,9 +571,9 @@ export const StorePage: React.FC = () => {
               </button>
             </div>
 
-            {selectedProduct.image_url ? (
+            {(selectedProduct as any).image_url ? (
               <img
-                src={selectedProduct.image_url}
+                src={(selectedProduct as any).image_url}
                 alt={selectedProduct.name}
                 className="w-full h-48 object-contain rounded-2xl bg-slate-50 border border-slate-100"
               />
@@ -587,7 +587,7 @@ export const StorePage: React.FC = () => {
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
                 <div className="text-slate-400 font-semibold">Pack / Unit</div>
                 <div className="font-bold text-slate-800 mt-0.5">
-                  {selectedProduct.unit || 'UNIT'}
+                  {(selectedProduct as any).unit || (selectedProduct as any).unit_type || 'UNIT'}
                 </div>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
