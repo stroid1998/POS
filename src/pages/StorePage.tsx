@@ -31,6 +31,13 @@ export const StorePage: React.FC = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
+  const [verifyPhone, setVerifyPhone] = useState('');
+  const [verifiedTier, setVerifiedTier] = useState<{
+    matched: boolean;
+    isCreditCustomer: boolean;
+    customerName?: string;
+  } | null>(null);
+  const [isVerifyingPhone, setIsVerifyingPhone] = useState(false);
 
   const { items, addItem, updateQuantity, getItemCount, setLastOrder, lastOrder, clearCart } =
     useStoreCartStore();
@@ -38,6 +45,18 @@ export const StorePage: React.FC = () => {
   useEffect(() => {
     loadCatalog();
   }, []);
+
+  const handleVerifyPhone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!verifyPhone.trim()) return;
+    setIsVerifyingPhone(true);
+    try {
+      const res = await storeService.verifyCustomerTierByPhone(verifyPhone);
+      setVerifiedTier(res);
+    } finally {
+      setIsVerifyingPhone(false);
+    }
+  };
 
   const loadCatalog = async () => {
     setIsLoading(true);
@@ -144,6 +163,49 @@ export const StorePage: React.FC = () => {
         <div className="absolute -right-10 -bottom-10 w-64 h-64 rounded-full bg-white/5 blur-2xl pointer-events-none" />
         <div className="absolute -left-20 -top-20 w-48 h-48 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none" />
       </div>
+
+      {/* Credit Customer Mobile Verification Bar */}
+      <form
+        onSubmit={handleVerifyPhone}
+        className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"
+      >
+        <div className="text-xs font-semibold text-slate-700">
+          {verifiedTier?.matched ? (
+            verifiedTier.isCreditCustomer ? (
+              <span className="text-emerald-700 font-bold">
+                Verified Credit Customer: {verifiedTier.customerName} (Credit rates active)
+              </span>
+            ) : (
+              <span className="text-slate-700">
+                Verified Customer: {verifiedTier.customerName} (General rates active)
+              </span>
+            )
+          ) : verifiedTier && !verifiedTier.matched ? (
+            <span className="text-amber-700">
+              Number not found — showing General rates. Your order will be reviewed at the counter.
+            </span>
+          ) : (
+            <span>Existing Khata / Credit customer? Verify your 10-digit mobile for your rate.</span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="tel"
+            value={verifyPhone}
+            onChange={(e) => setVerifyPhone(e.target.value)}
+            placeholder="10-digit mobile"
+            maxLength={10}
+            className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-36"
+          />
+          <button
+            type="submit"
+            disabled={isVerifyingPhone}
+            className="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold disabled:opacity-50"
+          >
+            {isVerifyingPhone ? 'Checking...' : 'Verify'}
+          </button>
+        </div>
+      </form>
 
       {/* Quick Stats */}
       <div className="grid grid-cols-3 gap-3">

@@ -9,6 +9,46 @@ import { Product, Order, OrderItem } from '../types/database';
  */
 export const storeService = {
   /**
+   * Verify if a 10-digit mobile number belongs to an existing Credit (Khata) customer
+   */
+  async verifyCustomerTierByPhone(phone: string): Promise<{
+    matched: boolean;
+    isCreditCustomer: boolean;
+    customerName?: string;
+    customerId?: string;
+  }> {
+    const digits = phone.replace(/\D/g, '').slice(-10);
+    if (digits.length < 10) {
+      return { matched: false, isCreditCustomer: false };
+    }
+
+    if (navigator.onLine) {
+      try {
+        const { data } = await supabase
+          .from('customers')
+          .select('id, name, credit_limit, is_active')
+          .ilike('phone', `%${digits}`)
+          .limit(1)
+          .maybeSingle();
+
+        if (data && data.is_active !== false) {
+          const isCredit = Number(data.credit_limit || 0) > 0;
+          return {
+            matched: true,
+            isCreditCustomer: isCredit,
+            customerName: data.name,
+            customerId: data.id,
+          };
+        }
+      } catch (err) {
+        console.warn('[StoreService] Phone tier lookup failed:', err);
+      }
+    }
+
+    return { matched: false, isCreditCustomer: false };
+  },
+
+  /**
    * Fetch all active, in-stock products for the public catalog
    */
   async getCatalog(): Promise<Product[]> {

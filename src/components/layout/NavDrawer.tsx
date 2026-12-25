@@ -13,7 +13,6 @@ import {
   Shield,
   Store,
   Users,
-  ShoppingBag,
   Tag,
   Landmark,
   Warehouse as WarehouseIcon,
@@ -83,11 +82,11 @@ export const NavDrawer: React.FC<NavDrawerProps> = ({ isOpen, onClose }) => {
       });
     }
 
-    if (tenant.features.ONLINE_STORE) {
+    if (tenant.features.ONLINE_STORE && (role === 'owner' || role === 'manager' || role === 'super_admin')) {
       counterItems.push({
         name: 'Online Storefront',
         to: '/store',
-        icon: ShoppingBag,
+        icon: TrendingUp,
         badge: 'Store',
       });
     }

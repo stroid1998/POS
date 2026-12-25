@@ -24,6 +24,7 @@ const AuditPage = React.lazy(() => import('./pages/AuditPage').then((m) => ({ de
 const UnauthorizedPage = React.lazy(() => import('./pages/UnauthorizedPage').then((m) => ({ default: m.UnauthorizedPage })));
 const CrmPage = React.lazy(() => import('./pages/CrmPage').then((m) => ({ default: m.CrmPage })));
 const StorePage = React.lazy(() => import('./pages/StorePage').then((m) => ({ default: m.StorePage })));
+const StoreAdminPage = React.lazy(() => import('./pages/StoreAdminPage').then((m) => ({ default: m.StoreAdminPage })));
 const MarketingPage = React.lazy(() => import('./pages/MarketingPage').then((m) => ({ default: m.MarketingPage })));
 const FinancePage = React.lazy(() => import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })));
 const WarehousePage = React.lazy(() => import('./pages/WarehousePage').then((m) => ({ default: m.WarehousePage })));
@@ -89,6 +90,10 @@ export const App: React.FC = () => {
             <Route path="settings" element={<AdminSettingsPage />} />
           </Route>
 
+          {/* Public Customer Storefront Routes */}
+          <Route path="/shop" element={<StorePage />} />
+          <Route path="/shop/:tenantSlug" element={<StorePage />} />
+
           {/* Protected Application Routes */}
           <Route
             path="/"
@@ -136,9 +141,9 @@ export const App: React.FC = () => {
             <Route
               path="store"
               element={
-                <StaffRoute>
-                  <StorePage />
-                </StaffRoute>
+                <ManagerRoute>
+                  <StoreAdminPage />
+                </ManagerRoute>
               }
             />
             <Route

@@ -12,7 +12,6 @@ import {
   Building2,
   Settings,
   Users,
-  ShoppingBag,
   Tag,
   Landmark,
   Warehouse as WarehouseIcon,
@@ -77,12 +76,12 @@ export const Sidebar: React.FC = () => {
       });
     }
 
-    if (tenant.features.ONLINE_STORE) {
+    if (tenant.features.ONLINE_STORE && (role === 'owner' || role === 'manager' || role === 'super_admin')) {
       counterItems.push({
         name: 'Online Storefront',
         to: '/store',
-        icon: ShoppingBag,
-        description: 'Web Orders & Pickup',
+        icon: TrendingUp,
+        description: 'Analytics, Share & Preview',
       });
     }
 
