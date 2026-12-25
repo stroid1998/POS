@@ -162,21 +162,9 @@ export const StorePage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <a
-              href="#catalog-section"
-              className="hidden sm:inline-flex text-xs font-bold text-slate-600 hover:text-emerald-700 px-2.5 py-1.5"
-            >
-              Catalog
-            </a>
-            <a
-              href="#about-store"
-              className="hidden sm:inline-flex text-xs font-bold text-slate-600 hover:text-emerald-700 px-2.5 py-1.5"
-            >
-              About Us
-            </a>
             <button
               onClick={() => setIsCartOpen(true)}
-              className="relative px-4 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 shadow-sm cursor-pointer"
+              className="relative px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5 transition-all active:scale-95 shadow-sm cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               <span>Cart</span>
@@ -186,6 +174,20 @@ export const StorePage: React.FC = () => {
                 </span>
               )}
             </button>
+          </div>
+        </div>
+
+        {/* Always-visible Mobile Search Bar */}
+        <div className="md:hidden px-4 pb-3">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search seeds, pesticides, fertilizers..."
+              className="w-full pl-10 pr-4 py-2.5 text-xs rounded-full bg-slate-100 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
           </div>
         </div>
       </header>
@@ -537,6 +539,21 @@ export const StorePage: React.FC = () => {
         order={lastOrder}
       />
       </main>
+
+      {/* Sticky Mobile Bottom Cart Bar */}
+      {itemCount > 0 && (
+        <div className="fixed bottom-3 left-3 right-3 z-40 md:hidden">
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="w-full py-3.5 px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm shadow-xl flex items-center justify-between active:scale-[0.98] transition-all"
+          >
+            <span>{itemCount} {itemCount === 1 ? 'item' : 'items'} in Cart</span>
+            <span className="inline-flex items-center gap-1.5 bg-amber-400 text-slate-950 px-3 py-1 rounded-full text-xs font-black">
+              View Cart <ShoppingBag className="w-3.5 h-3.5" />
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Professional E-Commerce Footer */}
       <footer id="about-store" className="bg-slate-900 text-slate-300 border-t border-slate-800 mt-auto">
