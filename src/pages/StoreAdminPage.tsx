@@ -61,6 +61,22 @@ export const StoreAdminPage: React.FC = () => {
     loadOnlineOrders();
   }, []);
 
+  const handleMarkPaid = async (orderId: string) => {
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: 'COMPLETED' })
+        .eq('id', orderId);
+      if (!error) {
+        setOrders((prev) =>
+          prev.map((o) => (o.id === orderId ? { ...o, status: 'COMPLETED' } : o))
+        );
+      }
+    } catch (err) {
+      console.error('[StoreAdminPage] Mark paid failed:', err);
+    }
+  };
+
   const handleCopyLink = () => {
     navigator.clipboard.writeText(publicStoreUrl);
     setCopied(true);
@@ -217,12 +233,13 @@ export const StoreAdminPage: React.FC = () => {
                 <th className="py-3 px-4 font-bold">Payment</th>
                 <th className="py-3 px-4 font-bold">Status</th>
                 <th className="py-3 px-4 font-bold">Date</th>
+                <th className="py-3 px-4 font-bold">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-400">
+                  <td colSpan={9} className="py-8 text-center text-slate-400">
                     {isLoading ? 'Loading orders...' : 'No orders found.'}
                   </td>
                 </tr>
@@ -273,6 +290,19 @@ export const StoreAdminPage: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 text-slate-500">
                       {new Date(order.created_at).toLocaleDateString('en-IN')}
+                    </td>
+                    <td className="py-3 px-4">
+                      {!isPaid ? (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkPaid(order.id)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          Mark Paid
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">—</span>
+                      )}
                     </td>
                   </tr>
                   );

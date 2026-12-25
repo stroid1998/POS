@@ -60,6 +60,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
   const [busPhone, setBusPhone] = useState('');
   const [busTiming, setBusTiming] = useState('');
   const [busRoute, setBusRoute] = useState('');
+  const [upiUtr, setUpiUtr] = useState('');
   const [isPlacing, setIsPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -125,6 +126,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
         `[${fulfillmentType}]`,
         landmark.trim() ? `Landmark: ${landmark.trim()}` : '',
         busDetails,
+        paymentMode === 'UPI' && upiUtr.trim() ? `UPI UTR: ${upiUtr.trim()}` : '',
         deliveryNotes.trim(),
       ]
         .filter(Boolean)
@@ -421,6 +423,21 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
                 UPI / Online
               </button>
             </div>
+
+            {paymentMode === 'UPI' && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                <p className="text-[11px] font-semibold text-emerald-800">
+                  Pay via GPay / PhonePe / Paytm and enter your 12-digit UTR / Ref No. (optional)
+                </p>
+                <input
+                  type="text"
+                  placeholder="UPI Transaction ID / UTR (Optional)"
+                  value={upiUtr}
+                  onChange={(e) => setUpiUtr(e.target.value)}
+                  className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-500"
+                />
+              </div>
+            )}
           </div>
 
           {/* Order Summary */}
