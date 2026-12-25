@@ -216,7 +216,7 @@ export const StorePage: React.FC = () => {
                   href="#credit-verify"
                   className="px-5 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/20 transition-all"
                 >
-                  Credit Customer Login
+                  Registered Customer Login
                 </a>
               </div>
             </div>
@@ -294,19 +294,19 @@ export const StorePage: React.FC = () => {
           {verifiedTier?.matched ? (
             verifiedTier.isCreditCustomer ? (
               <span className="text-emerald-700 font-bold">
-                Verified Credit Customer: {verifiedTier.customerName} (Credit rates active)
+                Verified Member: {verifiedTier.customerName} (Member rates active)
               </span>
             ) : (
               <span className="text-slate-700">
-                Verified Customer: {verifiedTier.customerName} (General rates active)
+                Verified Customer: {verifiedTier.customerName} (Standard rates active)
               </span>
             )
           ) : verifiedTier && !verifiedTier.matched ? (
             <span className="text-amber-700">
-              Number not found — showing General rates. Your order will be reviewed at the counter.
+              Number not found — showing Standard rates. Your order will be reviewed at the counter.
             </span>
           ) : (
-            <span>Existing Khata / Credit customer? Verify your 10-digit mobile for your rate.</span>
+            <span>Registered customer? Verify your 10-digit mobile for your account rate.</span>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -557,7 +557,7 @@ export const StorePage: React.FC = () => {
             <div className="text-white font-bold text-sm">Quick Links</div>
             <ul className="space-y-1.5 text-slate-400">
               <li><a href="#catalog-section" className="hover:text-white">Browse Catalog</a></li>
-              <li><a href="#credit-verify" className="hover:text-white">Credit Customer Verification</a></li>
+              <li><a href="#credit-verify" className="hover:text-white">Registered Customer Verification</a></li>
             </ul>
           </div>
           <div className="space-y-2">
