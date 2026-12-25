@@ -62,6 +62,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
   const [busRoute, setBusRoute] = useState('');
   const [upiUtr, setUpiUtr] = useState('');
   const [checkoutStep, setCheckoutStep] = useState<'DETAILS' | 'UPI_QR'>('DETAILS');
+  const [paymentNotice, setPaymentNotice] = useState<string | null>(null);
   const [isPlacing, setIsPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -106,6 +107,12 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
 
     if (!validate()) return;
     if (items.length === 0) return;
+
+    if (fulfillmentType === 'DELIVERY' && paymentMode === 'CASH') {
+      setPaymentNotice('Delivery orders require advance payment via UPI / Online.');
+      setPaymentMode('UPI');
+      return;
+    }
 
     if (paymentMode === 'UPI' && checkoutStep === 'DETAILS') {
       setCheckoutStep('UPI_QR');
@@ -359,7 +366,10 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setFulfillmentType('PICKUP')}
+                onClick={() => {
+                  setFulfillmentType('PICKUP');
+                  setPaymentNotice(null);
+                }}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-2.5 px-3 text-sm font-semibold transition-all ${
                   fulfillmentType === 'PICKUP'
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm'
@@ -371,7 +381,13 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setFulfillmentType('DELIVERY')}
+                onClick={() => {
+                  setFulfillmentType('DELIVERY');
+                  if (paymentMode === 'CASH') {
+                    setPaymentMode('UPI');
+                    setPaymentNotice('Delivery orders require advance payment via UPI / Online.');
+                  }
+                }}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-2.5 px-3 text-sm font-semibold transition-all ${
                   fulfillmentType === 'DELIVERY'
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm'
@@ -449,11 +465,20 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setPaymentMode('CASH')}
+                onClick={() => {
+                  if (fulfillmentType === 'DELIVERY') {
+                    setPaymentNotice('Delivery orders require advance payment via UPI / Online. Cash is only available for Store Pickup.');
+                    return;
+                  }
+                  setPaymentNotice(null);
+                  setPaymentMode('CASH');
+                }}
                 className={`flex items-center justify-center gap-2 rounded-xl border-2 py-3 px-4 text-sm font-semibold transition-all ${
-                  paymentMode === 'CASH'
-                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  fulfillmentType === 'DELIVERY'
+                    ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                    : paymentMode === 'CASH'
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                 }`}
               >
                 <Banknote className="w-4.5 h-4.5" />
@@ -461,7 +486,10 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setPaymentMode('UPI')}
+                onClick={() => {
+                  setPaymentNotice(null);
+                  setPaymentMode('UPI');
+                }}
                 className={`flex items-center justify-center gap-2 rounded-xl border-2 py-3 px-4 text-sm font-semibold transition-all ${
                   paymentMode === 'UPI'
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm'
@@ -472,6 +500,12 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
                 UPI / Online
               </button>
             </div>
+
+            {paymentNotice && (
+              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                {paymentNotice}
+              </div>
+            )}
 
             {paymentMode === 'UPI' && (
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
