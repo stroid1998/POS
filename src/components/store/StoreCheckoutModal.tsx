@@ -358,6 +358,17 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
             </div>
           </div>
 
+          {/* Landmark */}
+          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-emerald-400 focus-within:bg-white transition-colors">
+            <input
+              type="text"
+              placeholder="Landmark / Near (Optional)"
+              value={landmark}
+              onChange={(e) => setLandmark(e.target.value)}
+              className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 outline-none"
+            />
+          </div>
+
           {/* Fulfillment Method (Pickup vs Delivery) */}
           <div className="space-y-3">
             <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">
@@ -399,17 +410,6 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
               </button>
             </div>
           </div>
-
-            {/* Landmark */}
-            <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-emerald-400 focus-within:bg-white transition-colors">
-              <input
-                type="text"
-                placeholder="Landmark / Near (Optional)"
-                value={landmark}
-                onChange={(e) => setLandmark(e.target.value)}
-                className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 outline-none"
-              />
-            </div>
 
             {/* Bus Dispatch Details (shown only for Delivery) */}
             {fulfillmentType === 'DELIVERY' && (
