@@ -276,79 +276,34 @@ export const StorePage: React.FC = () => {
         </div>
       </form>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs text-center">
-          <div className="text-xl sm:text-2xl font-black text-slate-900">{catalog.length}</div>
-          <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">Products</div>
-        </div>
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs text-center">
-          <div className="text-xl sm:text-2xl font-black text-slate-900">{categories.length}</div>
-          <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">Categories</div>
-        </div>
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs text-center">
-          <div className="text-xl sm:text-2xl font-black text-slate-900">{brands.length}</div>
-          <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">Brands</div>
-        </div>
-      </div>
+      {/* Amazon-style Compact Filter & Sort Strip (no duplicate search) */}
+      <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
+        <div className="flex items-center gap-2">
+          <select
+            value={selectedBrand}
+            onChange={(e) => setSelectedBrand(e.target.value)}
+            className="px-3 py-1.5 text-xs rounded-full border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="ALL">All Brands</option>
+            {brands.map((b) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
+          </select>
 
-      {/* Search, Filters & Sort */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center gap-3">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            placeholder="Search pesticides, fungicides, seeds, tools..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 font-medium"
-          />
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="px-3 py-1.5 text-xs rounded-full border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="name">Sort: A–Z</option>
+            <option value="price_low">Price: Low to High</option>
+            <option value="price_high">Price: High to Low</option>
+          </select>
         </div>
 
-        {/* Category Filter */}
-        <select
-          value={selectedCategory}
-          onChange={(e) => setSelectedCategory(e.target.value)}
-          className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:border-emerald-500 font-medium bg-white w-full md:w-36"
-        >
-          <option value="ALL">All Categories</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
-
-        {/* Brand Filter */}
-        <select
-          value={selectedBrand}
-          onChange={(e) => setSelectedBrand(e.target.value)}
-          className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:border-emerald-500 font-medium bg-white w-full md:w-36"
-        >
-          <option value="ALL">All Brands</option>
-          {brands.map((b) => (
-            <option key={b} value={b}>{b}</option>
-          ))}
-        </select>
-
-        {/* Sort */}
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as any)}
-          className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:border-emerald-500 font-medium bg-white w-full md:w-36"
-        >
-          <option value="name">Sort: Name A–Z</option>
-          <option value="price_low">Sort: Price Low → High</option>
-          <option value="price_high">Sort: Price High → Low</option>
-        </select>
-
-        {/* Refresh */}
-        <button
-          onClick={loadCatalog}
-          className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors shadow-2xs shrink-0"
-          title="Refresh Catalog"
-        >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-600' : ''}`} />
-        </button>
+        <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap shrink-0">
+          {filteredProducts.length} items
+        </span>
       </div>
 
       {/* Active Filter Badges */}
