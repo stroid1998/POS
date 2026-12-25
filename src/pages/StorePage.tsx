@@ -32,6 +32,7 @@ export const StorePage: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
   const [verifyPhone, setVerifyPhone] = useState('');
   const [verifiedTier, setVerifiedTier] = useState<{
     matched: boolean;
@@ -183,102 +184,30 @@ export const StorePage: React.FC = () => {
               Same-Day Pickup &amp; Village Delivery
             </div>
           </div>
-          <a
-            href="#credit-verify"
-            className="shrink-0 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold whitespace-nowrap"
+          <button
+            type="button"
+            onClick={() => setIsVerifyModalOpen(true)}
+            className="shrink-0 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold whitespace-nowrap cursor-pointer"
           >
-            Member Rate
-          </a>
+            {verifiedTier?.matched ? `Hi, ${verifiedTier.customerName?.split(' ')[0]}` : 'Member Rate'}
+          </button>
         </section>
 
         {/* Shop by Category Pills */}
-        {categories.length > 0 && (
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base sm:text-lg font-black text-slate-900">Shop by Category</h2>
-              {selectedCategory !== 'ALL' && (
-                <button
-                  onClick={() => setSelectedCategory('ALL')}
-                  className="text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
-                >
-                  View All
-                </button>
-              )}
-            </div>
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-2">
-              <button
-                onClick={() => setSelectedCategory('ALL')}
-                className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  selectedCategory === 'ALL'
-                    ? 'bg-emerald-700 text-white shadow-sm'
-                    : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-400'
-                }`}
-              >
-                All Products
-              </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                    selectedCategory === cat
-                      ? 'bg-emerald-700 text-white shadow-sm'
-                      : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-400'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-      {/* Credit Customer Mobile Verification Bar */}
-      <form
-        onSubmit={handleVerifyPhone}
-        className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"
-      >
-        <div className="text-xs font-semibold text-slate-700">
-          {verifiedTier?.matched ? (
-            verifiedTier.isCreditCustomer ? (
-              <span className="text-emerald-700 font-bold">
-                Verified Member: {verifiedTier.customerName} (Member rates active)
-              </span>
-            ) : (
-              <span className="text-slate-700">
-                Verified Customer: {verifiedTier.customerName} (Standard rates active)
-              </span>
-            )
-          ) : verifiedTier && !verifiedTier.matched ? (
-            <span className="text-amber-700">
-              Number not found — showing Standard rates. Your order will be reviewed at the counter.
-            </span>
-          ) : (
-            <span>Registered customer? Verify your 10-digit mobile for your account rate.</span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="tel"
-            value={verifyPhone}
-            onChange={(e) => setVerifyPhone(e.target.value)}
-            placeholder="10-digit mobile"
-            maxLength={10}
-            className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-36"
-          />
-          <button
-            type="submit"
-            disabled={isVerifyingPhone}
-            className="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold disabled:opacity-50"
-          >
-            {isVerifyingPhone ? 'Checking...' : 'Verify'}
-          </button>
-        </div>
-      </form>
-
-      {/* Amazon-style Compact Filter & Sort Strip (no duplicate search) */}
+      {/* Amazon-style Compact Filter & Sort Strip */}
       <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
         <div className="flex items-center gap-2">
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="px-3 py-1.5 text-xs rounded-full border border-slate-300 bg-white font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+            <option value="ALL">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
+
           <select
             value={selectedBrand}
             onChange={(e) => setSelectedBrand(e.target.value)}
@@ -440,6 +369,63 @@ export const StorePage: React.FC = () => {
         }}
         order={lastOrder}
       />
+
+      {/* Registered Customer Verification Pop-up Modal */}
+      {isVerifyModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIsVerifyModalOpen(false)}
+        >
+          <div
+            className="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900">Registered Customer</h3>
+              <button
+                type="button"
+                onClick={() => setIsVerifyModalOpen(false)}
+                className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold"
+              >
+                Close
+              </button>
+            </div>
+            <p className="text-xs text-slate-600">
+              Enter your 10-digit mobile number to check your registered account rate.
+            </p>
+            <form onSubmit={handleVerifyPhone} className="space-y-3">
+              <input
+                type="tel"
+                value={verifyPhone}
+                onChange={(e) => setVerifyPhone(e.target.value)}
+                placeholder="10-digit mobile number"
+                maxLength={10}
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+              {verifiedTier && (
+                <div className="text-xs font-semibold">
+                  {verifiedTier.matched ? (
+                    <span className="text-emerald-700">
+                      Verified: {verifiedTier.customerName} ({verifiedTier.isCreditCustomer ? 'Member rates active' : 'Standard rates active'})
+                    </span>
+                  ) : (
+                    <span className="text-amber-700">
+                      Number not found — Standard rates apply.
+                    </span>
+                  )}
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={isVerifyingPhone}
+                className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold disabled:opacity-50"
+              >
+                {isVerifyingPhone ? 'Checking...' : 'Verify Mobile'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Mobile-Friendly Product Detail Modal / Bottom Sheet */}
       {selectedProduct && (
