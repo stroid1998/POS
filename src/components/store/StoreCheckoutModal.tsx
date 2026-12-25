@@ -92,7 +92,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
     }
 
     if (!customerVillage.trim()) {
-      errors.village = 'Delivery location is required';
+      errors.village = 'Full address is required';
     }
 
     setValidationErrors(errors);
@@ -259,7 +259,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
                 <MapPin className="w-4.5 h-4.5 text-slate-400 shrink-0" />
                 <input
                   type="text"
-                  placeholder="Village / Delivery Location *"
+                  placeholder="Full Address (Village, Post Office, Tehsil) *"
                   list="store-villages"
                   value={customerVillage}
                   onChange={(e) => {
