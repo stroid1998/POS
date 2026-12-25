@@ -53,6 +53,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
   const clearCart = useStoreCartStore((s) => s.clearCart);
 
   const [paymentMode, setPaymentMode] = useState<'CASH' | 'UPI'>('CASH');
+  const [fulfillmentType, setFulfillmentType] = useState<'PICKUP' | 'DELIVERY'>('PICKUP');
   const [isPlacing, setIsPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -106,7 +107,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         customerVillage: customerVillage.trim(),
-        deliveryNotes: deliveryNotes.trim() || undefined,
+        deliveryNotes: `[${fulfillmentType}]${deliveryNotes.trim() ? ' ' + deliveryNotes.trim() : ''}`,
         items: items.map((i) => ({ product: i.product, quantity: i.quantity })),
         paymentMode,
       });
@@ -272,6 +273,39 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
             </div>
           </div>
 
+          {/* Fulfillment Method (Pickup vs Delivery) */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">
+              Order Fulfillment
+            </h3>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setFulfillmentType('PICKUP')}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-2.5 px-3 text-sm font-semibold transition-all ${
+                  fulfillmentType === 'PICKUP'
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                }`}
+              >
+                <span>Store Pickup</span>
+                <span className="text-[10px] font-normal opacity-80">Reserve at counter</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFulfillmentType('DELIVERY')}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-2.5 px-3 text-sm font-semibold transition-all ${
+                  fulfillmentType === 'DELIVERY'
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                }`}
+              >
+                <span>Delivery</span>
+                <span className="text-[10px] font-normal opacity-80">Deliver to address</span>
+              </button>
+            </div>
+          </div>
+
           {/* Payment Method */}
           <div className="space-y-3">
             <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">
@@ -288,7 +322,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
                 }`}
               >
                 <Banknote className="w-4.5 h-4.5" />
-                Cash on Delivery
+                Cash
               </button>
               <button
                 type="button"
