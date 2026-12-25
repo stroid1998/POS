@@ -15,7 +15,7 @@ import { ReceiptModal } from '../checkout/ReceiptModal';
 import { useAuth } from '../../context/AuthContext';
 import { useTenant } from '../../context/TenantContext';
 import { CompletedSale } from '../../lib/receipt';
-import { BroadcastTicker } from '../pos/BroadcastTicker';
+
 import { backupService } from '../../services/backupService';
 import { WifiOff, Shield, ArrowLeft } from 'lucide-react';
 
@@ -80,7 +80,7 @@ export const AppLayout: React.FC = () => {
         />
 
         {/* Global Super Admin Broadcast Announcement Ticker */}
-        <BroadcastTicker />
+
 
         {/* Offline Warning Banner (Non-intrusive notification) */}
         {!isOnline && (
