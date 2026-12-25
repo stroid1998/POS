@@ -54,6 +54,12 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
 
   const [paymentMode, setPaymentMode] = useState<'CASH' | 'UPI'>('CASH');
   const [fulfillmentType, setFulfillmentType] = useState<'PICKUP' | 'DELIVERY'>('PICKUP');
+  const [landmark, setLandmark] = useState('');
+  const [busName, setBusName] = useState('');
+  const [busNumber, setBusNumber] = useState('');
+  const [busPhone, setBusPhone] = useState('');
+  const [busTiming, setBusTiming] = useState('');
+  const [busRoute, setBusRoute] = useState('');
   const [isPlacing, setIsPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -103,11 +109,32 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
     setError(null);
 
     try {
+      const busDetails =
+        fulfillmentType === 'DELIVERY'
+          ? [
+              busName.trim() && `Bus: ${busName.trim()}`,
+              busNumber.trim() && `No: ${busNumber.trim()}`,
+              busPhone.trim() && `Bus Ph: ${busPhone.trim()}`,
+              busTiming.trim() && `Time: ${busTiming.trim()}`,
+              busRoute.trim() && `Route: ${busRoute.trim()}`,
+            ]
+              .filter(Boolean)
+              .join(' | ')
+          : '';
+      const combinedNotes = [
+        `[${fulfillmentType}]`,
+        landmark.trim() ? `Landmark: ${landmark.trim()}` : '',
+        busDetails,
+        deliveryNotes.trim(),
+      ]
+        .filter(Boolean)
+        .join(' • ');
+
       const order = await storeService.placeOrder({
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         customerVillage: customerVillage.trim(),
-        deliveryNotes: `[${fulfillmentType}]${deliveryNotes.trim() ? ' ' + deliveryNotes.trim() : ''}`,
+        deliveryNotes: combinedNotes,
         items: items.map((i) => ({ product: i.product, quantity: i.quantity })),
         paymentMode,
       });
@@ -306,7 +333,64 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
             </div>
           </div>
 
-          {/* Payment Method */}
+            {/* Landmark */}
+            <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-emerald-400 focus-within:bg-white transition-colors">
+              <input
+                type="text"
+                placeholder="Landmark / Near (Optional)"
+                value={landmark}
+                onChange={(e) => setLandmark(e.target.value)}
+                className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 outline-none"
+              />
+            </div>
+
+            {/* Bus Dispatch Details (shown only for Delivery) */}
+            {fulfillmentType === 'DELIVERY' && (
+              <div className="p-3.5 rounded-2xl bg-purple-50/70 border border-purple-200 space-y-2.5">
+                <div className="text-xs font-bold text-purple-800 uppercase tracking-wide">
+                  Bus Dispatch Details
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    placeholder="Bus Name (e.g. HRTC / Private)"
+                    value={busName}
+                    onChange={(e) => setBusName(e.target.value)}
+                    className="w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-purple-400"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Bus Number (e.g. HP-63-1234)"
+                    value={busNumber}
+                    onChange={(e) => setBusNumber(e.target.value)}
+                    className="w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-purple-400"
+                  />
+                  <input
+                    type="tel"
+                    placeholder="Bus / Conductor Phone"
+                    value={busPhone}
+                    onChange={(e) => setBusPhone(e.target.value)}
+                    className="w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-purple-400"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Bus Timing (e.g. 2:30 PM)"
+                    value={busTiming}
+                    onChange={(e) => setBusTiming(e.target.value)}
+                    className="w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-purple-400"
+                  />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Bus Route (e.g. Theog → Chopal)"
+                  value={busRoute}
+                  onChange={(e) => setBusRoute(e.target.value)}
+                  className="w-full rounded-xl border border-purple-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-purple-400"
+                />
+              </div>
+            )}
+
+            {/* Payment Method */}
           <div className="space-y-3">
             <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">
               Payment Method
