@@ -1018,8 +1018,7 @@ export const CrmPage: React.FC = () => {
               <CrmValueBarGraph stageValues={stageValues} totalValue={stats.totalPipelineValue} />
             </div>
           </div>
-          </div>
-        </>
+        </div>
       )}
 
       {/* MODALS */}
