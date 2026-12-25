@@ -200,7 +200,7 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
                 <Smartphone className="w-10 h-10 text-emerald-700 mb-2" />
                 <span className="text-xs font-bold text-emerald-900">Shop UPI QR Code</span>
                 <span className="text-[11px] text-emerald-700 mt-1">
-                  Scan with GPay / PhonePe / Paytm
+                  Scan to pay
                 </span>
               </div>
               <div className="text-left space-y-1.5">
@@ -509,9 +509,6 @@ export const StoreCheckoutModal: React.FC<StoreCheckoutModalProps> = ({
 
             {paymentMode === 'UPI' && (
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
-                <p className="text-[11px] font-semibold text-emerald-800">
-                  Pay via GPay / PhonePe / Paytm and enter your 12-digit UTR / Ref No. (optional)
-                </p>
                 <input
                   type="text"
                   placeholder="UPI Transaction ID / UTR (Optional)"
