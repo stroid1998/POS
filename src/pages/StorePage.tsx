@@ -31,6 +31,7 @@ export const StorePage: React.FC = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [verifyPhone, setVerifyPhone] = useState('');
   const [verifiedTier, setVerifiedTier] = useState<{
     matched: boolean;
@@ -484,6 +485,7 @@ export const StorePage: React.FC = () => {
                 onAddToCart={addItem}
                 cartQuantity={getCartQty(product.id)}
                 onUpdateQuantity={updateQuantity}
+                onSelect={setSelectedProduct}
               />
             ))}
           </div>
@@ -538,6 +540,102 @@ export const StorePage: React.FC = () => {
         }}
         order={lastOrder}
       />
+
+      {/* Mobile-Friendly Product Detail Modal / Bottom Sheet */}
+      {selectedProduct && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setSelectedProduct(null)}
+        >
+          <div
+            className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">
+                  {selectedProduct.category?.replace(/_/g, ' ') || 'Agri Input'}
+                </span>
+                <h3 className="text-lg sm:text-xl font-black text-slate-900 mt-1.5">
+                  {selectedProduct.name}
+                </h3>
+                {selectedProduct.brand && (
+                  <p className="text-xs font-semibold text-slate-500">{selectedProduct.brand}</p>
+                )}
+              </div>
+              <button
+                onClick={() => setSelectedProduct(null)}
+                className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold"
+              >
+                Close
+              </button>
+            </div>
+
+            {selectedProduct.image_url ? (
+              <img
+                src={selectedProduct.image_url}
+                alt={selectedProduct.name}
+                className="w-full h-48 object-contain rounded-2xl bg-slate-50 border border-slate-100"
+              />
+            ) : (
+              <div className="w-full h-36 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-700">
+                <Package className="w-12 h-12 opacity-60" />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div className="text-slate-400 font-semibold">Pack / Unit</div>
+                <div className="font-bold text-slate-800 mt-0.5">
+                  {selectedProduct.unit || 'UNIT'}
+                </div>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div className="text-slate-400 font-semibold">Availability</div>
+                <div className="font-bold text-emerald-700 mt-0.5">
+                  {(selectedProduct.current_stock ?? 0) > 0 ? 'In Stock' : 'Out of Stock'}
+                </div>
+              </div>
+            </div>
+
+            {(selectedProduct.technical_name || selectedProduct.description) && (
+              <div className="space-y-1.5 text-xs bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                {selectedProduct.technical_name && (
+                  <div>
+                    <span className="font-bold text-slate-700">Composition: </span>
+                    <span className="text-slate-600">{selectedProduct.technical_name}</span>
+                  </div>
+                )}
+                {selectedProduct.description && (
+                  <div>
+                    <span className="font-bold text-slate-700">Details &amp; Usage: </span>
+                    <span className="text-slate-600">{selectedProduct.description}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <div>
+                <div className="text-[11px] text-slate-400 font-semibold">Price</div>
+                <div className="text-xl font-black text-slate-900">
+                  ₹{(selectedProduct.retail_price ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  addItem(selectedProduct);
+                  setSelectedProduct(null);
+                }}
+                disabled={(selectedProduct.current_stock ?? 0) <= 0}
+                className="px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm disabled:opacity-40"
+              >
+                Add to Cart
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       </main>
 
       {/* Sticky Mobile Bottom Cart Bar */}

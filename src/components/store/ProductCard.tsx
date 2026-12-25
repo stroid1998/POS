@@ -6,6 +6,7 @@ interface ProductCardProps {
   onAddToCart: (product: Product) => void;
   cartQuantity: number;
   onUpdateQuantity: (productId: string, qty: number) => void;
+  onSelect?: (product: Product) => void;
 }
 
 const categoryColors: Record<string, string> = {
@@ -28,6 +29,7 @@ export function ProductCard({
   onAddToCart,
   cartQuantity,
   onUpdateQuantity,
+  onSelect,
 }: ProductCardProps) {
   const isLowStock = (product.current_stock ?? 0) < 10;
   const inStock = (product.current_stock ?? 0) > 0;
@@ -55,8 +57,11 @@ export function ProductCard({
         )}
       </div>
 
-      {/* Product info */}
-      <div className="flex-1 px-3 pt-2 pb-1 flex flex-col gap-1">
+      {/* Product info (tap to view details) */}
+      <div
+        onClick={() => onSelect?.(product)}
+        className="flex-1 px-3 pt-2 pb-1 flex flex-col gap-1 cursor-pointer"
+      >
         <h3 className="font-bold text-sm text-slate-900 leading-snug line-clamp-2">
           {product.name}
         </h3>
