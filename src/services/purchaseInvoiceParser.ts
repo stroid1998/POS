@@ -66,8 +66,10 @@ export async function parseDistributorInvoice(file: File): Promise<ParsedInvoice
       const saasConfig = getSaasConfig();
       const activeModel = saasConfig.active_ai_model || 'gemini-1.5-flash';
 
-      // Dynamic Gemini model endpoint chosen from Super Admin settings
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
+      const useInteractionsApi = apiKey.startsWith('AQ.');
+      const endpoint = useInteractionsApi
+        ? 'https://generativelanguage.googleapis.com/v1beta/interactions'
+        : `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
 
       const systemInstruction = `You are an expert Agri-Retail Inward Invoice & Bill of Supply OCR Specialist for Kanwar Enterprises (Shali Bazar, Theog, Shimla, Himachal Pradesh).
 IMPORTANT: The image or PDF may be rotated 90, 180, or 270 degrees (sideways). Mentally orient it upright before reading.
@@ -102,26 +104,38 @@ Output strictly a single valid JSON object following this exact schema:
 
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: systemInstruction },
-                {
-                  inlineData: {
-                    mimeType: mimeType,
-                    data: base64Data,
+        headers: useInteractionsApi
+          ? { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
+          : { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          useInteractionsApi
+            ? {
+                model: 'gemini-4-hydrogen',
+                input: [
+                  { type: 'text', text: systemInstruction },
+                  { type: 'image', data: base64Data, mime_type: mimeType },
+                ],
+              }
+            : {
+                contents: [
+                  {
+                    parts: [
+                      { text: systemInstruction },
+                      {
+                        inlineData: {
+                          mimeType: mimeType,
+                          data: base64Data,
+                        },
+                      },
+                    ],
                   },
+                ],
+                generationConfig: {
+                  responseMimeType: 'application/json',
+                  temperature: 0.1,
                 },
-              ],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.1,
-          },
-        }),
+              }
+        ),
       });
 
       if (response.ok) {
@@ -131,12 +145,17 @@ Output strictly a single valid JSON object following this exact schema:
         if (usage) {
           tokenTrackerService.logUsage({
             operation: 'INWARD_OCR',
-            model: activeModel,
+            model: useInteractionsApi ? 'gemini-4-hydrogen' : activeModel,
             promptTokens: usage.promptTokenCount || 0,
             candidateTokens: usage.candidatesTokenCount || 0,
           });
         }
-        const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        const rawText = useInteractionsApi
+          ? data.steps?.find((s: any) => s.type === 'model_output')?.content?.[0]?.text
+          : data.candidates?.[0]?.content?.parts?.[0]?.text;
+        const jsonText = rawText
+          ? rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
+          : undefined;
         if (jsonText) {
           const parsed = JSON.parse(jsonText);
           const mappedItems: PurchaseBillItem[] = (parsed.items || []).map((it: any) => ({
