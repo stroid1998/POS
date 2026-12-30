@@ -23,9 +23,11 @@ import {
   Square,
   FileCheck,
 } from 'lucide-react';
-import { PurchaseBill, PurchaseBillItem, Supplier, UnitMeasure, Product } from '../types/database';
-import { getAllLocalPurchaseBills, saveLocalPurchaseBill, getAllLocalSuppliers, db } from '../lib/db';
+import { PurchaseBill, PurchaseBillItem, Supplier, UnitMeasure, Product, Warehouse } from '../types/database';
+import { getAllLocalPurchaseBills, getAllLocalSuppliers, db } from '../lib/db';
 import { parseDistributorInvoice, ParsedInvoiceResult, fileToBase64 } from '../services/purchaseInvoiceParser';
+import { warehouseService } from '../services/warehouseService';
+import { commitBillToInventoryAndGodown } from '../services/billInwardSyncService';
 import { formatINR } from '../lib/utils';
 import { playBeep, triggerHaptic } from '../lib/sound';
 import { validateUploadedFile } from '../lib/fileValidation';
@@ -54,6 +56,8 @@ export const PurchasesPage: React.FC = () => {
   const [editSupplierName, setEditSupplierName] = useState('');
   const [editInvoiceNo, setEditInvoiceNo] = useState('');
   const [editInvoiceDate, setEditInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
   const [editItems, setEditItems] = useState<PurchaseBillItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -68,6 +72,12 @@ export const PurchasesPage: React.FC = () => {
 
       const allProds = await db.products.toArray();
       setCatalogProducts(allProds);
+
+      const allWarehouses = await warehouseService.getWarehouses();
+      setWarehouses(allWarehouses);
+      if (allWarehouses.length > 0 && !selectedWarehouseId) {
+        setSelectedWarehouseId(allWarehouses[0].id);
+      }
     } catch (err) {
       console.error('Failed to load purchase bills:', err);
     } finally {
@@ -273,7 +283,7 @@ export const PurchasesPage: React.FC = () => {
         created_at: new Date().toISOString(),
       };
 
-      await saveLocalPurchaseBill(billRecord);
+      await commitBillToInventoryAndGodown(billRecord, selectedWarehouseId || undefined);
       playBeep(2200, 200);
       triggerHaptic(100);
 
@@ -837,6 +847,24 @@ export const PurchasesPage: React.FC = () => {
                           onChange={(e) => setEditInvoiceDate(e.target.value)}
                           className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-purple-600"
                         />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-700 uppercase">
+                          Target Godown / Warehouse
+                        </label>
+                        <select
+                          value={selectedWarehouseId}
+                          onChange={(e) => setSelectedWarehouseId(e.target.value)}
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-purple-600"
+                        >
+                          <option value="">Main Inventory Only</option>
+                          {warehouses.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name} ({w.code})
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   </div>

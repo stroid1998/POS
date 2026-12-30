@@ -69,29 +69,33 @@ export async function parseDistributorInvoice(file: File): Promise<ParsedInvoice
       // Dynamic Gemini model endpoint chosen from Super Admin settings
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
 
-      const systemInstruction = `You are an expert Agrochemical Inward Invoice OCR Specialist for Kanwar Enterprises (Shali Bazar, Theog, Shimla, Himachal Pradesh).
-Extract all supplier information, invoice metadata, and line items from this Indian purchase bill (e.g. Bayer, Syngenta, Dhanuka, UPL, BASF, Indo-Fil, Crystal, Coromandel).
-Extract batch numbers, expiry dates, packing sizes, wholesale purchase costs, and GST rates.
+      const systemInstruction = `You are an expert Agri-Retail Inward Invoice & Bill of Supply OCR Specialist for Kanwar Enterprises (Shali Bazar, Theog, Shimla, Himachal Pradesh).
+IMPORTANT: The image or PDF may be rotated 90, 180, or 270 degrees (sideways). Mentally orient it upright before reading.
+Extract all supplier information, invoice metadata, and line items from this Indian purchase bill or Bill of Supply (e.g., Seeds, Pesticides, Fertilizers from dealers like Kamla Seeds & Pesticides, Bayer, Syngenta, Dhanuka, UPL, BASF, Indo-Fil, Crystal, Coromandel).
+Layout guidance:
+- Header may say "TAX INVOICE" or "BILL OF SUPPLY" (GST Exempt / 0% GST).
+- Look for Supplier Name, Invoice No., Dated (convert DD-MM-YYYY to YYYY-MM-DD), Transport, Billed to / Shipped to, HSN/SAC Code, Description of Goods, Qty., Unit (map POUCH/PKT/PACKET -> PACK, Pcs./Nos/PC -> UNIT, L/Litre -> LTR, G/Gram -> GM, Kgs -> KG), Price, Amount, Taxable Amt, CGST/SGST/Exempt, and Grand Total.
+- If batch_no is not printed (common on seed bills), use "DEFAULT". If expiry_date is not printed, use "" (empty string). If GST is Exempt, set gst_rate: 0 and tax_amount: 0.
 Output strictly a single valid JSON object following this exact schema:
 {
   "supplier_name": "Full legal name of distributor/manufacturer",
   "invoice_no": "Invoice / Bill number",
   "invoice_date": "YYYY-MM-DD",
-  "subtotal": 125000,
-  "tax_amount": 22500,
-  "total_amount": 147500,
+  "subtotal": 95500,
+  "tax_amount": 0,
+  "total_amount": 95500,
   "items": [
     {
       "product_name": "Trade / Product name",
       "brand": "Brand / Manufacturer",
-      "batch_no": "Batch identifier",
-      "expiry_date": "YYYY-MM-DD",
-      "quantity": 50,
+      "batch_no": "DEFAULT",
+      "expiry_date": "",
+      "quantity": 100,
       "unit_measure": "LTR" | "ML" | "KG" | "GM" | "BAG" | "PACK" | "UNIT",
-      "purchase_cost": 2100,
-      "retail_price": 2450,
-      "gst_rate": 18,
-      "total_cost": 105000
+      "purchase_cost": 620,
+      "retail_price": 620,
+      "gst_rate": 0,
+      "total_cost": 62000
     }
   ]
 }`;

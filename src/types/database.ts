@@ -575,3 +575,51 @@ export interface SupportTicket {
   updated_at?: string;
 }
 
+
+export interface ProductBatch {
+  id: string;
+  tenant_id?: string | null;
+  product_id: string;
+  batch_no: string;
+  expiry_date: string;
+  qty_on_hand: number;
+  cost_price?: number | null;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export type StockVoucherType =
+  | 'SALE'
+  | 'PURCHASE'
+  | 'SALES_RETURN'
+  | 'PURCHASE_RETURN'
+  | 'ADJUSTMENT'
+  | 'DAMAGE_EXPIRY'
+  | 'OPENING_STOCK';
+
+export interface StockLedgerEntry {
+  id: string;
+  tenant_id?: string | null;
+  product_id: string;
+  batch_id?: string | null;
+  voucher_type: StockVoucherType;
+  voucher_id: string;
+  qty_delta: number;
+  balance_after: number;
+  unit_measure: UnitMeasure;
+  notes?: string | null;
+  created_by?: string | null;
+  created_at: string;
+}
+
+export interface UomConversion {
+  id: string;
+  tenant_id?: string | null;
+  product_id?: string | null;
+  from_unit: UnitMeasure;
+  to_unit: UnitMeasure;
+  conversion_factor: number;
+  is_active: boolean;
+  created_at?: string;
+}
