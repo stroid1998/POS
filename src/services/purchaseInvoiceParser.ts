@@ -158,29 +158,30 @@ Output strictly a single valid JSON object following this exact schema:
           : undefined;
         if (jsonText) {
           const parsed = JSON.parse(jsonText);
+          const parseNum = (v: unknown) => Number(String(v ?? 0).replace(/,/g, '').trim()) || 0;
           const mappedItems: PurchaseBillItem[] = (parsed.items || []).map((it: any) => ({
             id: 'item-' + Math.random().toString(36).substring(2, 9),
             product_name: it.product_name || 'Agro Input',
             brand: it.brand || parsed.supplier_name || 'General',
-            batch_no: it.batch_no || 'BATCH-NEW',
-            expiry_date: it.expiry_date || '2027-12-31',
-            quantity: Number(it.quantity) || 1,
+            batch_no: it.batch_no || 'DEFAULT',
+            expiry_date: it.expiry_date || '',
+            quantity: parseNum(it.quantity) || 1,
             unit_measure: (['KG', 'GM', 'LTR', 'ML', 'BAG', 'PACK', 'UNIT'].includes(it.unit_measure)
               ? it.unit_measure
               : 'UNIT') as UnitMeasure,
-            purchase_cost: Number(it.purchase_cost) || 0,
-            retail_price: Number(it.retail_price) || Math.round((Number(it.purchase_cost) || 0) * 1.2),
-            gst_rate: Number(it.gst_rate) || 18,
-            total_cost: Number(it.total_cost) || (Number(it.purchase_cost) || 0) * (Number(it.quantity) || 1),
+            purchase_cost: parseNum(it.purchase_cost),
+            retail_price: parseNum(it.retail_price) || Math.round(parseNum(it.purchase_cost) * 1.2),
+            gst_rate: it.gst_rate !== undefined && it.gst_rate !== null ? parseNum(it.gst_rate) : 0,
+            total_cost: parseNum(it.total_cost) || parseNum(it.purchase_cost) * (parseNum(it.quantity) || 1),
           }));
 
           return {
             supplier_name: parsed.supplier_name || 'Supplier / Distributor',
             invoice_no: parsed.invoice_no || `INV-${Date.now().toString().slice(-6)}`,
             invoice_date: parsed.invoice_date || new Date().toISOString().split('T')[0],
-            subtotal: Number(parsed.subtotal) || mappedItems.reduce((s, i) => s + i.total_cost, 0),
-            tax_amount: Number(parsed.tax_amount) || Math.round((Number(parsed.subtotal) || 0) * 0.18),
-            total_amount: Number(parsed.total_amount) || mappedItems.reduce((s, i) => s + i.total_cost, 0),
+            subtotal: parseNum(parsed.subtotal) || mappedItems.reduce((s, i) => s + i.total_cost, 0),
+            tax_amount: parsed.tax_amount !== undefined && parsed.tax_amount !== null ? parseNum(parsed.tax_amount) : 0,
+            total_amount: parseNum(parsed.total_amount) || mappedItems.reduce((s, i) => s + i.total_cost, 0),
             items: mappedItems,
             confidence: 0.95,
             source: 'AI_GEMINI_VISION',
