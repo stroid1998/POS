@@ -283,4 +283,14 @@ export const financeService = {
       };
     }
   },
+
+  async resetOpeningBalances(): Promise<void> {
+    if (navigator.onLine) {
+      try {
+        await supabase.from('accounts').update({ balance: 0 }).neq('id', '');
+      } catch {
+        // Offline / fallback handled gracefully
+      }
+    }
+  },
 };

@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useFinanceStore } from '../store/useFinanceStore';
-import { AccountType } from '../types/database';
+import { AccountType, Customer, Order, Product } from '../types/database';
 import { AccountModal } from '../components/finance/AccountModal';
 import { JournalEntryModal } from '../components/finance/JournalEntryModal';
 import { useTenant } from '../context/TenantContext';
+import { db } from '../lib/db';
 import {
   generateTallySalesXml,
   generateGstr1Csv,
@@ -55,77 +56,94 @@ export const FinancePage: React.FC = () => {
     postJournalVoucher,
     fetchArApSummary,
     fetchGstSummary,
+    resetOpeningBalances,
   } = useFinanceStore();
 
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
   const { tenant } = useTenant();
 
-  // Export handlers for Accountants and CAs
-  const handleExportTallyXml = () => {
-    // Generate sample vouchers from journal/sales state
-    const sampleVouchers: ExportVoucher[] = [
-      {
-        id: 'vch-1',
-        invoice_no: `${tenant.store_settings.invoice_prefix || 'INV'}/2627/001`,
-        date: new Date().toISOString().slice(0, 10),
-        customer_name: 'Rohit Verma (Orchardist)',
-        customer_phone: '9816012345',
-        subtotal: 18500,
-        tax_amount: 3330,
-        cgst: 1665,
-        sgst: 1665,
-        igst: 0,
-        net_amount: 21830,
-        payment_mode: 'KHATA',
-        items: [
-          {
-            name: 'Bayer Nativo 75 WG 500g',
-            hsn_code: '38089290',
-            quantity: 10,
-            unit: 'PACK',
-            rate: 1850,
-            tax_rate: 18,
-            amount: 18500,
-          },
-        ],
-      },
-    ];
+  // Build live ExportVouchers from Dexie POS orders
+  const buildLiveExportVouchers = async (): Promise<ExportVoucher[]> => {
+    const [orders, customers, products] = await Promise.all([
+      db.orders.toArray(),
+      db.customers.toArray(),
+      db.products.toArray(),
+    ]);
 
-    const xml = generateTallySalesXml(sampleVouchers, tenant.business_name);
+    if (orders.length === 0) return [];
+
+    const customerMap = new Map<string, Customer>(customers.map((c: Customer) => [c.id, c]));
+    const productMap = new Map<string, Product>(products.map((p: Product) => [p.id, p]));
+
+    return orders.map((o: Order) => {
+      const cust = o.customer_id ? customerMap.get(o.customer_id) : undefined;
+      const orderItems: any[] = (o as any).items || [];
+      const taxAmt = o.tax_amount || 0;
+      const halfTax = Number((taxAmt / 2).toFixed(2));
+      const subtotal = o.subtotal || Math.max(0, (o.net_amount || 0) - taxAmt);
+
+      return {
+        id: o.id,
+        invoice_no: String(o.invoice_no || `${tenant.store_settings.invoice_prefix || 'INV'}/${o.id.slice(0, 8)}`),
+        date: (o.created_at || new Date().toISOString()).slice(0, 10),
+        customer_name: cust?.name || 'Walk-in Grower',
+        customer_gstin: (cust as any)?.gstin || undefined,
+        customer_phone: cust?.phone || undefined,
+        subtotal,
+        tax_amount: taxAmt,
+        cgst: halfTax,
+        sgst: halfTax,
+        igst: 0,
+        net_amount: o.net_amount || 0,
+        payment_mode: (o.payment_mode as ExportVoucher['payment_mode']) || 'CASH',
+        items:
+          orderItems.length > 0
+            ? orderItems.map((it: any) => {
+                const prod = productMap.get(it.product_id);
+                return {
+                  name: prod?.name || it.name || 'Agri Product',
+                  hsn_code: prod?.hsn_code || '3808',
+                  quantity: it.quantity || 1,
+                  unit: (prod as any)?.unit || 'UNIT',
+                  rate: it.unit_price || it.rate || 0,
+                  tax_rate: it.gst_rate || 18,
+                  amount: it.total_price || it.amount || 0,
+                };
+              })
+            : [
+                {
+                  name: 'Agri-Retail POS Sale',
+                  hsn_code: '3808',
+                  quantity: 1,
+                  unit: 'UNIT',
+                  rate: subtotal,
+                  tax_rate: subtotal > 0 ? Math.round((taxAmt / subtotal) * 100) : 18,
+                  amount: subtotal,
+                },
+              ],
+      };
+    });
+  };
+
+  // Export handlers for Accountants and CAs
+  const handleExportTallyXml = async () => {
+    const vouchers = await buildLiveExportVouchers();
+    if (vouchers.length === 0) {
+      window.alert('No POS orders found in local storage to export.');
+      return;
+    }
+    const xml = generateTallySalesXml(vouchers, tenant.business_name);
     downloadFile(xml, `Tally_Sales_${tenant.slug}_${new Date().toISOString().slice(0, 10)}.xml`, 'application/xml');
   };
 
-  const handleExportGstr1 = () => {
-    const sampleVouchers: ExportVoucher[] = [
-      {
-        id: 'vch-1',
-        invoice_no: `${tenant.store_settings.invoice_prefix || 'INV'}/2627/001`,
-        date: new Date().toISOString().slice(0, 10),
-        customer_name: 'Rohit Verma (Orchardist)',
-        customer_phone: '9816012345',
-        subtotal: 18500,
-        tax_amount: 3330,
-        cgst: 1665,
-        sgst: 1665,
-        igst: 0,
-        net_amount: 21830,
-        payment_mode: 'KHATA',
-        items: [
-          {
-            name: 'Bayer Nativo 75 WG 500g',
-            hsn_code: '38089290',
-            quantity: 10,
-            unit: 'PACK',
-            rate: 1850,
-            tax_rate: 18,
-            amount: 18500,
-          },
-        ],
-      },
-    ];
-
-    const csv = generateGstr1Csv(sampleVouchers);
+  const handleExportGstr1 = async () => {
+    const vouchers = await buildLiveExportVouchers();
+    if (vouchers.length === 0) {
+      window.alert('No POS orders found in local storage to export.');
+      return;
+    }
+    const csv = generateGstr1Csv(vouchers);
     downloadFile(csv, `GSTR1_Offline_${tenant.slug}_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
   };
 
@@ -214,6 +232,20 @@ export const FinancePage: React.FC = () => {
           >
             <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
             <span>GSTR-1 (CSV)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={async () => {
+              if (window.confirm('Reset all Chart of Accounts balances to ₹0 to start with your real FY opening balances?')) {
+                await resetOpeningBalances();
+              }
+            }}
+            className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+            title="Reset demo balances to ₹0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Reset Balances (₹0)</span>
           </button>
 
           <button

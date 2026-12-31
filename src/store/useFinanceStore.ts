@@ -31,6 +31,7 @@ interface FinanceState {
   }) => Promise<void>;
   fetchArApSummary: () => Promise<void>;
   fetchGstSummary: () => Promise<void>;
+  resetOpeningBalances: () => Promise<void>;
 }
 
 export const useFinanceStore = create<FinanceState>((set, get) => ({
@@ -97,6 +98,18 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       const summary = await financeService.getGstTaxSummary();
       set({ gstSummary: summary, isLoading: false });
     } catch {
+      set({ isLoading: false });
+    }
+  },
+
+  resetOpeningBalances: async () => {
+    set({ isLoading: true });
+    try {
+      await financeService.resetOpeningBalances();
+      await get().fetchAccounts();
+      await get().fetchArApSummary();
+      await get().fetchGstSummary();
+    } finally {
       set({ isLoading: false });
     }
   },

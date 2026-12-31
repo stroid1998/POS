@@ -290,6 +290,28 @@ export const BiDashboardPage: React.FC = () => {
             >
               Pre-Bloom Focus
             </button>
+            <button
+              type="button"
+              onClick={() => setSeasonFilter('SUMMER_COVER')}
+              className={`px-3 py-1.5 rounded-xl transition ${
+                seasonFilter === 'SUMMER_COVER'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Summer Cover
+            </button>
+            <button
+              type="button"
+              onClick={() => setSeasonFilter('HARVEST')}
+              className={`px-3 py-1.5 rounded-xl transition ${
+                seasonFilter === 'HARVEST'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Harvest
+            </button>
           </div>
 
           <button
