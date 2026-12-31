@@ -59,17 +59,12 @@ export async function parseDistributorInvoice(file: File): Promise<ParsedInvoice
     file.name.endsWith('.jpg') ||
     file.name.endsWith('.jpeg');
 
-  if (apiKey && navigator.onLine && isSupportedType) {
+  if (navigator.onLine && isSupportedType) {
     try {
       const base64Data = await fileToBase64(file);
       const mimeType = file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
       const saasConfig = getSaasConfig();
       const activeModel = saasConfig.active_ai_model || 'gemini-1.5-flash';
-
-      const useInteractionsApi = apiKey.startsWith('AQ.');
-      const endpoint = useInteractionsApi
-        ? 'https://generativelanguage.googleapis.com/v1beta/interactions'
-        : `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
 
       const systemInstruction = `You are an expert Agri-Retail Inward Invoice & Bill of Supply OCR Specialist for Kanwar Enterprises (Shali Bazar, Theog, Shimla, Himachal Pradesh).
 IMPORTANT: The image or PDF may be rotated 90, 180, or 270 degrees (sideways). Mentally orient it upright before reading.
@@ -102,62 +97,88 @@ Output strictly a single valid JSON object following this exact schema:
   ]
 }`;
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: useInteractionsApi
-          ? { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
-          : { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          useInteractionsApi
-            ? {
-                model: 'gemini-4-hydrogen',
-                input: [
-                  { type: 'text', text: systemInstruction },
-                  { type: 'image', data: base64Data, mime_type: mimeType },
-                ],
-              }
-            : {
-                contents: [
-                  {
-                    parts: [
-                      { text: systemInstruction },
-                      {
-                        inlineData: {
-                          mimeType: mimeType,
-                          data: base64Data,
-                        },
-                      },
-                    ],
-                  },
-                ],
-                generationConfig: {
-                  responseMimeType: 'application/json',
-                  temperature: 0.1,
-                },
-              }
-        ),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        // Log token usage if provided by Gemini metadata
-        const usage = data.usageMetadata;
-        if (usage) {
-          tokenTrackerService.logUsage({
-            operation: 'INWARD_OCR',
-            model: useInteractionsApi ? 'gemini-4-hydrogen' : activeModel,
-            promptTokens: usage.promptTokenCount || 0,
-            candidateTokens: usage.candidatesTokenCount || 0,
-          });
+      // 1. Try server-side Vercel proxy (/api/parse-invoice) first to avoid browser CORS
+      let parsed: any = null;
+      try {
+        const proxyRes = await fetch('/api/parse-invoice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ base64Data, mimeType, systemInstruction }),
+        });
+        if (proxyRes.ok) {
+          const proxyData = await proxyRes.json();
+          parsed = proxyData.parsed;
         }
-        const rawText = useInteractionsApi
-          ? data.steps?.find((s: any) => s.type === 'model_output')?.content?.[0]?.text
-          : data.candidates?.[0]?.content?.parts?.[0]?.text;
-        const jsonText = rawText
-          ? rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
-          : undefined;
-        if (jsonText) {
-          const parsed = JSON.parse(jsonText);
+      } catch (_) {
+        // Fallback to direct client call if proxy is unavailable (e.g. local vite dev)
+      }
+
+      if (!parsed && apiKey) {
+        const useInteractionsApi = apiKey.startsWith('AQ.');
+        const endpoint = useInteractionsApi
+          ? 'https://generativelanguage.googleapis.com/v1beta/interactions'
+          : `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: useInteractionsApi
+            ? { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }
+            : { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            useInteractionsApi
+              ? {
+                  model: 'gemini-4-hydrogen',
+                  input: [
+                    { type: 'text', text: systemInstruction },
+                    { type: 'image', data: base64Data, mime_type: mimeType },
+                  ],
+                }
+              : {
+                  contents: [
+                    {
+                      parts: [
+                        { text: systemInstruction },
+                        {
+                          inlineData: {
+                            mimeType: mimeType,
+                            data: base64Data,
+                          },
+                        },
+                      ],
+                    },
+                  ],
+                  generationConfig: {
+                    responseMimeType: 'application/json',
+                    temperature: 0.1,
+                  },
+                }
+          ),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const usage = data.usageMetadata;
+          if (usage) {
+            tokenTrackerService.logUsage({
+              operation: 'INWARD_OCR',
+              model: useInteractionsApi ? 'gemini-4-hydrogen' : activeModel,
+              promptTokens: usage.promptTokenCount || 0,
+              candidateTokens: usage.candidatesTokenCount || 0,
+            });
+          }
+          const rawText = useInteractionsApi
+            ? data.steps?.find((s: any) => s.type === 'model_output')?.content?.[0]?.text
+            : data.candidates?.[0]?.content?.parts?.[0]?.text;
+          const jsonText = rawText
+            ? rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
+            : undefined;
+          if (jsonText) {
+            parsed = JSON.parse(jsonText);
+          }
+        }
+      }
+
+      if (parsed) {
           const parseNum = (v: unknown) => Number(String(v ?? 0).replace(/,/g, '').trim()) || 0;
           const mappedItems: PurchaseBillItem[] = (parsed.items || []).map((it: any) => ({
             id: 'item-' + Math.random().toString(36).substring(2, 9),
