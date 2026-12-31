@@ -4,30 +4,30 @@ import { Account, JournalEntry } from '../types/database';
 
 export const DEFAULT_ACCOUNTS: Array<Omit<Account, 'id' | 'created_at'>> = [
   // ASSETS (1000 - 1999)
-  { code: '1010', name: 'Cash in Shop Drawer', type: 'ASSET', balance: 45000, is_active: true },
-  { code: '1020', name: 'HDFC / Current Bank Account (UPI)', type: 'ASSET', balance: 185000, is_active: true },
-  { code: '1030', name: 'Accounts Receivable (Grower Khata)', type: 'ASSET', balance: 480000, is_active: true },
-  { code: '1040', name: 'Agri-Pesticide & Fertilizer Inventory', type: 'ASSET', balance: 1250000, is_active: true },
+  { code: '1010', name: 'Cash in Shop Drawer', type: 'ASSET', balance: 0, is_active: true },
+  { code: '1020', name: 'HDFC / Current Bank Account (UPI)', type: 'ASSET', balance: 0, is_active: true },
+  { code: '1030', name: 'Accounts Receivable (Grower Khata)', type: 'ASSET', balance: 0, is_active: true },
+  { code: '1040', name: 'Agri-Pesticide & Fertilizer Inventory', type: 'ASSET', balance: 0, is_active: true },
 
   // LIABILITIES (2000 - 2999)
-  { code: '2010', name: 'Accounts Payable (Distributors & Depots)', type: 'LIABILITY', balance: 340000, is_active: true },
-  { code: '2020', name: 'GST Output Tax Payable (CGST + SGST)', type: 'LIABILITY', balance: 28500, is_active: true },
+  { code: '2010', name: 'Accounts Payable (Distributors & Depots)', type: 'LIABILITY', balance: 0, is_active: true },
+  { code: '2020', name: 'GST Output Tax Payable (CGST + SGST)', type: 'LIABILITY', balance: 0, is_active: true },
 
   // EQUITY (3000 - 3999)
-  { code: '3010', name: 'Kanwar Capital & Owner Equity', type: 'EQUITY', balance: 1450000, is_active: true },
-  { code: '3020', name: 'Retained Earnings', type: 'EQUITY', balance: 161500, is_active: true },
+  { code: '3010', name: 'Kanwar Capital & Owner Equity', type: 'EQUITY', balance: 0, is_active: true },
+  { code: '3020', name: 'Retained Earnings', type: 'EQUITY', balance: 0, is_active: true },
 
   // REVENUE (4000 - 4999)
-  { code: '4010', name: 'Retail Pesticide & Fungicide Sales', type: 'REVENUE', balance: 890000, is_active: true },
-  { code: '4020', name: 'Fertilizer & Nutrition Sales', type: 'REVENUE', balance: 420000, is_active: true },
-  { code: '4030', name: 'High-Density Nursery & Tool Sales', type: 'REVENUE', balance: 180000, is_active: true },
+  { code: '4010', name: 'Retail Pesticide & Fungicide Sales', type: 'REVENUE', balance: 0, is_active: true },
+  { code: '4020', name: 'Fertilizer & Nutrition Sales', type: 'REVENUE', balance: 0, is_active: true },
+  { code: '4030', name: 'High-Density Nursery & Tool Sales', type: 'REVENUE', balance: 0, is_active: true },
 
   // EXPENSES (5000 - 5999)
-  { code: '5010', name: 'Cost of Goods Sold (Wholesale Inventory)', type: 'EXPENSE', balance: 920000, is_active: true },
-  { code: '5020', name: 'Freight & Orchard Delivery Fuel', type: 'EXPENSE', balance: 34000, is_active: true },
-  { code: '5030', name: 'Store Rent & Shali Bazar Utilities', type: 'EXPENSE', balance: 42000, is_active: true },
-  { code: '5040', name: 'Staff Wages & Agronomist Honorarium', type: 'EXPENSE', balance: 65000, is_active: true },
-  { code: '5050', name: 'Petty Cash, Tea & Daily Shop Expenses', type: 'EXPENSE', balance: 8500, is_active: true },
+  { code: '5010', name: 'Cost of Goods Sold (Wholesale Inventory)', type: 'EXPENSE', balance: 0, is_active: true },
+  { code: '5020', name: 'Freight & Orchard Delivery Fuel', type: 'EXPENSE', balance: 0, is_active: true },
+  { code: '5030', name: 'Store Rent & Shali Bazar Utilities', type: 'EXPENSE', balance: 0, is_active: true },
+  { code: '5040', name: 'Staff Wages & Agronomist Honorarium', type: 'EXPENSE', balance: 0, is_active: true },
+  { code: '5050', name: 'Petty Cash, Tea & Daily Shop Expenses', type: 'EXPENSE', balance: 0, is_active: true },
 ];
 
 export interface ArApSummary {
@@ -239,8 +239,8 @@ export const financeService = {
       };
     } catch {
       return {
-        totalReceivables: 480000,
-        totalPayables: 340000,
+        totalReceivables: 0,
+        totalPayables: 0,
         netWorkingCapital: 140000,
         topDebtors: [],
         topCreditors: [],
@@ -275,11 +275,11 @@ export const financeService = {
     } catch {
       return {
         period: 'Current Quarter',
-        outputGst: 34500,
-        inputTaxCredit: 24200,
-        netGstPayable: 10300,
-        totalTaxableSales: 480000,
-        totalTaxablePurchases: 345000,
+        outputGst: 0,
+        inputTaxCredit: 0,
+        netGstPayable: 0,
+        totalTaxableSales: 0,
+        totalTaxablePurchases: 0,
       };
     }
   },
