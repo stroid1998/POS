@@ -8,9 +8,9 @@ interface BiState {
   summary: BiExecutiveSummary;
   loading: boolean;
 
-  setSeasonFilter: (season: 'FULL_2026' | 'PRE_BLOOM' | 'SUMMER_COVER' | 'HARVEST') => void;
+  setSeasonFilter: (season: 'FULL_2026' | 'PRE_BLOOM' | 'SUMMER_COVER' | 'HARVEST') => Promise<void>;
   setDepotFilter: (depot: string) => void;
-  refreshMetrics: () => void;
+  refreshMetrics: () => Promise<void>;
   exportCsv: () => void;
 }
 
@@ -20,9 +20,9 @@ export const useBiStore = create<BiState>((set, get) => ({
   summary: biService.getExecutiveSummary('FULL_2026'),
   loading: false,
 
-  setSeasonFilter: (seasonFilter) => {
+  setSeasonFilter: async (seasonFilter) => {
     set({ loading: true, seasonFilter });
-    const summary = biService.getExecutiveSummary(seasonFilter);
+    const summary = await biService.getLiveExecutiveSummary(seasonFilter);
     set({ summary, loading: false });
   },
 
@@ -30,10 +30,10 @@ export const useBiStore = create<BiState>((set, get) => ({
     set({ depotFilter });
   },
 
-  refreshMetrics: () => {
+  refreshMetrics: async () => {
     const { seasonFilter } = get();
     set({ loading: true });
-    const summary = biService.getExecutiveSummary(seasonFilter);
+    const summary = await biService.getLiveExecutiveSummary(seasonFilter);
     set({ summary, loading: false });
   },
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Download,
   BarChart3,
@@ -244,6 +244,10 @@ const BiStageBarGraph: React.FC<{
 
 export const BiDashboardPage: React.FC = () => {
   const { seasonFilter, summary, loading, setSeasonFilter, refreshMetrics, exportCsv } = useBiStore();
+
+  useEffect(() => {
+    refreshMetrics();
+  }, [refreshMetrics]);
 
   return (
     <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6">
