@@ -207,7 +207,6 @@ Output strictly a single valid JSON object following this exact schema:
             confidence: 0.95,
             source: 'AI_GEMINI_VISION',
           };
-        }
       }
     } catch (err) {
       console.warn('Gemini vision invoice extraction failed:', err);
