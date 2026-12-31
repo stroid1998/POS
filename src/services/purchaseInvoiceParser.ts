@@ -4,12 +4,18 @@ import { tokenTrackerService } from './tokenTrackerService';
 
 export interface ParsedInvoiceResult {
   supplier_name: string;
+  supplier_phone?: string;
+  supplier_email?: string;
+  supplier_gstin?: string;
   invoice_no: string;
   invoice_date: string;
   subtotal: number;
+  cgst_amount?: number;
+  sgst_amount?: number;
+  igst_amount?: number;
   tax_amount: number;
   total_amount: number;
-  items: PurchaseBillItem[];
+  items: (PurchaseBillItem & { hsn_code?: string })[];
   confidence: number;
   source: 'AI_GEMINI_VISION' | 'SAMPLE_DISTRIBUTOR_INVOICE' | 'FALLBACK_EXTRACTOR';
 }
@@ -67,23 +73,31 @@ export async function parseDistributorInvoice(file: File): Promise<ParsedInvoice
       const activeModel = saasConfig.active_ai_model || 'gemini-1.5-flash';
 
       const systemInstruction = `You are an expert Agri-Retail Inward Invoice & Bill of Supply OCR Specialist for Kanwar Enterprises (Shali Bazar, Theog, Shimla, Himachal Pradesh).
-IMPORTANT: The image or PDF may be rotated 90, 180, or 270 degrees (sideways). Mentally orient it upright before reading.
-Extract all supplier information, invoice metadata, and line items from this Indian purchase bill or Bill of Supply (e.g., Seeds, Pesticides, Fertilizers from dealers like Kamla Seeds & Pesticides, Bayer, Syngenta, Dhanuka, UPL, BASF, Indo-Fil, Crystal, Coromandel).
-Layout guidance:
+IMPORTANT:
+- The image or PDF may be rotated 90, 180, or 270 degrees (sideways) or handwritten. Mentally orient it upright and read both printed and handwritten text carefully.
 - Header may say "TAX INVOICE" or "BILL OF SUPPLY" (GST Exempt / 0% GST).
-- Look for Supplier Name, Invoice No., Dated (convert DD-MM-YYYY to YYYY-MM-DD), Transport, Billed to / Shipped to, HSN/SAC Code, Description of Goods, Qty., Unit (map POUCH/PKT/PACKET -> PACK, Pcs./Nos/PC -> UNIT, L/Litre -> LTR, G/Gram -> GM, Kgs -> KG), Price, Amount, Taxable Amt, CGST/SGST/Exempt, and Grand Total.
-- If batch_no is not printed (common on seed bills), use "DEFAULT". If expiry_date is not printed, use "" (empty string). If GST is Exempt, set gst_rate: 0 and tax_amount: 0.
+- Extract Supplier Name, Phone/Mobile Number, Email Address, Supplier GSTIN/UIN, Invoice No., Dated (convert DD-MM-YYYY to YYYY-MM-DD).
+- Extract Tax Breakdown: CGST, SGST, IGST, and total tax_amount (0 if Exempt).
+- For each line item, extract: product_name, hsn_code (HSN/SAC code), batch_no (use "DEFAULT" if not printed), expiry_date (YYYY-MM-DD, or "" if not printed), quantity, unit_measure (map POUCH/PKT/PACKET -> PACK, Pcs./Nos/PC -> UNIT, L/Litre -> LTR, G/Gram -> GM, Kgs -> KG), purchase_cost, gst_rate, and total_cost.
+- CRITICAL PRICE RULE: If a bill shows BOTH a base/taxable unit price and a GST-inclusive unit price, ALWAYS extract the BASE (pre-GST / taxable) unit price as purchase_cost, and put the GST percentage in gst_rate.
 Output strictly a single valid JSON object following this exact schema:
 {
   "supplier_name": "Full legal name of distributor/manufacturer",
+  "supplier_phone": "Phone or mobile number",
+  "supplier_email": "Email address if printed",
+  "supplier_gstin": "15-char GSTIN if printed",
   "invoice_no": "Invoice / Bill number",
   "invoice_date": "YYYY-MM-DD",
   "subtotal": 95500,
+  "cgst_amount": 0,
+  "sgst_amount": 0,
+  "igst_amount": 0,
   "tax_amount": 0,
   "total_amount": 95500,
   "items": [
     {
       "product_name": "Trade / Product name",
+      "hsn_code": "12099910",
       "brand": "Brand / Manufacturer",
       "batch_no": "DEFAULT",
       "expiry_date": "",
@@ -180,9 +194,10 @@ Output strictly a single valid JSON object following this exact schema:
 
       if (parsed) {
           const parseNum = (v: unknown) => Number(String(v ?? 0).replace(/,/g, '').trim()) || 0;
-          const mappedItems: PurchaseBillItem[] = (parsed.items || []).map((it: any) => ({
+          const mappedItems: (PurchaseBillItem & { hsn_code?: string })[] = (parsed.items || []).map((it: any) => ({
             id: 'item-' + Math.random().toString(36).substring(2, 9),
             product_name: it.product_name || 'Agro Input',
+            hsn_code: it.hsn_code || '',
             brand: it.brand || parsed.supplier_name || 'General',
             batch_no: it.batch_no || 'DEFAULT',
             expiry_date: it.expiry_date || '',
@@ -198,9 +213,15 @@ Output strictly a single valid JSON object following this exact schema:
 
           return {
             supplier_name: parsed.supplier_name || 'Supplier / Distributor',
+            supplier_phone: parsed.supplier_phone || '',
+            supplier_email: parsed.supplier_email || '',
+            supplier_gstin: parsed.supplier_gstin || '',
             invoice_no: parsed.invoice_no || `INV-${Date.now().toString().slice(-6)}`,
             invoice_date: parsed.invoice_date || new Date().toISOString().split('T')[0],
             subtotal: parseNum(parsed.subtotal) || mappedItems.reduce((s, i) => s + i.total_cost, 0),
+            cgst_amount: parseNum(parsed.cgst_amount),
+            sgst_amount: parseNum(parsed.sgst_amount),
+            igst_amount: parseNum(parsed.igst_amount),
             tax_amount: parsed.tax_amount !== undefined && parsed.tax_amount !== null ? parseNum(parsed.tax_amount) : 0,
             total_amount: parseNum(parsed.total_amount) || mappedItems.reduce((s, i) => s + i.total_cost, 0),
             items: mappedItems,
