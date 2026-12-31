@@ -21,9 +21,31 @@ export interface ParsedInvoiceResult {
 }
 
 /**
- * Convert a browser File object to a Base64 string
+ * Convert a browser File object to a Base64 string, automatically resizing
+ * large camera images (> 800 KB) to max 1400px JPEG to speed up OCR.
  */
 export async function fileToBase64(file: File): Promise<string> {
+  if (file.type.startsWith('image/') && file.size > 800 * 1024 && typeof document !== 'undefined') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1400;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        bitmap.close();
+        return dataUrl.split(',')[1];
+      }
+      bitmap.close();
+    } catch (_) {
+      // Fallback to raw FileReader if canvas resize fails
+    }
+  }
+
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
